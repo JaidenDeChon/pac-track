@@ -101,6 +101,17 @@ Mockup: [`mockups/official-record.html`](mockups/official-record.html). Opened f
 4. **Timeline**: bars of PAC contributions (monthly for 2026, quarterly for Career) over a lane of the official's actions on bills in the reader's issues (✓ for, ✕ against). Hovering or tapping a bar shows the amount and its stamp. Hovering or tapping an action shows the bill, the source, and contributions from PACs on each side in the 90 days before, with the gap in days. Markers that would touch stack into a second row.
 5. **Top donors**: PACs, Employers (individual contributions grouped by reported employer) or Outside spending (with a Supporting or Opposing tag). Each row has an inverse avatar, a bar scaled to the top row and the amount. An "All…" row links to the full list.
 
+## Donor page
+
+Mockup: [`mockups/donor.html`](mockups/donor.html). Opened from a PAC avatar, a donor row or search. Same frame as the official record page. Top to bottom:
+
+1. **Profile header**: square ink tile with the committee's initials (no party line), committee type as an eyebrow, name in the display face, FEC ID in mono and the year registered. Its ⓘ holds the connected organization, filing frequency and the Form 1 stamp. Same **2026 / Career** switch and icon buttons.
+2. **Figures strip**, four separate amounts, never added together: To candidates, Spent supporting, Spent opposing, Lobbying (from the connected organization's LDA reports). A fifth cell shows **Recipients by party** as party chips with percentages of direct contributions. Each has an ⓘ with source and stamp.
+3. **Positions**: one block per reader issue, then "Other issues". Bills are snapping slides, as on the record page. Each slide shows the bill meta (with a "Re-checking" pill while a tag's source is being re-verified), the summary line led by a **Supports** or **Opposes** tag, and the cost line. The two boxes are **Voted for** and **Voted against**: the amount this PAC gave to recipients on each side, with up to three recipient avatars and a count. Tapping an avatar shows the person, party, office, their vote with the roll call, and what this PAC gave them, with its stamp. A bill with no floor vote shows a dash in both boxes.
+4. **Giving over time**: bars of direct contributions to candidates, monthly for 2026 and quarterly for Career. No action lane.
+5. **Top recipients**: Candidates (party chip and office under the name) or Outside spending (with a Supporting or Opposing tag).
+6. **Funded by**: Employers (individual contributions grouped by reported employer) or Committees (transfers in). Rows link to the donor's own page. Names of individual donors are not listed.
+
 ## Issue picker
 
 - Shown on a reader's first visit, before the first race or official page.
