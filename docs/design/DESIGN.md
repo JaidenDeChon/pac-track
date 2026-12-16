@@ -97,6 +97,8 @@ Mockup: [`mockups/official-record.html`](mockups/official-record.html). Opened f
    - The bill number, title and date. Its ⓘ holds the record source, where the summary came from and when it was reviewed, and the stamps for both totals.
    - **Summary line**: the record tag followed by what the bill would do, e.g. "✓ Voted for capping insulin copays at $35 a month in private plans."
    - **Cost line**: what the bill costs or requires, e.g. "Raises premiums by $1.4 billion over 10 years, per CBO."
+   - **No summary**: for a state bill whose state publishes none, the record tag stands alone and a gray note takes the place of both lines: "No summary published by Arizona." with a "Bill text" link.
+   - **Stated reason**, when one is on record from a primary source: the official's words in quotes, with a brass rule on the left and the source and date as a link below. Its ⓘ row names the citation.
    - The In favor and Opposed boxes from the race card, each with the total of direct contributions from those PACs.
 4. **Timeline**: bars of PAC contributions (monthly for 2026, quarterly for Career) over a lane of the official's actions on bills in the reader's issues (✓ for, ✕ against). Hovering or tapping a bar shows the amount and its stamp. Hovering or tapping an action shows the bill, the source, and contributions from PACs on each side in the 90 days before, with the gap in days. Markers that would touch stack into a second row.
 5. **Top donors**: PACs, Employers (individual contributions grouped by reported employer) or Outside spending (with a Supporting or Opposing tag). Each row has an inverse avatar, a bar scaled to the top row and the amount. An "All…" row links to the full list.
@@ -127,6 +129,7 @@ Follow the neutral-copy rules in `CLAUDE.md`. In addition:
 - Use the year alone ("2026"), not "2026 cycle".
 - Describe each side by its stance on a specific bill or position, never by a label for the group.
 - Bill summaries say what a bill would do and what it costs or requires, from the CRS summary, the CBO estimate or the bill text. They never state why someone voted a certain way.
+- A reason for a vote appears only as the official's own quoted words, verbatim, from a primary source.
 
 ## Open questions
 

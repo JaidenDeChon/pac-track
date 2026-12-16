@@ -47,6 +47,8 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - FEC donor data is never used for solicitation or commercial purposes (52 U.S.C. § 30111(a)(4)), including digests.
 - Tags re-verified continuously: event-triggered (source page change, new filing, new scorecard) plus a rolling sweep with a maximum tag age. Monthly AI spend cap.
 - Bill summaries on record pages: two short lines, what the bill would do and what it costs or requires. Written by an agent from the Congressional Research Service summary, the CBO cost estimate and the bill text, then approved through the same review as tags, with sources archived. No claims about motive.
+- State bills with no published summary: the slide shows the record tag and a note in place of the summary lines, linking to the bill text. No summary is generated for them.
+- Stated reasons: a slide quotes an official's own reason for a vote when one is on record from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking. A news report alone does not count. Quotes are verbatim (cuts marked with an ellipsis), link to the source, and carry an archived copy, through the same review as tags.
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 
 ## Issue lenses
@@ -140,5 +142,4 @@ Not available: OpenSecrets API (registrations closed April 2025), ProPublica Con
 - Tag max age for the rolling re-check sweep
 - Monthly AI spend cap
 - Reviewer onboarding process
-- State bill summaries: sources per state (legislative staff fact sheets where they exist), and what to show where there are none
-- Whether to show an official's own stated reason for a vote (quoted from the Congressional Record or a press release)
+- State bill summaries: which states publish them (legislative staff fact sheets) and how to pull each
