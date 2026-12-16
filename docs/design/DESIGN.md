@@ -91,7 +91,7 @@ Used on race pages, side by side. Order from top to bottom:
 
 Mockup: [`mockups/official-record.html`](mockups/official-record.html). Opened from "Full record" on a race card. Top to bottom:
 
-1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills. Below: a **2026 / Career** switch that applies to the whole page, and icon buttons for Compare, Share, Download CSV and RSS.
+1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills. Below: a **2026 / Career** switch that applies to the whole page, and icon buttons for Compare, Share, Download CSV and RSS. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
 2. **Figures strip**, five separate amounts, never added together: From PACs, From individuals, Via conduits, Outside spending for, Outside spending against. Each has an ⓘ popover with its source and data stamp.
 3. **Your issues**: one block per chosen issue. Its bills, newest first, are a horizontal row of slides that snap into place. Prev/next buttons and a bill count sit in the block's header, with dots under the row. Swipe, arrow keys or the dots also move between slides. One slide is visible on phones and two on desktop, each with the next one peeking in. Each slide shows:
    - The bill number, title and date. Its ⓘ holds the record source, where the summary came from and when it was reviewed, and the stamps for both totals.
@@ -113,6 +113,25 @@ Mockup: [`mockups/donor.html`](mockups/donor.html). Opened from a PAC avatar, a 
 4. **Giving over time**: bars of direct contributions to candidates, monthly for 2026 and quarterly for Career. No action lane.
 5. **Top recipients**: Candidates (party chip and office under the name) or Outside spending (with a Supporting or Opposing tag).
 6. **Funded by**: Employers (individual contributions grouped by reported employer) or Committees (transfers in). Rows link to the donor's own page. Names of individual donors are not listed.
+
+## Officials directory
+
+Mockup: [`mockups/officials.html`](mockups/officials.html). Route `/officials`. Top to bottom:
+
+1. Eyebrow and title in the display face, with the **2026 / Career** switch.
+2. **Filter bar**: state select; party toggles drawn as party chips (Democratic, Republican, Other; any number on); chamber (All, House, Senate); status (incumbents, challengers, former); an "On 2026 ballot" toggle. On phones the bar scrolls sideways.
+3. **Result bar**: count, "Clear filters" when any are on, and a sort select with a direction button. Every choice is written to the URL.
+4. **Table**: name cell (small portrait with the party line, name linking to the record, party chip, office, status), From PACs, From individuals, Outside spending (✓ supporting and ✕ opposing as two amounts), Votes with party (with the number of votes). Column headers also sort. Every amount opens its stamp. Sorting by state groups rows under state headers. On phones each row shows the name cell and the sorted figure only. Loads 50 rows at a time.
+
+## PAC money page
+
+Mockup: [`mockups/pac-money.html`](mockups/pac-money.html). Route `/officials/[slug]/pac-money`. Same header as the record page, with the **PAC money** tab on. Top to bottom:
+
+1. **Figures**: From PACs, number of PACs, number of contributions, and PACs at the limit.
+2. **By type**: one row per FEC committee type, each with a bar, the amount and its share of the From PACs total.
+3. **Your issues**: one card per chosen issue, with two bars: from PACs on the same side as the official's votes and from PACs on the other side, each with a PAC count. "Bills" links to that issue on the record page.
+4. **Where PACs are based** and **Contribution size**, side by side on desktop.
+5. **All PACs**: name filter, type select, and a table (PAC, type, state, gifts, last gift, amount) sorted by any header. Shows 12 rows, then "Show all". Each amount opens its contributions with filing IDs.
 
 ## Issue picker
 

@@ -49,6 +49,9 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Bill summaries on record pages: two short lines, what the bill would do and what it costs or requires. Written by an agent from the Congressional Research Service summary, the CBO cost estimate and the bill text, then approved through the same review as tags, with sources archived. No claims about motive.
 - State bills with no published summary: the slide shows the record tag and a note in place of the summary lines, linking to the bill text. No summary is generated for them.
 - Stated reasons: a slide quotes an official's own reason for a vote when one is on record from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking. A news report alone does not count. Quotes are verbatim (cuts marked with an ellipsis), link to the source, and carry an archived copy, through the same review as tags.
+- Officials directory: filters for state, party, chamber, status and "on the 2026 ballot"; sorts by state (default, grouped), name, each money figure on its own, votes with party and years in office. No "share of receipts from PACs" column: total receipts include conduit earmarks, so the share would mix the separate amounts.
+- Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Challengers show a dash.
+- PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 
 ## Issue lenses
@@ -78,6 +81,26 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 - Footer: Methodology · Coverage · Corrections.
 - Admin sign-in only at the `/admin` route; nothing links to it from the reader UI.
 - Every view's state lives in the URL (shareable permalinks instead of saved searches).
+
+### Routes
+
+| Route | Page |
+|---|---|
+| `/` | Home: search, zip/address lookup |
+| `/officials` | Officials & Candidates directory. Query: `state`, `party`, `chamber`, `status`, `ballot`, `sort`, `dir` |
+| `/officials/[slug]` | Record |
+| `/officials/[slug]/pac-money` | PAC money breakdown |
+| `/races`, `/races/[state]/[office]/[year]` | Races, e.g. `/races/az/house-07/2026` |
+| `/donors`, `/donors/[slug]` | Donor and PAC pages |
+| `/issues`, `/issues/[slug]` | Issue lenses |
+| `/bills`, `/bills/[congress]/[bill]`, `/bills/[state]/[session]/[bill]` | Bills & Votes, e.g. `/bills/119/hr-2`, `/bills/az/2022/hb-2417` |
+| `/lobbying` | Lobbying |
+| `/disclosures` | Disclosures & Trades (Phase 4) |
+| `/compare?a=…&b=…` | Compare two officials or two donors |
+| `/methodology`, `/coverage`, `/corrections` | Footer pages |
+| `/admin` | Admin sign-in |
+
+Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue slugs). Slugs come from names, with the district or state added when two people share a name; FEC candidate IDs and Bioguide IDs redirect to the slug.
 - Component library: **Nuxt UI + Tailwind CSS.**
 - Design system: see [`docs/design/DESIGN.md`](design/DESIGN.md) and [`docs/design/tokens.css`](design/tokens.css).
 - Readers pick up to 3 issue lenses on first visit (skip = top 3 by Pew rank). Saved in the URL and browser.

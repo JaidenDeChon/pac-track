@@ -412,6 +412,12 @@ kbd { font: 500 11px var(--f-mono); color: var(--ink-3); border: 1px solid var(-
   .dn-row .meter { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) { .tl-col, .tl-col i, .dn-row, .dn-all { transition: background-color .2s, opacity .2s; } }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.tabs a { flex: none; padding: 10px 12px; margin-bottom: -1px; font: 600 14px var(--f-body); color: var(--ink-3); text-decoration: none; border-bottom: 2px solid transparent; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="page"] { color: var(--ink); border-color: var(--ink); }
+.rec-hero { padding-bottom: 16px; }
+@media (prefers-reduced-motion: no-preference) { .tabs a { transition: color .2s, border-color .2s; } }
 </style>
 
 
@@ -514,6 +520,11 @@ kbd { font: 500 11px var(--f-mono); color: var(--ink-3); border: 1px solid var(-
         </div>
       </div>
     </div>
+
+    <nav class="tabs" aria-label="Alex Rivera">
+      <a href="#record" aria-current="page">Record</a>
+      <a href="#pac-money">PAC money</a>
+    </nav>
 
     <dl class="kpis" id="kpis"></dl>
 
