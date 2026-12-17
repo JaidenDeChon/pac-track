@@ -156,6 +156,25 @@ Not available: OpenSecrets API (registrations closed April 2025), ProPublica Con
 - FEC 2004–2026: ~356M rows, of which ~282M are individual contributions. ~20 GB as a compressed DuckDB file; estimated 125–195 GB in Postgres with indexes (55–90 GB for the last three cycles).
 - **Architecture:** raw transactions stored as Parquet in object storage and processed with DuckDB during the nightly ingest. Postgres holds only what the app serves: rollups by recipient × donor × cycle, plus above-threshold donor rows. Estimated 10–30 GB.
 - **Cost:** roughly $40–90/month on Supabase (Pro plan + Small/Medium compute + disk), plus AI costs for tag verification.
+- **Hosting:** Netlify for the Nuxt app. Supabase for Postgres, Auth (`/admin` sign-in) and Storage (Parquet files, archived source copies).
+
+## Path to launch (Phase 1)
+
+Hosting setup is handled separately. Everything else:
+
+1. **Decide the open items** below.
+2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
+3. **App scaffold:** Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
+4. **Database:** Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
+5. **Ingest:** OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov members, bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, Senate LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
+6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
+7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
+8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).
+9. **Pages:** every route above, with a data date and filing ID on every number.
+10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
+11. **Legal and policy pages:** FEC no-solicitation notice, terms, privacy, corrections process.
+12. **Quality:** tests for rollups (separate amounts never summed), end-to-end tests of key pages, accessibility audit, Reduce Motion, performance and caching, SEO.
+13. **Operations:** API keys (api.data.gov for FEC and congress.gov, Anthropic), error tracking, ingest alerts, backups, pac-track.com DNS.
 
 ## Open items
 
