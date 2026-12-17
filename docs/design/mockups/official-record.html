@@ -398,6 +398,10 @@ kbd { font: 500 11px var(--f-mono); color: var(--ink-3); border: 1px solid var(-
 .dn-amt { text-align: right; font: 600 14px var(--f-body); font-variant-numeric: tabular-nums; }
 .dn-all { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--rule); font: 600 13px var(--f-body); text-decoration: none; color: var(--ink); }
 .dn-all:hover { background: var(--surface-2); }
+.all-iss { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); font: 600 14px var(--f-body); text-decoration: none; color: var(--ink); }
+.all-iss:hover { background: var(--surface-2); }
+.all-iss svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) { .all-iss { transition: background-color .2s; } }
 .dn-all svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 640px) {
@@ -531,6 +535,7 @@ kbd { font: 500 11px var(--f-mono); color: var(--ink-3); border: 1px solid var(-
     <section class="sec" aria-labelledby="h-issues">
       <div class="sec-head"><h2 id="h-issues">Your issues</h2><button class="linkbtn" id="edit-issues">Change issues</button></div>
       <div class="issues" id="issues"></div>
+      <a class="all-iss" href="#all-issues" aria-expanded="false">All issues<svg aria-hidden="true"><use href="#n-next"/></svg></a>
     </section>
 
     <section class="sec" aria-labelledby="h-tl">
@@ -794,14 +799,10 @@ kbd { font: 500 11px var(--f-mono); color: var(--ink-3); border: 1px solid var(-
       if (t[0] === 'bar') { var x = s[+t[1]]; return '<h5>' + x.label + '</h5>' + rows([['From PACs', x.v, stamp('FEC Schedule A, line 11c')]]); }
       var e = EVENTS[+t[1]], b = e.b, end = Date.UTC(b.d[0], b.d[1] - 1, b.d[2]);
       // Contributions from PACs on each side in the 90 days before the action (example dates).
-      function before(list, off) {
-        if (!list.length) return null;
-        var days = list.map(function (g, i) { return 9 + ((i * 23 + off) % 70); });
-        return { sum: sum(list), n: list.length, last: Math.min.apply(null, days) };
-      }
-      var f = before(b.for, 3), a = before(b.against, 17), r = [];
-      r.push(['PACs in favor, 90 days before', f ? f.sum : 'None', f ? f.n + ' contribution' + (f.n > 1 ? 's' : '') + ', last ' + f.last + ' days before · FEC Schedule A' : 'No contributions on file']);
-      r.push(['PACs opposed, 90 days before', a ? a.sum : 'None', a ? a.n + ' contribution' + (a.n > 1 ? 's' : '') + ', last ' + a.last + ' days before · FEC Schedule A' : 'No contributions on file']);
+      function before(list) { return list.length ? { sum: sum(list), n: list.length } : null; }
+      var f = before(b.for), a = before(b.against), r = [];
+      r.push(['PACs in favor, 90 days before', f ? f.sum : 'None', f ? f.n + ' contribution' + (f.n > 1 ? 's' : '') + ' · FEC Schedule A' : 'No contributions on file']);
+      r.push(['PACs opposed, 90 days before', a ? a.sum : 'None', a ? a.n + ' contribution' + (a.n > 1 ? 's' : '') + ' · FEC Schedule A' : 'No contributions on file']);
       return '<h5>' + b.id + ', ' + esc(b.title) + '</h5><p>' + b.rec + ', ' + fmtDate(b.d) + '. Source: ' + b.src + '. Issue: ' + esc(e.is.name) + '.</p>' + rows(r);
     }
     var p = el.dataset.pac.split('|'), bill = ISSUES[+p[0]].bills[+p[1]], g = bill[p[2]][+p[3]];

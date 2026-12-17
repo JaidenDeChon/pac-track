@@ -81,11 +81,11 @@ Used on race pages, side by side. Order from top to bottom:
    Each figure's ⓘ popover holds its data date and filing ID.
 4. **PAC support by issue**: one small heading, then one row per issue the reader chose:
    - Top line: issue name + ⓘ, and the candidate's record tag on the right (Voted for, Voted against, Cosponsor, Supports, Opposes, No position).
-   - Second line: the bill the row is anchored to.
+   - Second line: the bill the row is anchored to: the most recent bill in that issue with a recorded vote. Readers can change this rule on `/settings`.
    - Two boxes: **✓ In favor** (faint success tint) and **✕ Opposed** (faint error tint), each holding an avatar group of PACs that took that side of the bill. An empty side shows a dash.
 5. **Full record** link.
 
-**PAC avatars:** inverse of the page theme (ink circle, paper initials) for contrast against the tints. Up to 4, then `+N`. Hover or tap opens a popover with the PAC's name, its documented position and source, its direct contribution, and its outside spending for or against the candidate. Each amount has its own data date and filing ID. A brass ring marks the open or hovered avatar. Initials by default; logos only where we have rights to use them.
+**PAC avatars:** inverse of the page theme (ink circle, paper initials) for contrast against the tints. Up to 4, then `+N`. Hover or tap opens a popover with the PAC's name, its documented position and source, its direct contribution, and its outside spending for or against the candidate. Each amount has its own data date and filing ID. A brass ring marks the open or hovered avatar. Shows the PAC's logo when one is on file, taken from the PAC's own site, with a takedown process on request; initials otherwise.
 
 ## Official record page
 
@@ -100,7 +100,9 @@ Mockup: [`mockups/official-record.html`](mockups/official-record.html). Opened f
    - **No summary**: for a state bill whose state publishes none, the record tag stands alone and a gray note takes the place of both lines: "No summary published by Arizona." with a "Bill text" link.
    - **Stated reason**, when one is on record from a primary source: the official's words in quotes, with a brass rule on the left and the source and date as a link below. Its ⓘ row names the citation.
    - The In favor and Opposed boxes from the race card, each with the total of direct contributions from those PACs.
-4. **Timeline**: bars of PAC contributions (monthly for 2026, quarterly for Career) over a lane of the official's actions on bills in the reader's issues (✓ for, ✕ against). Hovering or tapping a bar shows the amount and its stamp. Hovering or tapping an action shows the bill, the source, and contributions from PACs on each side in the 90 days before, with the gap in days. Markers that would touch stack into a second row.
+
+   Under the blocks, an **All issues** row expands the remaining issues below the reader's, each with its slides. Issues with no recorded actions are left out.
+4. **Timeline**: bars of PAC contributions (monthly for 2026, quarterly for Career) over a lane of the official's actions on bills in the reader's issues (✓ for, ✕ against). Hovering or tapping a bar shows the amount and its stamp. Hovering or tapping an action shows the bill, the source, and contributions from PACs on each side in the 90 days before (total and number of contributions). Markers that would touch stack into a second row.
 5. **Top donors**: PACs, Employers (individual contributions grouped by reported employer) or Outside spending (with a Supporting or Opposing tag). Each row has an inverse avatar, a bar scaled to the top row and the amount. An "All…" row links to the full list.
 
 ## Donor page
@@ -152,5 +154,3 @@ Follow the neutral-copy rules in `CLAUDE.md`. In addition:
 
 ## Open questions
 
-- **Bill anchor per issue row.** Which bill each issue row uses: (a) chosen by the maintainer with the reason shown, (b) chosen by a published rule, or (c) no single bill. Leaning (b).
-- PAC logos: source and usage rights.

@@ -43,15 +43,23 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Officeholders and challengers, each labeled (incumbent, challenger, former).
 - Current cycle and career totals in the same UI.
 - Direct contributions, outside spending and conduit earmarks shown as **separate** amounts, never summed into one.
-- Individual donor names shown only above a threshold; employer aggregation below it.
+- Individual donor names shown only for donors giving $1,000 or more to one recipient in a cycle; employer totals below that.
 - FEC donor data is never used for solicitation or commercial purposes (52 U.S.C. § 30111(a)(4)), including digests.
-- Tags re-verified continuously: event-triggered (source page change, new filing, new scorecard) plus a rolling sweep with a maximum tag age. Monthly AI spend cap.
+- Tags re-verified continuously: event-triggered (source page change, new filing, new scorecard) plus a rolling sweep so no tag goes more than 30 days without a re-check.
+- Monthly AI spend cap: $50, with an alert at 80%. At the cap, new AI jobs wait until the next month or until the cap is raised.
+- Reviewers at launch: the maintainer approves every tag, summary and quote. Trusted reviewers can be added later as invite-only admins, with every approval logged by name.
 - Bill summaries on record pages: two short lines, what the bill would do and what it costs or requires. Written by an agent from the Congressional Research Service summary, the CBO cost estimate and the bill text, then approved through the same review as tags, with sources archived. No claims about motive.
 - State bills with no published summary: the slide shows the record tag and a note in place of the summary lines, linking to the bill text. No summary is generated for them.
 - Stated reasons: a slide quotes an official's own reason for a vote when one is on record from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking. A news report alone does not count. Quotes are verbatim (cuts marked with an ellipsis), link to the source, and carry an archived copy, through the same review as tags.
 - Officials directory: filters for state, party, chamber, status and "on the 2026 ballot"; sorts by state (default, grouped), name, each money figure on its own, votes with party and years in office. No "share of receipts from PACs" column: total receipts include conduit earmarks, so the share would mix the separate amounts.
 - Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Challengers show a dash.
 - PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
+- Race card bill per issue: the most recent bill in that issue with a recorded vote. Readers can choose another rule on `/settings`.
+- Sign-in: admins only at launch. Anyone can suggest a tag or report an error through a public form with a source URL; admins review it. Contributor accounts and review-order voting come later if the project grows.
+- Vote timing popover: totals and contribution counts from PACs on each side in the 90 days before a vote. No days-before gap.
+- Record page: an "All issues" row under the reader's issues expands the rest.
+- PAC logos: shown when one is on file, taken from the PAC's own site to identify it, with a takedown process on request. Initials otherwise.
+- Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 
 ## Issue lenses
@@ -77,7 +85,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 
 - Classic layout: sidebar nav + global header with search.
 - Search returns grouped results (people, donors, bills, committees) and detects zip codes and addresses.
-- Sidebar: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades. Collapsible to icons on desktop.
+- Sidebar: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades, with Settings in the sidebar foot. Collapsible to icons on desktop.
 - Footer: Methodology · Coverage · Corrections.
 - Admin sign-in only at the `/admin` route; nothing links to it from the reader UI.
 - Every view's state lives in the URL (shareable permalinks instead of saved searches).
@@ -97,6 +105,8 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/lobbying` | Lobbying |
 | `/disclosures` | Disclosures & Trades (Phase 4) |
 | `/compare?a=…&b=…` | Compare two officials or two donors |
+| `/settings` | Reader settings, saved in the browser |
+| `/suggest` | Public form to suggest a tag or report an error |
 | `/methodology`, `/coverage`, `/corrections` | Footer pages |
 | `/admin` | Admin sign-in |
 
@@ -118,7 +128,7 @@ Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue 
 ## Core systems
 
 ### Tag pipeline
-1. Contributor proposes or flags a tag, with a source URL.
+1. Anyone proposes or flags a tag through the public form, with a source URL (contributor accounts later).
 2. Agent fetches the source, confirms the claim against it, archives a copy, writes a short neutral summary.
 3. Maintainer or approved reviewer approves.
 4. Each applied tag shows its full history (proposer, agent findings, approval date).
@@ -133,7 +143,7 @@ Merge donor records across sources ("John Smith, Acme" ≈ "J. Smith, ACME Inc")
 ### Roles
 - Maintainer (Jaiden)
 - Approved reviewers
-- Contributors (email-verified)
+- Contributors (email-verified; after launch)
 - Readers (anonymous)
 
 ## Data sources
@@ -156,13 +166,26 @@ Not available: OpenSecrets API (registrations closed April 2025), ProPublica Con
 - FEC 2004–2026: ~356M rows, of which ~282M are individual contributions. ~20 GB as a compressed DuckDB file; estimated 125–195 GB in Postgres with indexes (55–90 GB for the last three cycles).
 - **Architecture:** raw transactions stored as Parquet in object storage and processed with DuckDB during the nightly ingest. Postgres holds only what the app serves: rollups by recipient × donor × cycle, plus above-threshold donor rows. Estimated 10–30 GB.
 - **Cost:** roughly $40–90/month on Supabase (Pro plan + Small/Medium compute + disk), plus AI costs for tag verification.
+- **Hosting:** Netlify for the Nuxt app. Supabase for Postgres, Auth (`/admin` sign-in) and Storage (Parquet files, archived source copies).
+
+## Path to launch (Phase 1)
+
+Hosting setup is handled separately. Everything else:
+
+1. **Decide the open items** below.
+2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the suggestion form, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
+3. **App scaffold:** Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
+4. **Database:** Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
+5. **Ingest:** OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov members, bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, Senate LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
+6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
+7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
+8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).
+9. **Pages:** every route above, with a data date and filing ID on every number.
+10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
+11. **Legal and policy pages:** FEC no-solicitation notice, terms, privacy, corrections process.
+12. **Quality:** tests for rollups (separate amounts never summed), end-to-end tests of key pages, accessibility audit, Reduce Motion, performance and caching, SEO.
+13. **Operations:** API keys (api.data.gov for FEC and congress.gov, Anthropic), error tracking, ingest alerts, backups, pac-track.com DNS.
 
 ## Open items
 
-- Rule for choosing the bill each issue row on a card is anchored to
-- Sign-in scope: admins only, or also email-verified contributors (affects tag proposals, voting)
-- Donor-name threshold (dollar amount)
-- Tag max age for the rolling re-check sweep
-- Monthly AI spend cap
-- Reviewer onboarding process
 - State bill summaries: which states publish them (legislative staff fact sheets) and how to pull each
