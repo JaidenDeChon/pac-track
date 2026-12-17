@@ -1,0 +1,13 @@
+<script setup lang="ts">
+useSeoMeta({
+  description: 'Who funds whom in US politics, with sources.'
+})
+</script>
+
+<template>
+  <UApp>
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
+  </UApp>
+</template>

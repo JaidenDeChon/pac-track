@@ -50,6 +50,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Reviewers at launch: the maintainer approves every tag, summary and quote. Trusted reviewers can be added later as invite-only admins, with every approval logged by name.
 - Bill summaries on record pages: two short lines, what the bill would do and what it costs or requires. Written by an agent from the Congressional Research Service summary, the CBO cost estimate and the bill text, then approved through the same review as tags, with sources archived. No claims about motive.
 - State bills with no published summary: the slide shows the record tag and a note in place of the summary lines, linking to the bill text. No summary is generated for them.
+- State bill summaries: written the same way as federal ones, from the summary published by the legislature's nonpartisan staff office, plus its fiscal note. Sponsor memos, statements of intent, caucus analyses and committee-chair summaries are never a source; bills with only those get the note above. Coverage by state: [research/state-bill-summaries.md](research/state-bill-summaries.md).
 - Stated reasons: a slide quotes an official's own reason for a vote when one is on record from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking. A news report alone does not count. Quotes are verbatim (cuts marked with an ellipsis), link to the source, and carry an archived copy, through the same review as tags.
 - Officials directory: filters for state, party, chamber, status and "on the 2026 ballot"; sorts by state (default, grouped), name, each money figure on its own, votes with party and years in office. No "share of receipts from PACs" column: total receipts include conduit earmarks, so the share would mix the separate amounts.
 - Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Challengers show a dash.
@@ -172,9 +173,9 @@ Not available: OpenSecrets API (registrations closed April 2025), ProPublica Con
 
 Hosting setup is handled separately. Everything else:
 
-1. **Decide the open items** below.
+1. **Decide the open items** (done).
 2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the suggestion form, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
-3. **App scaffold:** Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
+3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
 4. **Database:** Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
 5. **Ingest:** OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov members, bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, Senate LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
@@ -188,4 +189,4 @@ Hosting setup is handled separately. Everything else:
 
 ## Open items
 
-- State bill summaries: which states publish them (legislative staff fact sheets) and how to pull each
+None.
