@@ -4,7 +4,22 @@ Who funds whom in US politics, with sources, in neutral terms.
 
 pac-track shows where money reaches elected officials and candidates at the federal and state level: who gave, how much, through which channel, and how that lines up with documented policy positions and votes. Every number links to its filing and every tag links to its evidence.
 
-**Status:** planning. See [docs/PLAN.md](docs/PLAN.md).
+**Status:** app scaffold. See [docs/PLAN.md](docs/PLAN.md).
+
+## Develop
+
+Requires Node 22.22+ or 24.15+ and pnpm.
+
+```sh
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in `app/assets/css/main.css`, built from `docs/design/tokens.css`.
 
 ## License
 

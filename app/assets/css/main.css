@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/*
+ * pac-track theme. Values come from docs/design/tokens.css; roles are described in docs/design/DESIGN.md.
+ * Party colors are for the party chip and the line under a photo only.
+ */
+
+@theme {
+  --font-sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Libre Caslon Display", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* 10px corners on cards, boxes, buttons and popovers */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --color-paper: var(--pt-paper);
+  --color-surface: var(--pt-surface);
+  --color-surface-2: var(--pt-surface-2);
+  --color-ink: var(--pt-ink);
+  --color-ink-2: var(--pt-ink-2);
+  --color-ink-3: var(--pt-ink-3);
+  --color-rule: var(--pt-rule);
+  --color-brass: var(--pt-brass);
+  --color-dem: var(--pt-dem);
+  --color-rep: var(--pt-rep);
+  --color-oth: var(--pt-oth);
+  --color-dem-tint: var(--pt-dem-tint);
+  --color-rep-tint: var(--pt-rep-tint);
+  --color-oth-tint: var(--pt-oth-tint);
+  --color-critical: var(--pt-critical);
+  --color-critical-tint: var(--pt-critical-tint);
+  --color-success-tint: var(--pt-success-tint);
+  --color-warning-tint: var(--pt-warning-tint);
+
+  /* Motion: DESIGN.md, Motion */
+  --default-transition-duration: var(--pt-duration-fade);
+}
+
+:root {
+  --pt-paper: #F5F6F8;
+  --pt-surface: #FFFFFF;
+  --pt-surface-2: #ECEEF2;
+  --pt-ink: #141820;
+  --pt-ink-2: #485060;
+  --pt-ink-3: #697184;
+  --pt-rule: #D8DCE4;
+  --pt-brass: #A47418;
+
+  --pt-dem: oklch(0.50 0.15 262);
+  --pt-rep: oklch(0.50 0.17 27);
+  --pt-oth: oklch(0.50 0.02 262);
+  --pt-dem-tint: oklch(0.95 0.025 262);
+  --pt-rep-tint: oklch(0.95 0.025 27);
+  --pt-oth-tint: oklch(0.95 0.005 262);
+
+  --pt-critical: oklch(0.57 0.17 52);
+  --pt-critical-tint: oklch(0.95 0.04 60);
+  --pt-warning: oklch(0.70 0.14 82);
+  --pt-warning-tint: oklch(0.96 0.05 90);
+  --pt-success: oklch(0.52 0.10 168);
+  --pt-success-tint: oklch(0.95 0.03 168);
+
+  --pt-shadow: 0 8px 28px rgba(20, 24, 32, 0.14);
+
+  --pt-duration-motion: 0.3s;
+  --pt-duration-fade: 0.2s;
+}
+
+.dark {
+  --pt-paper: #0D1015;
+  --pt-surface: #151920;
+  --pt-surface-2: #1F242D;
+  --pt-ink: #E9EBEF;
+  --pt-ink-2: #AAB1BD;
+  --pt-ink-3: #868E9C;
+  --pt-rule: #2A303B;
+  --pt-brass: #D8A645;
+
+  --pt-dem: oklch(0.72 0.12 262);
+  --pt-rep: oklch(0.72 0.13 27);
+  --pt-oth: oklch(0.72 0.02 262);
+  --pt-dem-tint: oklch(0.27 0.05 262);
+  --pt-rep-tint: oklch(0.27 0.05 27);
+  --pt-oth-tint: oklch(0.27 0.01 262);
+
+  --pt-critical: oklch(0.74 0.15 55);
+  --pt-critical-tint: oklch(0.29 0.06 55);
+  --pt-warning: oklch(0.82 0.13 85);
+  --pt-warning-tint: oklch(0.30 0.05 85);
+  --pt-success: oklch(0.74 0.10 168);
+  --pt-success-tint: oklch(0.27 0.04 168);
+
+  --pt-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --pt-duration-motion: 0s;
+    --pt-duration-fade: 0s;
+  }
+}
+
+/* Nuxt UI semantic colors. Doubled selector so these win over the color variables Nuxt UI injects at runtime. */
+:root:root {
+  --ui-primary: var(--pt-ink);
+  --ui-secondary: var(--pt-brass);
+  --ui-success: var(--pt-success);
+  --ui-info: var(--pt-ink-2);
+  --ui-warning: var(--pt-warning);
+  --ui-error: var(--pt-critical);
+
+  --ui-text: var(--pt-ink);
+  --ui-text-highlighted: var(--pt-ink);
+  --ui-text-toned: var(--pt-ink-2);
+  --ui-text-muted: var(--pt-ink-3);
+  --ui-text-dimmed: var(--pt-ink-3);
+  --ui-text-inverted: var(--pt-paper);
+
+  --ui-bg: var(--pt-surface);
+  --ui-bg-muted: var(--pt-paper);
+  --ui-bg-elevated: var(--pt-surface-2);
+  --ui-bg-accented: var(--pt-rule);
+  --ui-bg-inverted: var(--pt-ink);
+
+  --ui-border: var(--pt-rule);
+  --ui-border-muted: var(--pt-rule);
+  --ui-border-accented: var(--pt-ink-3);
+  --ui-border-inverted: var(--pt-ink);
+}
+
+@layer base {
+  body {
+    background: var(--pt-paper);
+    color: var(--pt-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--pt-brass);
+    outline-offset: 2px;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+
+@utility font-heading {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Party chip: always shows the letter, so color is never the only signal. */
+.p-dem { --party: var(--pt-dem); --party-tint: var(--pt-dem-tint); }
+.p-rep { --party: var(--pt-rep); --party-tint: var(--pt-rep-tint); }
+.p-oth { --party: var(--pt-oth); --party-tint: var(--pt-oth-tint); }

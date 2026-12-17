@@ -174,7 +174,7 @@ Hosting setup is handled separately. Everything else:
 
 1. **Decide the open items** below.
 2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the suggestion form, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
-3. **App scaffold:** Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
+3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
 4. **Database:** Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
 5. **Ingest:** OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov members, bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, Senate LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.

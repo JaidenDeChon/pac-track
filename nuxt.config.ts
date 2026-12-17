@@ -1,0 +1,65 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: [
+    '@nuxt/eslint',
+    '@nuxt/ui'
+  ],
+
+  devtools: {
+    enabled: true
+  },
+
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      titleTemplate: '%s · pac-track',
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
+    }
+  },
+
+  css: ['~/assets/css/main.css'],
+
+  colorMode: {
+    preference: 'system',
+    fallback: 'light',
+    storageKey: 'pt-theme'
+  },
+
+  ui: {
+    eslint: {
+      rules: {
+        'no-unknown-classes': 'error',
+        'no-conflicting-classes': 'error',
+        'no-palette-colors': 'error'
+      }
+    }
+  },
+
+  routeRules: {
+    '/': { prerender: true },
+    '/methodology': { prerender: true },
+    '/coverage': { prerender: true },
+    '/corrections': { prerender: true },
+    '/admin': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } }
+  },
+
+  compatibilityDate: '2026-06-30',
+
+  eslint: {
+    config: {
+      stylistic: {
+        commaDangle: 'never',
+        braceStyle: '1tbs'
+      }
+    }
+  },
+
+  fonts: {
+    families: [
+      { name: 'Public Sans', provider: 'npm', weights: [400, 500, 600, 700, 800] },
+      { name: 'Libre Caslon Display', provider: 'npm', weights: [400] },
+      { name: 'IBM Plex Mono', provider: 'npm', weights: [400, 500] }
+    ]
+  }
+})
