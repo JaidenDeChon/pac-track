@@ -61,6 +61,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Record page: an "All issues" row under the reader's issues expands the rest.
 - PAC logos: shown when one is on file, taken from the PAC's own site to identify it, with a takedown process on request. Initials otherwise.
 - Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
+- Database access: anyone reads published data; admins (sign-ups off) edit reviewed content and see pending items and suggestions; ingest and agents write with the service role. Review history is append-only.
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 
 ## Issue lenses
@@ -176,7 +177,7 @@ Hosting setup is handled separately. Everything else:
 1. **Decide the open items** (done).
 2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the suggestion form, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
 3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
-4. **Database:** Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
+4. **Database** (schema done): Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
 5. **Ingest:** OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov members, bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, Senate LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
 7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
