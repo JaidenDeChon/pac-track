@@ -43,9 +43,11 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Officeholders and challengers, each labeled (incumbent, challenger, former).
 - Current cycle and career totals in the same UI.
 - Direct contributions, outside spending and conduit earmarks shown as **separate** amounts, never summed into one.
-- Individual donor names shown only above a threshold; employer aggregation below it.
+- Individual donor names shown only for donors giving $1,000 or more to one recipient in a cycle; employer totals below that.
 - FEC donor data is never used for solicitation or commercial purposes (52 U.S.C. § 30111(a)(4)), including digests.
-- Tags re-verified continuously: event-triggered (source page change, new filing, new scorecard) plus a rolling sweep with a maximum tag age. Monthly AI spend cap.
+- Tags re-verified continuously: event-triggered (source page change, new filing, new scorecard) plus a rolling sweep so no tag goes more than 30 days without a re-check.
+- Monthly AI spend cap: $50, with an alert at 80%. At the cap, new AI jobs wait until the next month or until the cap is raised.
+- Reviewers at launch: the maintainer approves every tag, summary and quote. Trusted reviewers can be added later as invite-only admins, with every approval logged by name.
 - Bill summaries on record pages: two short lines, what the bill would do and what it costs or requires. Written by an agent from the Congressional Research Service summary, the CBO cost estimate and the bill text, then approved through the same review as tags, with sources archived. No claims about motive.
 - State bills with no published summary: the slide shows the record tag and a note in place of the summary lines, linking to the bill text. No summary is generated for them.
 - Stated reasons: a slide quotes an official's own reason for a vote when one is on record from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking. A news report alone does not count. Quotes are verbatim (cuts marked with an ellipsis), link to the source, and carry an archived copy, through the same review as tags.
@@ -186,8 +188,4 @@ Hosting setup is handled separately. Everything else:
 
 ## Open items
 
-- Donor-name threshold (dollar amount)
-- Tag max age for the rolling re-check sweep
-- Monthly AI spend cap
-- Reviewer onboarding process
 - State bill summaries: which states publish them (legislative staff fact sheets) and how to pull each
