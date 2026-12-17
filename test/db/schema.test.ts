@@ -1,22 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import pg from 'pg'
+import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ISSUES } from '../../app/utils/issues'
+import { createTestDb } from './harness'
 
-// Applies the Supabase migrations to a fresh database on plain Postgres and checks
-// the access rules. TEST_DATABASE_URL must point at a server where the user can
-// create databases, e.g. postgres://postgres@localhost:5432/postgres.
-const url = process.env.TEST_DATABASE_URL
-if (!url) throw new Error('Set TEST_DATABASE_URL to run database tests')
-
-const root = join(import.meta.dirname, '../..')
-const dbName = `pt_test_${process.pid}`
 const ADMIN = '00000000-0000-4000-8000-000000000001'
 const USER = '00000000-0000-4000-8000-000000000002'
 
-let server: pg.Client
 let db: pg.Client
+let drop: () => Promise<void>
 
 type Role = 'anon' | 'authenticated'
 
@@ -35,21 +26,7 @@ async function as<T>(role: Role, sub: string | null, fn: () => Promise<T>): Prom
 const q = (sql: string, params?: unknown[]) => db.query(sql, params)
 
 beforeAll(async () => {
-  server = new pg.Client({ connectionString: url })
-  await server.connect()
-  await server.query(`drop database if exists ${dbName}`)
-  await server.query(`create database ${dbName}`)
-
-  const dbUrl = new URL(url)
-  dbUrl.pathname = `/${dbName}`
-  db = new pg.Client({ connectionString: dbUrl.toString() })
-  await db.connect()
-
-  await q(readFileSync(join(root, 'test/db/supabase-stub.sql'), 'utf8'))
-  const dir = join(root, 'supabase/migrations')
-  for (const file of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
-    await q(readFileSync(join(dir, file), 'utf8'))
-  }
+  ;({ db, drop } = await createTestDb())
 
   // Fixtures, written as the owner (like ingest with the service role).
   await q(`insert into auth.users (id) values ($1), ($2)`, [ADMIN, USER])
@@ -84,9 +61,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await db?.end()
-  await server?.query(`drop database if exists ${dbName}`)
-  await server?.end()
+  await drop?.()
 })
 
 describe('schema', () => {

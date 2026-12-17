@@ -1,0 +1,50 @@
+name: ingest
+
+on:
+  schedule:
+    # Nightly at 07:17 UTC, after the FEC's overnight bulk file refresh.
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: Jobs to run, space-separated (empty = all)
+        required: false
+        default: ''
+
+concurrency: ingest
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Ingest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          FEC_CYCLES: ${{ vars.FEC_CYCLES }}
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL secret not set; skipping ingest"
+            exit 0
+          fi
+          # JOBS is split into job names on purpose.
+          # shellcheck disable=SC2086
+          node ingest/run.ts $JOBS

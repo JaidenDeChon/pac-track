@@ -1,0 +1,27 @@
+export interface Download {
+  body: Buffer
+  /** Last-Modified as YYYY-MM-DD, or today when the server sends none. */
+  asOf: string
+}
+
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** GET with retries and backoff. Throws on a non-2xx response after the last try. */
+export async function download(url: string, tries = 4): Promise<Download> {
+  let lastError: unknown
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { 'user-agent': 'pac-track-ingest' } })
+      if (!res.ok) throw new Error(`GET ${url}: HTTP ${res.status}`)
+      const modified = res.headers.get('last-modified')
+      return {
+        body: Buffer.from(await res.arrayBuffer()),
+        asOf: modified ? new Date(modified).toISOString().slice(0, 10) : today()
+      }
+    } catch (error) {
+      lastError = error
+      if (attempt < tries) await new Promise(r => setTimeout(r, 2 ** attempt * 1000))
+    }
+  }
+  throw lastError
+}
