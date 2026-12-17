@@ -167,6 +167,9 @@ export async function loadPeople(db: Db, records: PersonRecord[]): Promise<numbe
   return people.length
 }
 
+/** Run order: see ingest/run.ts. */
+export const order = 10
+
 export async function run(db: Db): Promise<JobResult> {
   const [current, historical] = await Promise.all([
     download(`${BASE}/legislators-current.yaml`),

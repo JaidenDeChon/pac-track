@@ -97,6 +97,9 @@ export function cycles(env = process.env.FEC_CYCLES): number[] {
   return env.split(',').map(Number).filter(c => c % 2 === 0).sort()
 }
 
+/** Run order: see ingest/run.ts. */
+export const order = 30
+
 export async function run(db: Db): Promise<JobResult> {
   let rows = 0
   let asOf: string | null = null

@@ -24,6 +24,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
     "@nuxt/eslint": "^1.17.0",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
