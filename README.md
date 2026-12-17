@@ -23,6 +23,12 @@ Database: migrations live in `supabase/migrations`. `pnpm test:db` applies them 
 
 Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in `app/assets/css/main.css`, built from `docs/design/tokens.css`.
 
+## Ingest
+
+`pnpm ingest [job ...]` loads public data into the database in `DATABASE_URL`; with no jobs it runs them all. Jobs: `legislators` (members of Congress and their IDs, from unitedstates/congress-legislators) and `fec-committees` (FEC committee master and candidate-committee links). `FEC_CYCLES` picks cycles, e.g. `2024,2026`; default is the current one.
+
+The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string) and `DATABASE_CA_CERT` (Supabase root certificate, PEM), and optionally the variable `FEC_CYCLES`. Without `DATABASE_URL` it skips.
+
 ## License
 
 [AGPL-3.0](LICENSE)
