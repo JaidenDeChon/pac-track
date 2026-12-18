@@ -217,7 +217,7 @@ describe('congress-votes', () => {
   it('computes votes with party from yea and nay votes only', async () => {
     const { rows } = await db.query(`
       select p.slug, s.chamber, s.votes_cast, s.votes_with_party, s.first_vote_on::text, s.last_vote_on::text, s.as_of::text
-      from public.person_vote_stats s join public.people p on p.id = s.person_id order by s.chamber, p.slug`)
+      from public.person_vote_stats s join public.people p on p.id = s.person_id where not s.by_caucus order by s.chamber, p.slug`)
     expect(rows).toEqual([
       { slug: 'house-dem-three', chamber: 'lower', votes_cast: 2, votes_with_party: 2, first_vote_on: '2025-03-01', last_vote_on: '2025-03-01', as_of: '2025-03-02' },
       { slug: 'house-dem-two', chamber: 'lower', votes_cast: 2, votes_with_party: 2, first_vote_on: '2025-03-01', last_vote_on: '2025-03-01', as_of: '2025-03-02' },
@@ -231,7 +231,14 @@ describe('congress-votes', () => {
       { slug: 'senate-rep-one', chamber: 'upper', votes_cast: 1, votes_with_party: 1, first_vote_on: '2025-02-11', last_vote_on: '2025-02-11', as_of: '2025-02-11' },
       { slug: 'senate-rep-two', chamber: 'upper', votes_cast: 1, votes_with_party: 1, first_vote_on: '2025-02-11', last_vote_on: '2025-02-11', as_of: '2025-02-11' }
     ])
-    // The independent (S000002, john-smith-ak) gets no row.
+  })
+
+  it('compares an independent with the party they caucus with', async () => {
+    const { rows } = await db.query(`
+      select p.slug, s.votes_cast, s.votes_with_party, s.compared_party, s.by_caucus
+      from public.person_vote_stats s join public.people p on p.id = s.person_id where s.by_caucus`)
+    // S000002 (IND, caucuses DEM): nay with the Democrats on roll 10, yea with them on roll 11.
+    expect(rows).toEqual([{ slug: 'john-smith-ak', votes_cast: 2, votes_with_party: 2, compared_party: 'DEM', by_caucus: true }])
   })
 
   it('retries votes with unknown members until they resolve, then stops fetching', async () => {
@@ -251,7 +258,7 @@ describe('congress-votes', () => {
     expect(fourth.calls).toEqual(['house-vote/119?offset=0'])
     expect(fourth.senate).toEqual(['https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_119_1.xml'])
     expect(await count('votes')).toBe(22)
-    expect(await count('person_vote_stats')).toBe(9)
+    expect(await count('person_vote_stats')).toBe(10)
   })
 })
 

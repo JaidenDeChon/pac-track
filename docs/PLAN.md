@@ -53,7 +53,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - State bill summaries: written the same way as federal ones, from the summary published by the legislature's nonpartisan staff office, plus its fiscal note. Sponsor memos, statements of intent, caucus analyses and committee-chair summaries are never a source; bills with only those get the note above. Coverage by state: [research/state-bill-summaries.md](research/state-bill-summaries.md).
 - Stated reasons: a slide quotes an official's own reason for a vote when one is on record from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking. A news report alone does not count. Quotes are verbatim (cuts marked with an ellipsis), link to the source, and carry an archived copy, through the same review as tags.
 - Officials directory: filters for state, party, chamber, status and "on the 2026 ballot"; sorts by state (default, grouped), name, each money figure on its own, votes with party and years in office. No "share of receipts from PACs" column: total receipts include conduit earmarks, so the share would mix the separate amounts.
-- Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Challengers show a dash.
+- Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Independents are compared with the party they caucus with; their share shows an asterisk, with a tooltip on hover naming that party ("Votes with Democratic caucus"). Independents with no caucus and challengers show a dash.
 - PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
 - Race card bill per issue: the most recent bill in that issue with a recorded vote. Readers can choose another rule on `/settings`.
 - Sign-in: admins only at launch. Anyone can suggest a tag or report an error through a public form with a source URL; admins review it. Contributor accounts and review-order voting come later if the project grows.
@@ -69,7 +69,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Outside spending from FEC 24/48-hour reports; an amended report replaces the one it amends. Spenders not in the FEC committee master are left out.
 - Bill summaries and cost estimates from CRS and CBO stored as published.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
-- Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting. Independents show a dash. (Maintainer to confirm.)
+- Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting.
 - Candidacy ballot status is blank when unknown.
 
 ## Issue lenses
