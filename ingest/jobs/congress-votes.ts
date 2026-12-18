@@ -11,12 +11,16 @@ import { billItem, ensureBills, markLoaded, markSeen, pendingItems } from './con
 // Congress, 250 per request) is read every run; a vote's members are fetched
 // (one request) when it is new or its update date changed.
 // Senate: www.senate.gov XML. The session's vote menu lists vote numbers; each
-// vote not loaded yet is fetched once.
+// vote not loaded yet is fetched, and votes from the last SENATE_RECHECK_DAYS
+// days are fetched again, since the Senate keeps editing a vote file after the
+// vote (its modify_date moves, sometimes days later).
 // A vote is marked loaded only when its bill (if any) and every member resolve
 // to rows here; otherwise it is retried next run.
 
 const CONCURRENCY = Number(process.env.CONGRESS_CONCURRENCY) || 4
 const SENATE = 'https://www.senate.gov/legislative/LIS'
+/** Days after a Senate vote during which its file is fetched again each run. */
+export const SENATE_RECHECK_DAYS = 7
 
 export interface RollCallRecord {
   item: string
@@ -151,15 +155,22 @@ export function senateDate(text: string | null): string | null {
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[2]!.padStart(2, '0')}`
 }
 
-/** Vote numbers and dates from a session's vote menu ('18-Dec' plus the menu's year). */
+/**
+ * Vote numbers and dates from a session's vote menu ('18-Dec' plus the menu's
+ * year). A session runs to noon on January 3 of the next year at the latest,
+ * so a vote dated January 1 or 2 belongs to the year after congress_year.
+ * En bloc votes list their matters inside <en_bloc>; only the vote number and
+ * date are read here, so they need nothing else.
+ */
 export function parseSenateMenu(xml: string): { congress: number, session: number, votes: { number: number, date: string | null }[] } {
   const root = child(parseXml(xml), 'vote_summary')
   if (!root) throw new Error('Senate vote menu: no <vote_summary>')
-  const year = textAt(root, 'congress_year')
+  const year = Number(textAt(root, 'congress_year'))
   const votes = childrenNamed(child(root, 'votes'), 'vote').map((v) => {
     const [day, mon] = (textAt(v, 'vote_date') ?? '').split('-')
     const month = MONTHS.indexOf((mon ?? '').slice(0, 3).toLowerCase())
-    const date = year && day && month >= 0 ? `${year}-${String(month + 1).padStart(2, '0')}-${day.padStart(2, '0')}` : null
+    const y = month === 0 && Number(day) < 3 ? year + 1 : year
+    const date = year && day && month >= 0 ? `${y}-${String(month + 1).padStart(2, '0')}-${day.padStart(2, '0')}` : null
     return { number: Number(textAt(v, 'vote_number')), date }
   }).filter(v => Number.isInteger(v.number) && v.number > 0)
   return { congress: Number(textAt(root, 'congress')), session: Number(textAt(root, 'session')), votes }
@@ -178,14 +189,24 @@ export function parseSenateVote(xml: string, sourceUrl: string): RollCallRecord 
     id: textAt(m, 'lis_member_id'), cast: textAt(m, 'vote_cast'), party: textAt(m, 'party')
   }))
 
-  // Linked to a bill only when the vote is on the measure itself, not on an amendment to it.
-  const docType = billType(textAt(root, 'document', 'document_type'))
-  const docNumber = Number(textAt(root, 'document', 'document_number'))
-  const docCongress = Number(textAt(root, 'document', 'document_congress')) || congress
-  const onAmendment = Boolean(textAt(root, 'amendment', 'amendment_number'))
+  // Linked to a bill only when the vote is on the measure itself, not on an
+  // amendment to it, and on one measure: an en bloc vote (e.g. nominations
+  // under S. Res. 817) repeats <document> and <amendment> once per matter.
+  const documents = childrenNamed(root, 'document')
+  const onAmendment = childrenNamed(root, 'amendment').some(a => Boolean(textAt(a, 'amendment_number')))
+  const docType = documents.length === 1 ? billType(textAt(documents[0], 'document_type')) : null
+  const docNumber = Number(textAt(documents[0], 'document_number'))
+  const docCongress = Number(textAt(documents[0], 'document_congress')) || congress
   const bill = docType && !onAmendment && Number.isInteger(docNumber) && docNumber > 0
     ? { congress: docCongress, type: docType, number: docNumber }
     : null
+
+  // The Vice President is not a member and is not in the counts. When they
+  // break a tie, keep the Senate's own result text, which names the tie-breaker
+  // ('Bill Passed (50-50, Vice President of the United States, voted Yea)').
+  const tieBrokenBy = textAt(root, 'tie_breaker', 'by_whom')
+  const result = (tieBrokenBy && textAt(root, 'vote_result_text'))
+    || textAt(root, 'vote_result') || textAt(root, 'vote_result_text')
 
   const counted = tally(members)
   const count = (name: string, fallback: number) => {
@@ -200,7 +221,7 @@ export function parseSenateVote(xml: string, sourceUrl: string): RollCallRecord 
     roll_number: number,
     voted_on: votedOn,
     question: textAt(root, 'vote_question_text') ?? textAt(root, 'question'),
-    result: textAt(root, 'vote_result') ?? textAt(root, 'vote_result_text'),
+    result,
     bill,
     yea: count('yeas', counted.yea),
     nay: count('nays', counted.nay),
@@ -215,33 +236,53 @@ export function parseSenateVote(xml: string, sourceUrl: string): RollCallRecord 
 
 export type GetText = (url: string) => Promise<string | null>
 
-/** GET text with retries. Null on 404 (a session with no votes yet). */
-export async function getText(url: string, tries = 4): Promise<string | null> {
+const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+
+/**
+ * GET text with retries. Null on 404 (a session with no votes yet). Retries
+ * network errors and 5xx with backoff, and waits out 429 (Retry-After in
+ * seconds, else 60s); other statuses fail at once.
+ */
+export async function getText(url: string, tries = 4, doFetch: typeof fetch = fetch, sleep = wait): Promise<string | null> {
   let lastError: unknown
   for (let attempt = 1; attempt <= tries; attempt++) {
+    let delay = 2 ** attempt * 1000
     try {
-      const res = await fetch(url, { headers: { 'user-agent': 'pac-track-ingest' } })
+      const res = await doFetch(url, { headers: { 'user-agent': 'pac-track-ingest' } })
       if (res.status === 404) return null
       if (res.ok) return await res.text()
       lastError = new Error(`GET ${url}: HTTP ${res.status}`)
-      if (res.status < 500) break
+      if (res.status === 429) {
+        const seconds = Number(res.headers.get('retry-after'))
+        delay = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 60_000
+      } else if (res.status < 500) {
+        break
+      }
     } catch (error) {
       lastError = error
     }
-    if (attempt < tries) await new Promise(r => setTimeout(r, 2 ** attempt * 1000))
+    if (attempt < tries) await sleep(delay)
   }
   throw lastError
 }
 
-/** Reads each session's vote menu and loads votes not loaded yet. */
+/**
+ * Reads each session's vote menu and loads votes not loaded yet, plus votes
+ * from the last SENATE_RECHECK_DAYS days (marked as seen now, so they are
+ * pending again).
+ */
 export async function syncSenateVotes(db: Db, get: GetText, api: CongressApi, congresses: number[], people: PeopleIndex, now = new Date()): Promise<{ written: number, pending: number }> {
   let written = 0
+  const recheckFrom = new Date(now.getTime() - SENATE_RECHECK_DAYS * 86_400_000).toISOString().slice(0, 10)
   for (const c of congresses) {
     for (const s of sessionsOf(c, now)) {
       const menu = await get(senateMenuUrl(c, s))
       if (!menu) continue
       const { votes } = parseSenateMenu(menu)
-      await markSeen(db, votes.map(v => ({ item: `senate-vote/${c}/${s}/${v.number}`, seen_update: v.date ?? now.toISOString().slice(0, 10) })))
+      await markSeen(db, votes.map(v => ({
+        item: `senate-vote/${c}/${s}/${v.number}`,
+        seen_update: !v.date || v.date >= recheckFrom ? now.toISOString() : v.date
+      })))
     }
     const pending = await pendingItems(db, [`senate-vote/${c}/`])
     for (let start = 0; start < pending.length; start += 50) {

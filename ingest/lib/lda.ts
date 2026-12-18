@@ -3,8 +3,11 @@
 // The Senate's lda.senate.gov site and API were retired after 2026-06-30;
 // lda.senate.gov answers with a redirect to lda.gov, which serves the same v1
 // API and JSON. Reads work without a key; a key (lda.gov/api/register) raises
-// the rate limit and is sent as `Authorization: Token <key>`. Lists use page
-// number pagination (`page`, `page_size`, at most 25) with `next` links.
+// the rate limit and is sent as `Authorization: Token <key>`. Limits
+// (lda.gov/api/tos): 15 requests a minute without a key, 120 with one. Lists
+// use page number pagination (`page`, `page_size`) with absolute `next` links;
+// `filing_year`, `filing_dt_posted_after` and `ordering=dt_posted` filter and
+// sort as used here (checked against live responses, December 2026).
 
 export const LDA_API = 'https://lda.gov/api/v1'
 export const PAGE_SIZE = 25

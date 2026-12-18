@@ -2,7 +2,7 @@ import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ingest, JOB, postedSince } from '../../ingest/jobs/lda.ts'
 import { withRun } from '../../ingest/lib/db.ts'
-import { CONTRIBUTIONS_PAGE, fixtureApi } from '../ingest/lda.fixtures'
+import { CONTRIBUTIONS_PAGE, fixtureApi, LIVE_CONTRIBUTIONS_PAGE, LIVE_FILINGS_PAGE } from '../ingest/lda.fixtures'
 import { createTestDb } from './harness'
 
 let db: pg.Client
@@ -193,5 +193,71 @@ describe('LDA ingest', () => {
     expect(await counts()).toEqual(afterDelete)
     const { rows } = await db.query(`select status from public.ingest_runs where source = $1 order by id desc limit 1`, [JOB])
     expect(rows).toEqual([{ status: 'failed' }])
+  })
+})
+
+describe('LDA shapes seen live', () => {
+  it('marks an amended filing as superseded by its amendment, never adding the two', async () => {
+    const { rows } = await db.query(`
+      select filing_type, income::text, superseded_by from public.lda_filings
+      where client_id = 1550001 order by posted_at`)
+    expect(rows).toEqual([
+      { filing_type: 'Q1', income: '40000.00', superseded_by: '0a1b2c3d-0000-4000-8000-000000000002' },
+      { filing_type: '1A', income: '45000.00', superseded_by: null }
+    ])
+  })
+
+  it('loads termination amendments, no-activity reports and registrations as their own kinds', async () => {
+    const api = fixtureApi({ filings: [LIVE_FILINGS_PAGE], contributions: [LIVE_CONTRIBUTIONS_PAGE] })
+    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026], since: null }))
+    const { rows } = await db.query(`
+      select f.filing_type, f.filing_period, f.income::text, f.no_activity, f.superseded_by is not null as superseded,
+        (select count(*)::int from public.lda_activities a where a.filing_uuid = f.filing_uuid) as activities
+      from public.lda_filings f where f.client_id in (1550001, 201840) order by f.posted_at`)
+    expect(rows).toEqual([
+      // The registration has the Q1 period but is not grouped with the Q1 report.
+      { filing_type: 'RR', filing_period: 'first_quarter', income: null, no_activity: false, superseded: false, activities: 1 },
+      { filing_type: 'Q1', filing_period: 'first_quarter', income: '40000.00', no_activity: false, superseded: true, activities: 2 },
+      { filing_type: '1A', filing_period: 'first_quarter', income: '45000.00', no_activity: false, superseded: false, activities: 1 },
+      { filing_type: '2T', filing_period: 'second_quarter', income: '10000.00', no_activity: false, superseded: true, activities: 1 },
+      { filing_type: '2@', filing_period: 'second_quarter', income: '20000.00', no_activity: false, superseded: false, activities: 1 },
+      { filing_type: 'Q3Y', filing_period: 'third_quarter', income: '20000.00', no_activity: true, superseded: false, activities: 0 }
+    ])
+    const { rows: [inEffect] } = await db.query(`
+      select array_agg(income::text order by filing_period) as incomes from public.lda_filings
+      where client_id = 201840 and superseded_by is null`)
+    expect(inEffect).toEqual({ incomes: ['20000.00'] })
+    const { rows: positions } = await db.query(`
+      select distinct al.covered_position from public.lda_activity_lobbyists al where al.lobbyist_id = 77003`)
+    expect(positions).toEqual([{ covered_position: null }])
+  })
+
+  it('marks an amended LD-203 report as superseded by its amendment', async () => {
+    const { rows } = await db.query(`
+      select r.filing_type, r.filer_type, r.superseded_by is not null as superseded,
+        (select array_agg(i.amount::text order by i.position) from public.lda_contribution_items i where i.filing_uuid = r.filing_uuid) as amounts
+      from public.lda_contribution_reports r where r.lobbyist_id = 77001 order by r.posted_at`)
+    expect(rows).toEqual([
+      { filing_type: 'MM', filer_type: 'lobbyist', superseded: true, amounts: ['2500.00', '1000.00'] },
+      { filing_type: 'MA', filer_type: 'lobbyist', superseded: false, amounts: ['1000.00'] }
+    ])
+    const { rows: org } = await db.query(`
+      select filer_type, lobbyist_id, no_contributions, superseded_by from public.lda_contribution_reports
+      where filing_uuid = '24d18176-0e33-4710-9d07-fcbcc9c309be'`)
+    expect(org).toEqual([{ filer_type: 'organization', lobbyist_id: null, no_contributions: true, superseded_by: null }])
+  })
+
+  it('keeps superseded marks right when a filing is loaded again', async () => {
+    const api = fixtureApi()
+    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026], since: null }))
+    const { rows } = await db.query(`
+      select filing_type, superseded_by is not null as superseded from public.lda_filings
+      where client_id = 1550001 order by posted_at`)
+    expect(rows).toEqual([
+      { filing_type: 'RR', superseded: false },
+      { filing_type: 'Q1', superseded: true },
+      { filing_type: '1A', superseded: false },
+      { filing_type: 'Q3Y', superseded: false }
+    ])
   })
 })
