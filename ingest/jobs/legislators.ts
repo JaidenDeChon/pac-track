@@ -115,10 +115,28 @@ export async function loadPeople(db: Db, records: PersonRecord[]): Promise<numbe
       from public.person_ids pi join public.people p on p.id = pi.person_id
       where pi.scheme = 'bioguide'`)).rows.map(r => [r.bioguide, r])
   )
+  // People first created from FEC filings (candidates who later won a seat),
+  // keyed by FEC candidate ID. Only people without a Bioguide ID qualify.
+  const byFecId = new Map(
+    (await db.query<{ fec_id: string, id: string, slug: string }>(`
+      select pi.value as fec_id, p.id, p.slug
+      from public.person_ids pi join public.people p on p.id = pi.person_id
+      where pi.scheme = 'fec_candidate'
+        and not exists (select 1 from public.person_ids b where b.person_id = p.id and b.scheme = 'bioguide')`))
+      .rows.map(r => [r.fec_id, r])
+  )
   const slugs = new SlugAllocator((await db.query<{ slug: string }>('select slug from public.people')).rows.map(r => r.slug))
+  const claimed = new Set<string>()
 
   const people = records.map((r) => {
-    const found = existing.get(r.bioguide)
+    let found: { id: string, slug: string } | undefined = existing.get(r.bioguide)
+    if (!found) {
+      const matches = new Set(r.ids.filter(i => i.scheme === 'fec_candidate').map(i => byFecId.get(i.value)).filter(m => m !== undefined))
+      // Reuse the FEC-only person when exactly one matches and no other member claimed it.
+      const [only] = matches
+      if (matches.size === 1 && only && !claimed.has(only.id)) found = only
+    }
+    if (found) claimed.add(found.id)
     return {
       id: found?.id ?? randomUUID(),
       slug: found?.slug ?? slugs.take(r.slugCandidates),
@@ -166,6 +184,9 @@ export async function loadPeople(db: Db, records: PersonRecord[]): Promise<numbe
 
   return people.length
 }
+
+/** Run order: see ingest/run.ts. */
+export const order = 10
 
 export async function run(db: Db): Promise<JobResult> {
   const [current, historical] = await Promise.all([

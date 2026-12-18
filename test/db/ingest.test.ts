@@ -49,6 +49,24 @@ describe('legislators ingest', () => {
   })
 })
 
+describe('legislators ingest after FEC candidates', () => {
+  it('reuses a person first created from FEC filings', async () => {
+    await db.query(`
+      insert into public.people (id, slug, full_name, last_name) values ('70000000-0000-4000-8000-000000000001', 'pat-new', 'Pat New', 'New');
+      insert into public.person_ids (scheme, value, person_id) values ('fec_candidate', 'H6ZZ01001', '70000000-0000-4000-8000-000000000001')`)
+    const winner = toPeople(parse(`
+- id: { bioguide: N000009, fec: [H6ZZ01001] }
+  name: { first: Pat, last: New }
+  terms:
+  - { type: rep, start: '2027-01-03', end: '2029-01-03', state: ZZ, district: 1, party: Democrat }`), [])
+    const before = await count('people')
+    await withRun(db, 'legislators', async d => ({ rows: await loadPeople(d, winner), asOf: '2026-12-17' }))
+    expect(await count('people')).toBe(before)
+    const { rows } = await db.query(`select p.id, p.slug from public.person_ids i join public.people p on p.id = i.person_id where i.value = 'N000009'`)
+    expect(rows).toEqual([{ id: '70000000-0000-4000-8000-000000000001', slug: 'pat-new' }])
+  })
+})
+
 describe('FEC committees ingest', () => {
   it('loads committees with unique slugs and the file date', async () => {
     const { rows } = await db.query(`select fec_id, slug, as_of::text from public.committees order by fec_id`)
@@ -83,6 +101,7 @@ describe('ingest runs', () => {
     expect(rows).toEqual([
       { source: 'legislators', status: 'succeeded', error: null },
       { source: 'fec-committees', status: 'succeeded', error: null },
+      { source: 'legislators', status: 'succeeded', error: null },
       { source: 'legislators', status: 'succeeded', error: null },
       { source: 'broken', status: 'failed', error: 'boom' }
     ])

@@ -25,9 +25,36 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 
 ## Ingest
 
-`pnpm ingest [job ...]` loads public data into the database in `DATABASE_URL`; with no jobs it runs them all. Jobs: `legislators` (members of Congress and their IDs, from unitedstates/congress-legislators) and `fec-committees` (FEC committee master and candidate-committee links). `FEC_CYCLES` picks cycles, e.g. `2024,2026`; default is the current one.
+`pnpm ingest [job ...]` loads public data into the database in `DATABASE_URL`; with no jobs it runs them all, in order:
 
-The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string) and `DATABASE_CA_CERT` (Supabase root certificate, PEM), and optionally the variable `FEC_CYCLES`. Without `DATABASE_URL` it skips.
+| Job | Loads | Source |
+|---|---|---|
+| `legislators` | Members of Congress, terms, IDs | unitedstates/congress-legislators |
+| `fec-candidates` | Candidates, races, candidacies | FEC bulk candidate master |
+| `fec-committees` | Committees, candidate-committee links | FEC bulk committee files |
+| `fec-outside-spending` | Independent expenditures | FEC bulk 24/48-hour reports |
+| `fec-contributions` | Donors, contributions, conduit earmarks, rollups | FEC bulk indiv and pas2 files (DuckDB) |
+| `congress-bills` | Bills, CRS summaries, CBO estimates | api.congress.gov |
+| `congress-votes` | Roll calls and member votes | api.congress.gov, senate.gov |
+| `lda` | Lobbying registrations, LD-2 and LD-203 reports | lda.gov API |
+
+Variables:
+
+| Name | Use |
+|---|---|
+| `FEC_CYCLES` | FEC cycles, e.g. `2024,2026`; default the current one |
+| `INGEST_PARQUET_DIR` | Where `fec-contributions` keeps Parquet; default `.cache/parquet` |
+| `API_DATA_GOV_KEY` | api.congress.gov key |
+| `CONGRESS_NUMBERS` | Congresses to add to the current one, e.g. `118` |
+| `CONGRESS_MAX_REQUESTS` | Request budget per run; default 2000 |
+| `CONGRESS_RATE_FLOOR` | Stop when the hourly rate limit left drops below this; default 500 |
+| `CONGRESS_VOTE_CHAMBERS` | `house`, `senate` or both (default) |
+| `CONGRESS_CONCURRENCY` | Parallel requests; default 4 |
+| `LDA_API_KEY` | lda.gov key |
+| `LDA_YEARS` | Filing years; default the current and previous one |
+| `LDA_API_BASE`, `LDA_INTERVAL_MS` | lda.gov base URL and request spacing |
+
+The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS` and `LDA_YEARS`. Without `DATABASE_URL` it skips.
 
 ## License
 

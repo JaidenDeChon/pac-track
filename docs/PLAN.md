@@ -18,7 +18,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - OpenFEC bulk ingest: candidates, committees, individual contributions, committee-to-candidate, independent expenditures (Schedule E), conduit earmarks
 - api.congress.gov: members, bills, roll-call votes
 - `unitedstates/congress-legislators`: cross-source member IDs
-- Senate LDA: lobbying filings
+- LDA (lda.gov): lobbying filings
 - Officials & Candidates, Races, Donors, Bills & Votes, Lobbying pages
 - Issue lenses + tag pipeline (v1)
 - Global search, zip/address lookup
@@ -63,6 +63,14 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
 - Database access: anyone reads published data; admins (sign-ups off) edit reviewed content and see pending items and suggestions; ingest and agents write with the service role. Review history is append-only.
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
+- Conduit earmarks (ActBlue, WinRed) counted once, from the recipient's own report (15E), with the conduit named. Memo entries are not counted. Refunds reduce the same donor's gifts to that recipient.
+- Individual contribution totals are itemized money only (FEC indiv file); unitemized gifts are not in it. The methodology page says so.
+- Donors matched exactly on normalized name and ZIP code; fuzzy merges are the entity-resolution step.
+- Outside spending from FEC 24/48-hour reports; an amended report replaces the one it amends. Spenders not in the FEC committee master are left out.
+- Bill summaries and cost estimates from CRS and CBO stored as published.
+- Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
+- Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting. Independents show a dash. (Maintainer to confirm.)
+- Candidacy ballot status is blank when unknown.
 
 ## Issue lenses
 
@@ -156,7 +164,7 @@ Merge donor records across sources ("John Smith, Acme" ≈ "J. Smith, ACME Inc")
 | api.congress.gov | Federal bills & votes |
 | api.congress.gov summaries + CBO cost estimates | Federal bill summaries (CRS) and costs |
 | unitedstates/congress-legislators | Member IDs across sources |
-| Senate LDA | Federal lobbying |
+| LDA API (lda.gov; replaced lda.senate.gov in 2026) | Federal lobbying |
 | See The Money (AZ SOS) | Arizona money |
 | Open States (Plural) v3 + bulk | State legislators, bills, votes |
 | State disclosure agencies | Other states' money |
@@ -178,7 +186,7 @@ Hosting setup is handled separately. Everything else:
 2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the suggestion form, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
 3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
 4. **Database** (schema done): Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
-5. **Ingest** (started: nightly workflow, members and IDs, FEC committees and candidate links): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov members, bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, Senate LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
+5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; to do: Parquet upload to Storage, unitemized totals, freshness checks): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
 7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
 8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).

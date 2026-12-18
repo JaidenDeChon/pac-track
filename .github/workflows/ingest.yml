@@ -34,11 +34,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # fec-contributions peaks at about 11 GB of disk.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
       - name: Ingest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          API_DATA_GOV_KEY: ${{ secrets.API_DATA_GOV_KEY }}
+          LDA_API_KEY: ${{ secrets.LDA_API_KEY }}
           FEC_CYCLES: ${{ vars.FEC_CYCLES }}
+          CONGRESS_NUMBERS: ${{ vars.CONGRESS_NUMBERS }}
+          CONGRESS_MAX_REQUESTS: ${{ vars.CONGRESS_MAX_REQUESTS }}
+          LDA_YEARS: ${{ vars.LDA_YEARS }}
           JOBS: ${{ inputs.jobs }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
