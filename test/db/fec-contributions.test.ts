@@ -64,7 +64,7 @@ const totals = () => db.query(`
   select p.slug, t.direct_individual::text, t.direct_individual_count, t.direct_pac::text, t.direct_party::text,
     t.earmarked::text, t.earmarked_count, t.direct_as_of::text, t.direct_filing_id, t.earmarked_as_of::text,
     t.earmarked_filing_id, t.outside_support::text, t.outside_as_of::text, t.outside_filing_id
-  from public.recipient_cycle_totals t join public.people p on p.id = t.person_id order by p.slug`)
+  from public.recipient_cycle_totals t join public.people p on p.id = t.person_id where t.jurisdiction = 'us' order by p.slug`)
 
 describe('FEC contributions ingest', () => {
   it('writes the direct and earmarked columns of cycle totals, leaving outside spending alone', async () => {
@@ -150,6 +150,42 @@ describe('FEC contributions ingest', () => {
       { employer: 'RETIRED', direct: '200.00', direct_count: 1, earmarked: '0.00', earmarked_count: 0, source_filing_id: '101' },
       { employer: 'SELF-EMPLOYED', direct: '550.00', direct_count: 2, earmarked: '0.00', earmarked_count: 0, source_filing_id: '101' }
     ])
+  })
+
+  it('sums itemized individual money by state, named and unnamed donors alike', async () => {
+    const states = await db.query(`
+      select p.slug as recipient, t.state, t.direct::text, t.earmarked::text
+      from public.recipient_state_totals t join public.people p on p.id = t.person_id
+      where t.jurisdiction = 'us' order by p.slug, t.state`)
+    const byPerson = new Map<string, { direct: number, earmarked: number }>()
+    for (const r of states.rows) {
+      const t = byPerson.get(r.recipient) ?? { direct: 0, earmarked: 0 }
+      t.direct += Number(r.direct)
+      t.earmarked += Number(r.earmarked)
+      byPerson.set(r.recipient, t)
+    }
+    const cycle = (await totals()).rows
+    for (const t of cycle) {
+      const s = byPerson.get(t.slug) ?? { direct: 0, earmarked: 0 }
+      expect(s.direct.toFixed(2)).toBe(Number(t.direct_individual).toFixed(2))
+      expect(s.earmarked.toFixed(2)).toBe(Number(t.earmarked).toFixed(2))
+    }
+    expect(states.rows.every(r => r.state === '' || /^[a-z]{2}$/.test(r.state))).toBe(true)
+  })
+
+  it('leaves another jurisdiction\'s rows alone', async () => {
+    await db.query(`
+      insert into public.recipient_state_totals (person_id, cycle, jurisdiction, state, direct, direct_count, as_of, source_filing_id)
+      select id, 2026, 'az', 'az', 10, 1, '2026-12-17', 'az:x' from public.people order by slug limit 1`)
+    await db.query(`
+      insert into public.recipient_cycle_totals (person_id, cycle, jurisdiction, direct_individual, direct_individual_count, direct_as_of, direct_filing_id)
+      select id, 2026, 'az', 10, 1, '2026-12-17', 'az:x' from public.people order by slug limit 1`)
+    await ingest()
+    expect(Number((await db.query(`select count(*) from public.recipient_state_totals where jurisdiction = 'az'`)).rows[0].count)).toBe(1)
+    const az = await db.query(`select direct_individual::text from public.recipient_cycle_totals where jurisdiction = 'az'`)
+    expect(az.rows).toEqual([{ direct_individual: '10.00' }])
+    await db.query(`delete from public.recipient_state_totals where jurisdiction = 'az'`)
+    await db.query(`delete from public.recipient_cycle_totals where jurisdiction = 'az'`)
   })
 
   it('is idempotent and keeps donor IDs and slugs', async () => {

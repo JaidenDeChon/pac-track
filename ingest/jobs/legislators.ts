@@ -21,7 +21,7 @@ interface Legislator {
     ballotpedia?: string
   }
   name: { first: string, middle?: string, last: string, suffix?: string, nickname?: string, official_full?: string }
-  terms: { type: 'rep' | 'sen', start: string, end: string, state: string, district?: number, party?: string, caucus?: string }[]
+  terms: { type: 'rep' | 'sen', start: string, end: string, state: string, district?: number, party?: string, caucus?: string, url?: string }[]
 }
 
 export interface TermRecord {
@@ -33,6 +33,8 @@ export interface TermRecord {
   caucus: string | null
   start: string
   end: string
+  /** The office's own website for this term, when the source lists one. */
+  website: string | null
 }
 
 export interface PersonRecord {
@@ -74,7 +76,8 @@ export function toPerson(l: Legislator): PersonRecord {
     party: partyCode(t.party),
     caucus: partyCode(t.caucus),
     start: t.start,
-    end: t.end
+    end: t.end,
+    website: t.url && /^https?:\/\//.test(t.url) ? t.url : null
   }))
   const ids: PersonRecord['ids'] = [{ scheme: 'bioguide', value: id.bioguide }]
   for (const fec of id.fec ?? []) ids.push({ scheme: 'fec_candidate', value: fec })
@@ -178,12 +181,13 @@ export async function loadPeople(db: Db, records: PersonRecord[]): Promise<numbe
   [json([...ids.values()])])
 
   await db.query(`
-    insert into public.terms (person_id, jurisdiction, chamber, state, district, party, caucus, start_date, end_date)
-    select person_id, 'us', chamber, state, district, party, caucus, start::date, "end"::date
-    from json_to_recordset($1::json) as x(person_id uuid, chamber text, state text, district text, party text, caucus text, start text, "end" text)
+    insert into public.terms (person_id, jurisdiction, chamber, state, district, party, caucus, start_date, end_date, website)
+    select person_id, 'us', chamber, state, district, party, caucus, start::date, "end"::date, website
+    from json_to_recordset($1::json) as x(person_id uuid, chamber text, state text, district text, party text, caucus text,
+      start text, "end" text, website text)
     on conflict (person_id, jurisdiction, chamber, start_date) do update set
       state = excluded.state, district = excluded.district, party = excluded.party, caucus = excluded.caucus,
-      end_date = excluded.end_date`,
+      end_date = excluded.end_date, website = excluded.website`,
   [json([...terms.values()])])
 
   return people.length

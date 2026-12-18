@@ -307,7 +307,7 @@ const LATEST_FILING = `(array_agg(filing_id order by length(filing_id) desc, fil
  * dated `asOf`. Returns rows written.
  */
 export async function rollUpOutsideSpending(db: Db, cycle: number, asOf: string): Promise<number> {
-  await db.query(`delete from public.recipient_spender_totals where cycle = $1`, [cycle])
+  await db.query(`delete from public.recipient_spender_totals where cycle = $1 and jurisdiction = 'us'`, [cycle])
   const spender = await db.query(`
     insert into public.recipient_spender_totals (person_id, committee_id, cycle, supports, supports_count,
       opposes, opposes_count, as_of, source_filing_id)
@@ -327,7 +327,7 @@ export async function rollUpOutsideSpending(db: Db, cycle: number, asOf: string)
       max(as_of), ${LATEST_FILING}
     from public.outside_spending where cycle = $1
     group by candidate_person_id, cycle
-    on conflict (person_id, cycle) do update set
+    on conflict (person_id, cycle, jurisdiction) do update set
       outside_support = excluded.outside_support, outside_support_count = excluded.outside_support_count,
       outside_oppose = excluded.outside_oppose, outside_oppose_count = excluded.outside_oppose_count,
       outside_as_of = excluded.outside_as_of, outside_filing_id = excluded.outside_filing_id`, [cycle])
@@ -336,7 +336,7 @@ export async function rollUpOutsideSpending(db: Db, cycle: number, asOf: string)
     update public.recipient_cycle_totals t set
       outside_support = 0, outside_support_count = 0, outside_oppose = 0, outside_oppose_count = 0,
       outside_as_of = $2, outside_filing_id = null
-    where t.cycle = $1
+    where t.cycle = $1 and t.jurisdiction = 'us'
       and not exists (select 1 from public.outside_spending o where o.cycle = $1 and o.candidate_person_id = t.person_id)
       and (t.outside_as_of is distinct from $2 or t.outside_support_count <> 0 or t.outside_oppose_count <> 0)`,
   [cycle, asOf])

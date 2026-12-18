@@ -228,7 +228,7 @@ export async function readReference(db: Db, cycle: number): Promise<Reference> {
  * Computes every table for one cycle inside DuckDB, from the two Parquet files
  * and the reference rows. Leaves these DuckDB tables for loading:
  * receipts, pairs, receipt_rows, named_donors, donor_aliases, committee_rows, person_totals,
- * employer_totals.
+ * employer_totals, state_totals.
  */
 export async function computeCycle(duck: DuckDBConnection, indiv: string, pas2: string, ref: Reference): Promise<void> {
   await createTextTable(duck, 'recipients', ['fec_id', 'committee_id', 'person_id'], ref.recipients)
@@ -386,6 +386,20 @@ export async function computeCycle(duck: DuckDBConnection, indiv: string, pas2: 
     from receipt_rows r join pairs p using (person_id, donor_key)
     where not p.named and r.row_kind is not null
     group by all`)
+
+  // All itemized individual money, named or not, by the state on each receipt.
+  await duck.run(`
+    create or replace table state_totals as
+    select person_id,
+      case when regexp_matches(upper(coalesce(state, '')), '^[A-Z]{2}$') then lower(state) else '' end as state,
+      coalesce(sum(amount) filter (where row_kind = 'direct'), 0) as direct,
+      (count(*) filter (where kind = 'direct' and amount > 0))::int as direct_count,
+      coalesce(sum(amount) filter (where row_kind = 'earmarked'), 0) as earmarked,
+      (count(*) filter (where kind = 'earmarked' and amount > 0))::int as earmarked_count,
+      max(file_num) as max_file
+    from receipt_rows
+    where row_kind is not null
+    group by all`)
 }
 
 export interface CycleCounts {
@@ -396,6 +410,7 @@ export interface CycleCounts {
   earmarks: number
   donorTotals: number
   employerTotals: number
+  stateTotals: number
   cycleTotals: number
   removedDonors: number
 }
@@ -408,15 +423,16 @@ export interface CycleCounts {
 export async function loadCycle(db: Db, duck: DuckDBConnection, cycle: number, indiv: Source, pas2: Source): Promise<CycleCounts> {
   const counts: CycleCounts = {
     donors: 0, committeeDonors: 0, aliases: 0, contributions: 0, earmarks: 0,
-    donorTotals: 0, employerTotals: 0, cycleTotals: 0, removedDonors: 0
+    donorTotals: 0, employerTotals: 0, stateTotals: 0, cycleTotals: 0, removedDonors: 0
   }
   const directAsOf = indiv.asOf < pas2.asOf ? indiv.asOf : pas2.asOf
 
   for (const table of ['contributions', 'conduit_earmarks']) {
     await db.query(`delete from public.${table} where cycle = $1 and source_txn_id like 'fec-%'`, [cycle])
   }
-  await db.query(`delete from public.recipient_donor_totals where cycle = $1`, [cycle])
-  await db.query(`delete from public.recipient_employer_totals where cycle = $1`, [cycle])
+  for (const table of ['recipient_donor_totals', 'recipient_employer_totals', 'recipient_state_totals']) {
+    await db.query(`delete from public.${table} where cycle = $1 and jurisdiction = 'us'`, [cycle])
+  }
 
   // Donors. Slugs are handed out once and kept.
   const slugs = new SlugAllocator((await db.query<{ slug: string }>('select slug from public.donors')).rows.map(r => r.slug))
@@ -590,13 +606,26 @@ export async function loadCycle(db: Db, duck: DuckDBConnection, cycle: number, i
     [json(rows), cycle, indiv.asOf])
   })
 
+  counts.stateTotals = await forEachBatch(duck, `
+    select person_id, state, direct::varchar as direct, direct_count, earmarked::varchar as earmarked, earmarked_count,
+      max_file::varchar as filing_id
+    from state_totals order by all`, BATCH, async (rows) => {
+    await db.query(`
+      insert into public.recipient_state_totals (person_id, cycle, state, direct, direct_count, earmarked,
+        earmarked_count, as_of, source_filing_id)
+      select x.person_id, $2, x.state, x.direct, x.direct_count, x.earmarked, x.earmarked_count, $3, x.filing_id
+      from json_to_recordset($1::json) as x(person_id uuid, state text, direct numeric, direct_count int,
+        earmarked numeric, earmarked_count int, filing_id text)`,
+    [json(rows), cycle, indiv.asOf])
+  })
+
   // Cycle totals: reset this job's columns for the cycle, then write them.
   await db.query(`
     update public.recipient_cycle_totals set
       direct_individual = 0, direct_individual_count = 0, direct_pac = 0, direct_pac_count = 0,
       direct_party = 0, direct_party_count = 0, direct_as_of = null, direct_filing_id = null,
       earmarked = 0, earmarked_count = 0, earmarked_as_of = null, earmarked_filing_id = null
-    where cycle = $1`, [cycle])
+    where cycle = $1 and jurisdiction = 'us'`, [cycle])
   counts.cycleTotals = await forEachBatch(duck, `
     select person_id, direct_individual::varchar as direct_individual, direct_individual_count,
       direct_pac::varchar as direct_pac, direct_pac_count, direct_party::varchar as direct_party, direct_party_count,
@@ -612,7 +641,7 @@ export async function loadCycle(db: Db, duck: DuckDBConnection, cycle: number, i
       from json_to_recordset($1::json) as x(person_id uuid, direct_individual numeric, direct_individual_count int,
         direct_pac numeric, direct_pac_count int, direct_party numeric, direct_party_count int, direct_filing_id text,
         earmarked numeric, earmarked_count int, earmarked_filing_id text)
-      on conflict (person_id, cycle) do update set
+      on conflict (person_id, cycle, jurisdiction) do update set
         direct_individual = excluded.direct_individual, direct_individual_count = excluded.direct_individual_count,
         direct_pac = excluded.direct_pac, direct_pac_count = excluded.direct_pac_count,
         direct_party = excluded.direct_party, direct_party_count = excluded.direct_party_count,
