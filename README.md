@@ -34,6 +34,7 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 | `fec-committees` | Committees, candidate-committee links | FEC bulk committee files |
 | `fec-outside-spending` | Independent expenditures | FEC bulk 24/48-hour reports |
 | `fec-contributions` | Donors, contributions, conduit earmarks, rollups | FEC bulk indiv and pas2 files (DuckDB) |
+| `az-contributions` | Arizona candidate committees, candidates, donors, contributions, reports, rollups | See The Money API (Arizona Secretary of State; no key) |
 | `congress-bills` | Bills, CRS summaries, CBO estimates | api.congress.gov |
 | `congress-votes` | Roll calls and member votes | api.congress.gov, senate.gov |
 | `lda` | Lobbying registrations, LD-2 and LD-203 reports | lda.gov API |
@@ -53,8 +54,9 @@ Variables:
 | `LDA_API_KEY` | lda.gov key |
 | `LDA_YEARS` | Filing years; default the current and previous one |
 | `LDA_API_BASE`, `LDA_INTERVAL_MS` | lda.gov base URL and request spacing |
+| `AZ_CYCLES` | Arizona election years, e.g. `2026`; default 2024 and 2026 |
 
-The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS` and `LDA_YEARS`. Without `DATABASE_URL` it skips.
+The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS`, `LDA_YEARS` and `AZ_CYCLES`. `az-contributions` needs no secret. Without `DATABASE_URL` it skips.
 
 ## License
 

@@ -24,7 +24,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Global search, zip/address lookup
 
 ### Phase 2: Arizona
-- See The Money API (Arizona Secretary of State filings, nightly refresh)
+- See The Money API (Arizona Secretary of State filings, nightly refresh). Started: candidate committee receipts (`az-contributions`); independent expenditures and PAC-to-PAC money to do
 - Open States v3 + bulk data: AZ legislators, bills, votes
 
 ### Phase 3: More states
@@ -71,6 +71,10 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
 - Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting.
 - Candidacy ballot status is blank when unknown.
+- Arizona money (See The Money) is its own jurisdiction in every table and never added to federal money. Kinds come from the transaction type name: individual, PAC and party contributions count, refunds count as minus their amount in the same kind, "$100 or less" lump sums are unitemized and not counted, and every other type is skipped and logged.
+- Arizona donors follow the federal rules: individuals keyed on normalized name and ZIP code and named at $1,000 or more to one recipient in a cycle, employer totals below that, state totals for all itemized individual money. PACs and parties named in candidates' reports are always named, keyed by normalized name.
+- Arizona transactions carry no ID, so each gets a synthetic one (cycle, committee, a hash of its fields, its ordinal among identical rows), and each run replaces a cycle's Arizona rows.
+- Arizona transactions carry no report ID: each is credited to the first public report its committee filed with a period end on or after the transaction date (else the latest report), linked to the report's PDF.
 
 ## Issue lenses
 

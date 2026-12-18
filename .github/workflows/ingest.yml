@@ -48,6 +48,7 @@ jobs:
           CONGRESS_NUMBERS: ${{ vars.CONGRESS_NUMBERS }}
           CONGRESS_MAX_REQUESTS: ${{ vars.CONGRESS_MAX_REQUESTS }}
           LDA_YEARS: ${{ vars.LDA_YEARS }}
+          AZ_CYCLES: ${{ vars.AZ_CYCLES }}
           JOBS: ${{ inputs.jobs }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
