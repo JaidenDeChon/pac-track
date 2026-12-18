@@ -123,7 +123,7 @@ Mockup: [`mockups/officials.html`](mockups/officials.html). Route `/officials`. 
 1. Eyebrow and title in the display face, with the **2026 / Career** switch.
 2. **Filter bar**: state select; party toggles drawn as party chips (Democratic, Republican, Other; any number on); chamber (All, House, Senate); status (incumbents, challengers, former); an "On 2026 ballot" toggle. On phones the bar scrolls sideways.
 3. **Result bar**: count, "Clear filters" when any are on, and a sort select with a direction button. Every choice is written to the URL.
-4. **Table**: name cell (small portrait with the party line, name linking to the record, party chip, office, status), From PACs, From individuals, Outside spending (✓ supporting and ✕ opposing as two amounts), Votes with party (with the number of votes). Column headers also sort. Every amount opens its stamp. Sorting by state groups rows under state headers. On phones each row shows the name cell and the sorted figure only. Loads 50 rows at a time.
+4. **Table**: name cell (small portrait with the party line, name linking to the record, party chip, office, status), From PACs, From individuals, Outside spending (✓ supporting and ✕ opposing as two amounts), Votes with party (with the number of votes; an independent's share carries an asterisk and a hover tooltip naming the caucus compared with). Column headers also sort. Every amount opens its stamp. Sorting by state groups rows under state headers. On phones each row shows the name cell and the sorted figure only. Loads 50 rows at a time.
 
 ## PAC money page
 

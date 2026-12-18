@@ -359,8 +359,9 @@ export async function writeRollCalls(db: Db, records: RollCallRecord[], index: P
  *   members took, by the party recorded on each vote. When the party splits
  *   evenly, or fewer than two of its members voted yea or nay, the roll call
  *   is left out for that party's members.
- * - Members recorded as independent (IND) have no party majority to compare
- *   with; their votes are left out, so they get no row.
+ * - Members recorded as independent (IND) are compared with the party they
+ *   caucus with on the vote date (terms.caucus), and the row is marked
+ *   by_caucus. Independents with no caucus get no row.
  */
 export async function computeVoteStats(db: Db): Promise<number> {
   await db.query(`delete from public.person_vote_stats where jurisdiction = 'us'`)
@@ -368,7 +369,7 @@ export async function computeVoteStats(db: Db): Promise<number> {
     with cast_votes as (
       select v.roll_call_id, v.person_id, v.party, v.position, rc.chamber, rc.voted_on
       from public.votes v join public.roll_calls rc on rc.id = v.roll_call_id
-      where rc.jurisdiction = 'us' and v.position in ('yea', 'nay') and v.party is not null and v.party <> 'IND'
+      where rc.jurisdiction = 'us' and v.position in ('yea', 'nay') and v.party is not null
     ),
     party_lines as (
       select roll_call_id, party,
@@ -377,18 +378,29 @@ export async function computeVoteStats(db: Db): Promise<number> {
           when count(*) filter (where position = 'nay') > count(*) filter (where position = 'yea') then 'nay'
         end as majority
       from cast_votes
+      where party <> 'IND'
       group by roll_call_id, party
       having count(*) >= 2
+    ),
+    compared as (
+      select c.*, coalesce(nullif(c.party, 'IND'), (
+        select t.caucus from public.terms t
+        where t.person_id = c.person_id and t.jurisdiction = 'us' and t.chamber = c.chamber
+          and t.start_date <= c.voted_on and (t.end_date is null or t.end_date >= c.voted_on)
+        order by t.start_date desc limit 1)) as compared_party
+      from cast_votes c
     ),
     data_dates as (
       select chamber, max(as_of) as as_of from public.roll_calls where jurisdiction = 'us' group by chamber
     )
     insert into public.person_vote_stats (person_id, jurisdiction, chamber, votes_cast, votes_with_party,
-      first_vote_on, last_vote_on, as_of)
+      first_vote_on, last_vote_on, as_of, compared_party, by_caucus)
     select c.person_id, 'us', c.chamber, count(*), count(*) filter (where c.position = p.majority),
-      min(c.voted_on), max(c.voted_on), d.as_of
-    from cast_votes c
-    join party_lines p on p.roll_call_id = c.roll_call_id and p.party = c.party and p.majority is not null
+      min(c.voted_on), max(c.voted_on), d.as_of,
+      -- Latest party compared with, and whether any vote used an independent's caucus.
+      (array_agg(c.compared_party order by c.voted_on desc))[1], bool_or(c.party = 'IND')
+    from compared c
+    join party_lines p on p.roll_call_id = c.roll_call_id and p.party = c.compared_party and p.majority is not null
     join data_dates d on d.chamber = c.chamber
     group by c.person_id, c.chamber, d.as_of`)
   return rowCount ?? 0

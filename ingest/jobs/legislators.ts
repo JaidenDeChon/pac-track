@@ -21,7 +21,7 @@ interface Legislator {
     ballotpedia?: string
   }
   name: { first: string, middle?: string, last: string, suffix?: string, nickname?: string, official_full?: string }
-  terms: { type: 'rep' | 'sen', start: string, end: string, state: string, district?: number, party?: string }[]
+  terms: { type: 'rep' | 'sen', start: string, end: string, state: string, district?: number, party?: string, caucus?: string }[]
 }
 
 export interface TermRecord {
@@ -29,6 +29,8 @@ export interface TermRecord {
   state: string
   district: string | null
   party: string | null
+  /** Party caucused with, when it differs from `party`. */
+  caucus: string | null
   start: string
   end: string
 }
@@ -70,6 +72,7 @@ export function toPerson(l: Legislator): PersonRecord {
     state: t.state.toLowerCase(),
     district: district(t),
     party: partyCode(t.party),
+    caucus: partyCode(t.caucus),
     start: t.start,
     end: t.end
   }))
@@ -175,11 +178,12 @@ export async function loadPeople(db: Db, records: PersonRecord[]): Promise<numbe
   [json([...ids.values()])])
 
   await db.query(`
-    insert into public.terms (person_id, jurisdiction, chamber, state, district, party, start_date, end_date)
-    select person_id, 'us', chamber, state, district, party, start::date, "end"::date
-    from json_to_recordset($1::json) as x(person_id uuid, chamber text, state text, district text, party text, start text, "end" text)
+    insert into public.terms (person_id, jurisdiction, chamber, state, district, party, caucus, start_date, end_date)
+    select person_id, 'us', chamber, state, district, party, caucus, start::date, "end"::date
+    from json_to_recordset($1::json) as x(person_id uuid, chamber text, state text, district text, party text, caucus text, start text, "end" text)
     on conflict (person_id, jurisdiction, chamber, start_date) do update set
-      state = excluded.state, district = excluded.district, party = excluded.party, end_date = excluded.end_date`,
+      state = excluded.state, district = excluded.district, party = excluded.party, caucus = excluded.caucus,
+      end_date = excluded.end_date`,
   [json([...terms.values()])])
 
   return people.length

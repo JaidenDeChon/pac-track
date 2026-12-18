@@ -14,7 +14,7 @@ export const LEGISLATORS_CURRENT = `
 - id: { bioguide: S000002 }
   name: { first: Jonathan, nickname: John, last: Smith }
   terms:
-  - { type: rep, start: '2025-01-03', end: '2027-01-03', state: AK, district: 0, party: Independent }
+  - { type: rep, start: '2025-01-03', end: '2027-01-03', state: AK, district: 0, party: Independent, caucus: Democrat }
 `
 
 export const LEGISLATORS_HISTORICAL = `

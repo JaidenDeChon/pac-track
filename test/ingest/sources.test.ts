@@ -33,9 +33,9 @@ describe('legislators', () => {
 
   it('maps terms to chambers, districts and party codes', () => {
     const cantwell = people[0]!
-    expect(cantwell.terms[0]).toEqual({ chamber: 'lower', state: 'wa', district: '01', party: 'DEM', start: '1993-01-05', end: '1995-01-03' })
+    expect(cantwell.terms[0]).toEqual({ chamber: 'lower', state: 'wa', district: '01', party: 'DEM', caucus: null, start: '1993-01-05', end: '1995-01-03' })
     expect(cantwell.terms[2]).toMatchObject({ chamber: 'upper', district: null })
-    expect(people[2]!.terms[0]).toMatchObject({ district: 'at-large', party: 'IND' })
+    expect(people[2]!.terms[0]).toMatchObject({ district: 'at-large', party: 'IND', caucus: 'DEM' })
   })
 
   it('collects cross-source IDs', () => {
