@@ -5,12 +5,12 @@ import {
 } from '../../ingest/lib/congress.ts'
 import { shortTitle, toBillDetail, toBillRow, toCrsDocument, type ApiBill, type ApiTitle } from '../../ingest/jobs/congress-bills.ts'
 import {
-  parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
+  getText, parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
   type ApiHouseMemberVotes
 } from '../../ingest/jobs/congress-votes.ts'
 import {
-  BILL_ITEMS, BILL_LIST, fakeCongressFetch, HOUSE_MEMBER_VOTES, SENATE_MENU_119_1, SENATE_VOTE_119_1_1, SENATE_VOTE_119_1_2,
-  SUMMARIES
+  BILL_ITEMS, BILL_LIST, fakeCongressFetch, HOUSE_MEMBER_VOTES, SENATE_MENU_119_1, SENATE_MENU_EN_BLOC, SENATE_VOTE_119_1_1,
+  SENATE_VOTE_119_1_2, SENATE_VOTE_EN_BLOC, SENATE_VOTE_EN_BLOC_BILLS, SENATE_VOTE_ON_AMENDMENT, SENATE_VOTE_TIE, SUMMARIES
 } from './congress.fixtures'
 
 const noSleep = async () => {}
@@ -267,6 +267,60 @@ describe('Senate votes', () => {
 
   it('rejects files that are not roll-call votes', () => {
     expect(() => parseSenateVote('<html></html>', 'u')).toThrow(/roll_call_vote/)
+  })
+
+  it('keeps the Senate\'s result text when the Vice President breaks a tie', () => {
+    const rc = parseSenateVote(SENATE_VOTE_TIE, 'u')
+    expect(rc).toMatchObject({
+      voted_on: '2025-07-01', result: 'Bill Passed (50-50, Vice President of the United States, voted Yea)',
+      bill: { congress: 119, type: 'hr', number: 1 }, yea: 50, nay: 50, present: 0, not_voting: 0, as_of: '2025-07-01'
+    })
+    // The Vice President is not a member: only senators are recorded.
+    expect(rc.members.map(m => m.id)).toEqual(['S275', 'S900'])
+    expect(parseSenateVote(SENATE_VOTE_119_1_1, 'u').result).toBe('Bill Passed')
+  })
+
+  it('reads en bloc votes, linking no bill when the vote covers several measures', () => {
+    const rc = parseSenateVote(SENATE_VOTE_EN_BLOC, 'u')
+    expect(rc).toMatchObject({
+      item: 'senate-vote/119/2/225', voted_on: '2026-08-07', result: 'Nomination Confirmed', bill: null,
+      yea: 51, nay: 47, present: 0, not_voting: 2
+    })
+    expect(rc.members.map(m => m.position)).toEqual(['nay', 'yea', 'not_voting'])
+    expect(SENATE_VOTE_EN_BLOC_BILLS).toContain('<document_number>6')
+    expect(parseSenateVote(SENATE_VOTE_EN_BLOC_BILLS, 'u').bill).toBeNull()
+  })
+
+  it('does not link a motion on an amendment, whose document is the amendment', () => {
+    const rc = parseSenateVote(SENATE_VOTE_ON_AMENDMENT, 'u')
+    expect(rc).toMatchObject({ bill: null, result: 'Motion Rejected', voted_on: '2026-06-05', yea: 54, nay: 45, not_voting: 1 })
+    expect(rc.members[1]).toEqual({ scheme: 'lis', id: 'S999', position: 'yea', party: 'IND' })
+  })
+
+  it('reads menus with en bloc entries, and early-January votes as the next year', () => {
+    expect(parseSenateMenu(SENATE_MENU_EN_BLOC).votes).toEqual([{ number: 225, date: '2026-08-07' }, { number: 158, date: '2026-06-05' }])
+    const late = SENATE_MENU_119_1.replace('11-Feb', '02-Jan').replace('10-Feb', '31-Dec')
+    expect(parseSenateMenu(late).votes).toEqual([{ number: 2, date: '2026-01-02' }, { number: 1, date: '2025-12-31' }])
+  })
+
+  it('fetches Senate files with retries, waiting out 429', async () => {
+    const sleeps: number[] = []
+    const statuses = [429, 503, 200]
+    const fetchStub = (async () => new Response('<x/>', { status: statuses.shift()!, headers: { 'retry-after': '5' } })) as unknown as typeof fetch
+    const record = async (ms: number) => {
+      sleeps.push(ms)
+    }
+    await expect(getText('https://www.senate.gov/x.xml', 4, fetchStub, record)).resolves.toBe('<x/>')
+    expect(sleeps).toEqual([5000, 4000])
+    const notFound = (async () => new Response('', { status: 404 })) as unknown as typeof fetch
+    await expect(getText('u', 4, notFound, noSleep)).resolves.toBeNull()
+    let calls = 0
+    const forbidden = (async () => {
+      calls++
+      return new Response('', { status: 403 })
+    }) as unknown as typeof fetch
+    await expect(getText('u', 4, forbidden, noSleep)).rejects.toThrow(/HTTP 403/)
+    expect(calls).toBe(1)
   })
 
   it('reads CONGRESS_VOTE_CHAMBERS', () => {

@@ -2,7 +2,7 @@ import type pg from 'pg'
 import { parse } from 'yaml'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { syncBills } from '../../ingest/jobs/congress-bills.ts'
-import { syncVotes } from '../../ingest/jobs/congress-votes.ts'
+import { senateMenuUrl, syncVotes } from '../../ingest/jobs/congress-votes.ts'
 import { loadPeople, toPeople } from '../../ingest/jobs/legislators.ts'
 import { CongressApi } from '../../ingest/lib/congress.ts'
 import { withRun } from '../../ingest/lib/db.ts'
@@ -259,6 +259,40 @@ describe('congress-votes', () => {
     expect(fourth.senate).toEqual(['https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_119_1.xml'])
     expect(await count('votes')).toBe(22)
     expect(await count('person_vote_stats')).toBe(10)
+  })
+
+  it('fetches Senate votes again for a week after the vote, picking up corrections', async () => {
+    const vote1 = 'https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00001.xml'
+    // A later edit of vote 1: Cantwell's vote recorded as nay, modify date moved.
+    const corrected = SENATE_FILES[vote1]!
+      .replace('<modify_date>February 10, 2025,  06:02 PM</modify_date>', '<modify_date>February 12, 2025,  10:00 AM</modify_date>')
+      .replace(/(<last_name>Cantwell<\/last_name>[\s\S]*?<vote_cast>)Yea/, '$1Nay')
+      .replace('<yeas>3</yeas>', '<yeas>2</yeas>').replace('<nays>1</nays>', '<nays>2</nays>')
+    const calls: string[] = []
+    const get = async (url: string) => {
+      calls.push(url)
+      return url === vote1 ? corrected : SENATE_FILES[url] ?? null
+    }
+    const sync = (now: Date) => syncVotes(db, {
+      api: new CongressApi({ fetch: fake.fetch }), getText: get, congresses: [119], chambers: new Set(['senate']), now
+    })
+
+    // Two days after vote 2: both votes are within the week and fetched again.
+    await sync(new Date('2025-02-13T12:00:00Z'))
+    expect(calls.slice(1).sort()).toEqual([vote1, vote1.replace('00001', '00002')])
+    const { rows } = await db.query(`
+      select rc.yea, rc.nay, rc.as_of::text, v.position from public.roll_calls rc
+      join public.votes v on v.roll_call_id = rc.id join public.people p on p.id = v.person_id
+      where rc.chamber = 'upper' and rc.roll_number = 1 and p.slug = 'maria-cantwell'`)
+    expect(rows).toEqual([{ yea: 2, nay: 2, as_of: '2025-02-12', position: 'nay' }])
+
+    // Every run in the week fetches them again; after it, only the menu is read.
+    calls.length = 0
+    await sync(new Date('2025-02-16T12:00:00Z'))
+    expect(calls).toHaveLength(3)
+    calls.length = 0
+    await sync(new Date('2025-02-20T12:00:00Z'))
+    expect(calls).toEqual([senateMenuUrl(119, 1)])
   })
 })
 
