@@ -581,16 +581,24 @@ export async function fetchCycle(cycle: number, api: OpenFecApi): Promise<CycleD
   return { records, asOf: file.asOf, regularAsOf, skipped, notes }
 }
 
-export async function run(db: Db): Promise<JobResult> {
+/** Downloads every cycle's notices and regular-report rows, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare(): Promise<Array<{ cycle: number, data: CycleData }>> {
   const api = OpenFecApi.fromEnv()
-  let rows = 0
-  let asOf: string | null = null
+  const prepared: Array<{ cycle: number, data: CycleData }> = []
   for (const cycle of cycles()) {
     if (cycle < FIRST_CYCLE) {
       console.log(`fec-outside-spending ${cycle}: skipped, the FEC file starts with ${FIRST_CYCLE}`)
       continue
     }
-    const data = await fetchCycle(cycle, api)
+    prepared.push({ cycle, data: await fetchCycle(cycle, api) })
+  }
+  return prepared
+}
+
+export async function load(db: Db, prepared: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
+  let rows = 0
+  let asOf: string | null = null
+  for (const { cycle, data } of prepared) {
     const cycleAsOf = data.regularAsOf && data.regularAsOf > data.asOf ? data.regularAsOf : data.asOf
     const loaded = await loadOutsideSpending(db, cycle, data.records, data.asOf, data.skipped, data.regularAsOf ?? data.asOf)
     rows += loaded + await rollUpOutsideSpending(db, cycle, cycleAsOf)

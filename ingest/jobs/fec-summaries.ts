@@ -118,17 +118,25 @@ export async function loadSummaries(db: Db, cycle: number, records: SummaryRecor
   return rowCount ?? 0
 }
 
-export async function run(db: Db): Promise<JobResult> {
-  let rows = 0
-  let asOf: string | null = null
+/** Downloads and parses every cycle's file, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare(): Promise<Array<{ cycle: number, sourceFile: string, records: SummaryRecord[], asOf: string }>> {
+  const prepared = []
   for (const cycle of cycles()) {
     const file = await download(bulkUrl(cycle, 'weball'))
     const sourceFile = `weball${String(cycle).slice(2)}`
-    const records = toSummaries(unzipText(file.body), file.asOf, sourceFile)
+    prepared.push({ cycle, sourceFile, records: toSummaries(unzipText(file.body), file.asOf, sourceFile), asOf: file.asOf })
+  }
+  return prepared
+}
+
+export async function load(db: Db, prepared: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
+  let rows = 0
+  let asOf: string | null = null
+  for (const { cycle, sourceFile, records, asOf: fileAsOf } of prepared) {
     const written = await loadSummaries(db, cycle, records)
     console.log(`fec-summaries: ${cycle}: ${records.length} candidates in ${sourceFile}, ${written} linked to people`)
     rows += written
-    if (!asOf || file.asOf > asOf) asOf = file.asOf
+    if (!asOf || fileAsOf > asOf) asOf = fileAsOf
   }
   return { rows, asOf }
 }

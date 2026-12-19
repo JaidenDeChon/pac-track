@@ -196,7 +196,8 @@ export async function loadPeople(db: Db, records: PersonRecord[]): Promise<numbe
 /** Run order: see ingest/run.ts. */
 export const order = 10
 
-export async function run(db: Db): Promise<JobResult> {
+/** Downloads and parses, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare() {
   const [current, historical] = await Promise.all([
     download(`${BASE}/legislators-current.yaml`),
     download(`${BASE}/legislators-historical.yaml`)
@@ -205,5 +206,9 @@ export async function run(db: Db): Promise<JobResult> {
     parse(current.body.toString('utf8')) as Legislator[],
     parse(historical.body.toString('utf8')) as Legislator[]
   )
-  return { rows: await loadPeople(db, records), asOf: current.asOf }
+  return { records, asOf: current.asOf }
+}
+
+export async function load(db: Db, { records, asOf }: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
+  return { rows: await loadPeople(db, records), asOf }
 }

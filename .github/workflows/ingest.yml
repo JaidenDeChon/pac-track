@@ -13,6 +13,10 @@ on:
 
 concurrency: ingest
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   ingest:
     runs-on: ubuntu-latest
@@ -34,7 +38,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # fec-contributions peaks at about 11 GB of disk.
+      # fec-contributions peaks at about 2.5 GB of disk.
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
@@ -44,6 +48,12 @@ jobs:
           DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
           API_DATA_GOV_KEY: ${{ secrets.API_DATA_GOV_KEY }}
           LDA_API_KEY: ${{ secrets.LDA_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_ALERT_WEBHOOK_URL: ${{ secrets.INGEST_ALERT_WEBHOOK_URL }}
+          SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+          INGEST_STALE: ${{ vars.INGEST_STALE }}
+          INGEST_ALERT_FILE: ${{ runner.temp }}/ingest-alert.md
           FEC_CYCLES: ${{ vars.FEC_CYCLES }}
           CONGRESS_NUMBERS: ${{ vars.CONGRESS_NUMBERS }}
           CONGRESS_MAX_REQUESTS: ${{ vars.CONGRESS_MAX_REQUESTS }}
@@ -58,3 +68,14 @@ jobs:
           # JOBS is split into job names on purpose.
           # shellcheck disable=SC2086
           node ingest/run.ts $JOBS
+
+      - name: Alert issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT: ${{ runner.temp }}/ingest-alert.md
+        run: |
+          [ -s "$ALERT" ] || exit 0
+          gh label create ingest-alert --force
+          n=$(gh issue list -l ingest-alert -s open --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" -F "$ALERT"; else gh issue create -t "Ingest needs attention" -l ingest-alert -F "$ALERT"; fi

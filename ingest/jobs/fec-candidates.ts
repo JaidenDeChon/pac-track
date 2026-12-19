@@ -819,7 +819,8 @@ export async function loadCandidates(db: Db, files: CandidateFile[], today?: str
 /** Run order: after legislators (people with Bioguide and FEC IDs), before fec-committees. */
 export const order = 20
 
-export async function run(db: Db): Promise<JobResult> {
+/** Downloads every cycle's candidate master, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare(): Promise<{ files: CandidateFile[], asOf: string | null }> {
   const files: CandidateFile[] = []
   let asOf: string | null = null
   for (const cycle of cycles()) {
@@ -827,6 +828,10 @@ export async function run(db: Db): Promise<JobResult> {
     files.push({ cycle, text: unzipText(cn.body) })
     if (!asOf || cn.asOf > asOf) asOf = cn.asOf
   }
+  return { files, asOf }
+}
+
+export async function load(db: Db, { files, asOf }: { files: CandidateFile[], asOf: string | null }): Promise<JobResult> {
   let rows = 0
   for (const r of await loadCandidates(db, files)) {
     if (r.merged.length) console.log(`fec-candidates: merged into members: ${r.merged.join(', ')}`)

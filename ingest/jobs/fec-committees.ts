@@ -100,15 +100,24 @@ export function cycles(env = process.env.FEC_CYCLES): number[] {
 /** Run order: see ingest/run.ts. */
 export const order = 30
 
-export async function run(db: Db): Promise<JobResult> {
+/** Downloads and parses every cycle, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare() {
+  const files = []
+  for (const cycle of cycles()) {
+    const [cm, ccl] = await Promise.all([download(bulkUrl(cycle, 'cm')), download(bulkUrl(cycle, 'ccl'))])
+    files.push({ asOf: cm.asOf, committees: toCommittees(unzipText(cm.body), cm.asOf), links: toLinks(unzipText(ccl.body)) })
+  }
+  return files
+}
+
+export async function load(db: Db, files: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
   let rows = 0
   let asOf: string | null = null
   // Oldest first, so the newest cycle's committee details win.
-  for (const cycle of cycles()) {
-    const [cm, ccl] = await Promise.all([download(bulkUrl(cycle, 'cm')), download(bulkUrl(cycle, 'ccl'))])
-    rows += await loadCommittees(db, toCommittees(unzipText(cm.body), cm.asOf))
-    rows += await loadLinks(db, toLinks(unzipText(ccl.body)))
-    if (!asOf || cm.asOf > asOf) asOf = cm.asOf
+  for (const file of files) {
+    rows += await loadCommittees(db, file.committees)
+    rows += await loadLinks(db, file.links)
+    if (!asOf || file.asOf > asOf) asOf = file.asOf
   }
   return { rows, asOf }
 }
