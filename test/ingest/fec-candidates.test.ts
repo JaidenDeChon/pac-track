@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { houseDistrict, toCandidates, toPersonGroups, toRaces } from '../../ingest/jobs/fec-candidates.ts'
+import {
+  houseDistrict, identityOf, matchMember, sameMember, SAME_AS_MEMBER, seatOfId, toCandidates, toPersonGroups, toRaces,
+  type CandidateRecord, type MemberIdentity
+} from '../../ingest/jobs/fec-candidates.ts'
 import { capitalize, parseFecName } from '../../ingest/lib/names.ts'
-import { CN } from './fec-candidates.fixtures'
+import { CN, CN_FORMER_MEMBERS, MEMBERS } from './fec-candidates.fixtures'
 
 describe('FEC names', () => {
   it.each([
@@ -61,7 +64,7 @@ describe('FEC candidates', () => {
     const { races } = toRaces(candidates, 2026)
     expect(races).toEqual([
       { state: 'ak', chamber: 'lower', district: 'at-large', year: 2026, election_type: 'general', office_slug: 'house-at-large' },
-      { state: 'az', chamber: 'lower', district: '07', year: 2025, election_type: 'special', office_slug: 'house-07' },
+      { state: 'az', chamber: 'lower', district: '07', year: 2025, election_type: 'special', office_slug: 'house-07-special' },
       { state: 'az', chamber: 'lower', district: '07', year: 2026, election_type: 'general', office_slug: 'house-07' },
       { state: 'ny', chamber: 'lower', district: '01', year: 2026, election_type: 'general', office_slug: 'house-01' },
       { state: 'wa', chamber: 'upper', district: null, year: 2026, election_type: 'general', office_slug: 'senate' }
@@ -112,5 +115,122 @@ describe('FEC candidates', () => {
     const { candidacies } = toRaces(candidates, 2026)
     const groups = toPersonGroups(candidates, new Set(candidacies.map(c => c.candId)))
     expect(groups.findIndex(g => !g.running)).toBe(groups.filter(g => g.running).length)
+  })
+})
+
+const row = (line: string) => toCandidates(line)[0]!
+
+describe('Special elections', () => {
+  const lines = [
+    'H6OK01011|ONE, A|REP|2026|OK|H|01|I|C||||TULSA|OK|74101',
+    'H6OK01029|TWO, B|DEM|2026|OK|H|01|C|C||||TULSA|OK|74102',
+    'S6OH00011|THREE, C|REP|2026|OH|S|00|I|C||||COLUMBUS|OH|43215',
+    'S6OH00029|FOUR, D|DEM|2026|OH|S|00|C|C||||COLUMBUS|OH|43216',
+    'S6GA00011|FIVE, E|DEM|2026|GA|S|00|I|C||||ATLANTA|GA|30301',
+    'S6GA00029|SIX, F|REP|2026|GA|S|00|C|C||||ATLANTA|GA|30302',
+    'H6OK01037|SEVEN, G|REP|2025|OK|H|01|O|C||||TULSA|OK|74103',
+    'H6OK01045|EIGHT, H|DEM|2025|OK|H|01|O|C||||TULSA|OK|74104'
+  ].join('\n')
+
+  it('gives specials their own office slug, so a seat can have both races in a year', () => {
+    const { races, candidacies } = toRaces(toCandidates(lines), 2026, st => st === 'oh')
+    expect(races.map(r => `${r.state}/${r.office_slug}/${r.year} ${r.election_type}`)).toEqual([
+      'ga/senate/2026 general',
+      'oh/senate-special/2026 special',
+      'ok/house-01-special/2025 special',
+      'ok/house-01/2026 general'
+    ])
+    expect(candidacies.find(c => c.candId === 'S6OH00011')!.race).toBe('oh/senate-special/2026')
+  })
+
+  it('treats even-year races as regular without Senate seat data', () => {
+    const { races } = toRaces(toCandidates(lines), 2026)
+    expect(races.filter(r => r.election_type === 'special').map(r => r.office_slug)).toEqual(['house-01-special'])
+  })
+})
+
+describe('Retiring members', () => {
+  // TX-10 in cn26: the incumbent (retiring) is still I/C; later filers are marked O.
+  const seat = (others: string[]) => toRaces(toCandidates([
+    'H4TX10093|MCCAUL, MICHAEL|REP|2026|TX|H|10|I|C|C00392688|||AUSTIN|TX|78701',
+    ...others
+  ].join('\n')), 2026).candidacies.find(c => c.candId === 'H4TX10093')!.seatMarkedOpen
+  const filer = (id: string, ici: string, status: string) => `${id}|X, Y${id}|REP|2026|TX|H|10|${ici}|${status}||||AUSTIN|TX|78702`
+
+  it('marks a seat open when its statutory candidates marked O outnumber those marked C', () => {
+    expect(seat([filer('H6TX10011', 'O', 'C'), filer('H6TX10029', 'O', 'C'), filer('H6TX10037', 'C', 'C')])).toBe(true)
+  })
+
+  it('does not mark a seat open on one O, on a tie or on non-statutory filers', () => {
+    expect(seat([filer('H6TX10011', 'O', 'C')])).toBe(false)
+    expect(seat([filer('H6TX10011', 'O', 'C'), filer('H6TX10029', 'O', 'C'), filer('H6TX10037', 'C', 'C'), filer('H6TX10045', 'C', 'C')])).toBe(false)
+    expect(seat([filer('H6TX10011', 'O', 'N'), filer('H6TX10029', 'O', 'N'), filer('H6TX10037', 'O', 'N')])).toBe(false)
+  })
+})
+
+describe('FEC filers who are members of Congress', () => {
+  const rows = toCandidates(CN_FORMER_MEMBERS)
+  const members: MemberIdentity[] = MEMBERS
+  const identity = (candId: string, own: CandidateRecord[] = rows.filter(r => r.candId === candId)) =>
+    identityOf([candId], own[0]!.name, own)
+  const match = (candId: string, list = members) => matchMember(identity(candId), list)?.slug ?? null
+
+  it('reads the seat from the candidate ID', () => {
+    expect(seatOfId('H6AZ07121')).toEqual({ chamber: 'lower', state: 'az', district: '07' })
+    expect(seatOfId('H6AK00011')).toEqual({ chamber: 'lower', state: 'ak', district: 'at-large' })
+    expect(seatOfId('S6OH00304')).toEqual({ chamber: 'upper', state: 'oh', district: null })
+  })
+
+  it('matches a former House member running for the Senate in their state', () => {
+    expect(match('S4CA00589')).toBe('barbara-lee')
+    expect(match('S6LA00318')).toBe('john-fleming')
+    expect(match('S2FL00631')).toBe('val-demings')
+  })
+
+  it('does not match a namesake with another suffix or without the member\'s suffix', () => {
+    expect(match('H6MA08141')).toBeNull()
+    expect(match('H2MI13261')).toBeNull()
+    // The member's own FEC rows carry Jr.; were there one without it, the filer would match.
+    const conyers = members.find(m => m.slug === 'john-conyers')!
+    expect(sameMember(identity('H2MI13261'), { ...conyers, fecSuffixes: [row(CN_FORMER_MEMBERS.split('\n')[4]!).name.suffix] })).toBe(false)
+    expect(sameMember(identity('H2MI13261'), { ...conyers, fecSuffixes: ['Jr.', null] })).toBe(true)
+  })
+
+  it('needs office history: a House filing for a district the member held', () => {
+    expect(match('H2MI08204')).toBeNull()
+    const miller = members.find(m => m.slug === 'candice-miller')!
+    expect(sameMember(identity('H2MI08204'), { ...miller, terms: [...miller.terms, { chamber: 'lower', state: 'mi', district: '08', start: '2003-01-03', end: '2005-01-03' }] })).toBe(true)
+  })
+
+  it('does not match a filer challenging the member for the seat the member holds', () => {
+    const sitting: MemberIdentity = {
+      personId: 'p', slug: 'john-smith-ak', bioguide: 'S000002', fecSuffixes: [],
+      name: { firstName: 'Jonathan', lastName: 'Smith', nickname: 'John', suffix: null },
+      terms: [{ chamber: 'lower', state: 'ak', district: 'at-large', start: '2025-01-03', end: '2027-01-03' }]
+    }
+    const challenger = row('H6AK00011|SMITH, JOHN|NNE|2026|AK|H|00|C|C||||ANCHORAGE|AK|99501')
+    expect(sameMember(identityOf([challenger.candId], challenger.name, [challenger]), sitting)).toBe(false)
+    // The same filer with no loaded row (only the ID's seat) matches.
+    expect(sameMember(identityOf([challenger.candId], challenger.name, []), sitting)).toBe(true)
+  })
+
+  it('matches nobody when two members fit', () => {
+    const lee = members.find(m => m.slug === 'barbara-lee')!
+    expect(match('S4CA00589', [lee, { ...lee, slug: 'barbara-lee-2', personId: 'other' }])).toBeNull()
+  })
+
+  it('takes listed IDs from SAME_AS_MEMBER over the rule', () => {
+    const [candId, bioguide] = Object.entries(SAME_AS_MEMBER)[0]!
+    const listed: MemberIdentity = {
+      personId: 'p', slug: 'listed', bioguide, fecSuffixes: [], terms: [],
+      name: { firstName: 'Someone', lastName: 'Else', nickname: null, suffix: null }
+    }
+    expect(matchMember(identityOf([candId], { firstName: 'A', lastName: 'B', nickname: null, suffix: null }, []), [listed])?.slug).toBe('listed')
+  })
+
+  it('carries seats and filings on person groups', () => {
+    const lee = toPersonGroups(rows).find(g => g.candIds.includes('S4CA00589'))!
+    expect(lee.seats).toEqual([{ chamber: 'upper', state: 'ca', district: null }])
+    expect(lee.filings).toEqual([{ seat: { chamber: 'upper', state: 'ca', district: null }, year: 2024, ici: 'O' }])
   })
 })

@@ -36,3 +36,34 @@ export const CN = [
   'P60000001|PRESIDENT, A|DEM|2028|US|P|00|C|N||||DOVER|DE|19901',
   'BADROW|NO ID'
 ].join('\n')
+
+// Rows from the real cn22-cn26 files: former members filing under IDs that
+// congress-legislators does not list, and namesakes who are someone else.
+export const CN_FORMER_MEMBERS = [
+  // Former House member, Senate run in her state: the same person.
+  'S4CA00589|LEE, BARBARA|DEM|2024|CA|S||O|P|C00833608|PO BOX 6787||OAKLAND|CA|94603',
+  // Member's suffix (Jr.) on her own filings, and the member left it out: same person.
+  'S6LA00318|FLEMING, JOHN C. JR.|REP|2026|LA|S|00|C|C|C00597013|697 FLEMING LANE||MINDEN|LA|710553073',
+  // Nickname on the filing, first name in congress-legislators.
+  'S2FL00631|DEMINGS, VAL|DEM|2022|FL|S|00|C|P|C00590489|611 N MILLS AVE, UNIT 536926||ORLANDO|FL|32853',
+  // The member's son: no suffix, where the member's own filings carry Jr.
+  'H2MI13261|CONYERS, JOHN|DEM|2024|MI|H|13|C|P|C00804500|2727 W 7 MILE RD||DETROIT|MI|48221',
+  'H6MI01028|CONYERS, JOHN JR.|DEM|2018|MI|H|13|I|P|C00409797|2727 WEST 7 MILE RD||DETROIT|MI|48221',
+  // II is not III.
+  'H6MA08141|KENNEDY, JOSEPH P II|DEM|1998|MA|H|08|C|P|C00222455|73 BIGELOW STREET||BRIGHTON|MA|02135',
+  // Same name, a House district the member never held: not matched by the rule.
+  'H2MI08204|MILLER, CANDICE MS.|REP|2022|MI|H|08|C|N|C00813287|1484 S. BELSAY RD||BURTON|MI|48509'
+].join('\n')
+
+type Term = { chamber: 'lower' | 'upper', state: string, district: string | null, start: string, end: string }
+const house = (state: string, district: string, start: string, end: string): Term => ({ chamber: 'lower', state, district, start, end })
+
+// The matching members, as loadMembers reads them (names and terms from congress-legislators).
+export const MEMBERS = [
+  { bioguide: 'L000551', slug: 'barbara-lee', name: { firstName: 'Barbara', lastName: 'Lee', nickname: null, suffix: null }, terms: [house('ca', '12', '2023-01-03', '2025-01-03')] },
+  { bioguide: 'F000456', slug: 'john-fleming', name: { firstName: 'John', lastName: 'Fleming', nickname: null, suffix: null }, terms: [house('la', '04', '2015-01-03', '2017-01-03')] },
+  { bioguide: 'D000627', slug: 'val-demings', name: { firstName: 'Val', lastName: 'Demings', nickname: null, suffix: null }, terms: [house('fl', '10', '2021-01-03', '2023-01-03')] },
+  { bioguide: 'C000714', slug: 'john-conyers', name: { firstName: 'John', lastName: 'Conyers', nickname: null, suffix: 'Jr.' }, terms: [house('mi', '13', '2015-01-03', '2017-12-05')] },
+  { bioguide: 'K000379', slug: 'joseph-kennedy', name: { firstName: 'Joseph', lastName: 'Kennedy', nickname: null, suffix: 'III' }, terms: [house('ma', '04', '2019-01-03', '2021-01-03')] },
+  { bioguide: 'M001150', slug: 'candice-miller', name: { firstName: 'Candice', lastName: 'Miller', nickname: null, suffix: null }, terms: [house('mi', '10', '2015-01-03', '2016-12-31')] }
+].map(m => ({ ...m, personId: m.bioguide, fecSuffixes: [] as (string | null)[] }))

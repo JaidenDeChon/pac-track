@@ -47,7 +47,8 @@ afterAll(async () => {
 describe('FEC candidates ingest', () => {
   it('creates people for new FEC IDs only, with unique slugs', async () => {
     expect(first[0]).toMatchObject({
-      cycle: 2026, peopleCreated: 13, races: 5, candidacies: 12, staleIncumbents: 0, unconfirmedIncumbents: 2, removed: 0
+      cycle: 2026, peopleCreated: 13, races: 5, candidacies: 12, staleIncumbents: 0, unconfirmedIncumbents: 2, removed: 0,
+      merged: [], joinedMembers: 0, retiring: 0, specialWinners: 0, emptyRaces: 0
     })
     expect(await count('people')).toBe(17)
     const { rows } = await db.query(`
@@ -92,8 +93,8 @@ describe('FEC candidates ingest', () => {
       select state, chamber, district, year, election_type, office_slug from public.races order by state, office_slug, year`)
     expect(races).toEqual([
       { state: 'ak', chamber: 'lower', district: 'at-large', year: 2026, election_type: 'general', office_slug: 'house-at-large' },
-      { state: 'az', chamber: 'lower', district: '07', year: 2025, election_type: 'special', office_slug: 'house-07' },
       { state: 'az', chamber: 'lower', district: '07', year: 2026, election_type: 'general', office_slug: 'house-07' },
+      { state: 'az', chamber: 'lower', district: '07', year: 2025, election_type: 'special', office_slug: 'house-07-special' },
       { state: 'ny', chamber: 'lower', district: '01', year: 2026, election_type: 'general', office_slug: 'house-01' },
       { state: 'wa', chamber: 'upper', district: null, year: 2026, election_type: 'general', office_slug: 'senate' }
     ])
@@ -102,11 +103,11 @@ describe('FEC candidates ingest', () => {
       { state: 'ak', office_slug: 'house-at-large', year: 2026, slug: 'nicole-mckay', party: 'DEM', status: 'challenger', on_ballot: null },
       // FEC marks a non-member incumbent: not confirmed by the legislators data.
       { state: 'ak', office_slug: 'house-at-large', year: 2026, slug: 'senator-state', party: 'REP', status: 'challenger', on_ballot: null },
-      { state: 'az', office_slug: 'house-07', year: 2025, slug: 'carlos-lopez', party: 'REP', status: 'open_seat', on_ballot: null },
-      { state: 'az', office_slug: 'house-07', year: 2025, slug: 'maria-valdez', party: 'DEM', status: 'open_seat', on_ballot: null },
       { state: 'az', office_slug: 'house-07', year: 2026, slug: 'jane-doe', party: 'DEM', status: 'challenger', on_ballot: null },
       { state: 'az', office_slug: 'house-07', year: 2026, slug: 'john-smith', party: 'REP', status: 'incumbent', on_ballot: null },
       { state: 'az', office_slug: 'house-07', year: 2026, slug: 'paddy-obrien', party: null, status: 'challenger', on_ballot: null },
+      { state: 'az', office_slug: 'house-07-special', year: 2025, slug: 'carlos-lopez', party: 'REP', status: 'open_seat', on_ballot: null },
+      { state: 'az', office_slug: 'house-07-special', year: 2025, slug: 'maria-valdez', party: 'DEM', status: 'open_seat', on_ballot: null },
       { state: 'ny', office_slug: 'house-01', year: 2026, slug: 'ann-blue', party: 'REP', status: 'challenger', on_ballot: null },
       // Recent Former left the House in 2023 and is running again; the FEC row still says incumbent.
       { state: 'ny', office_slug: 'house-01', year: 2026, slug: 'recent-former', party: 'DEM', status: 'challenger', on_ballot: null },
