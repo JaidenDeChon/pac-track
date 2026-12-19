@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { day, money, toFilingBatch, toReportBatch, years } from '../../ingest/jobs/lda.ts'
+import { coveredPosition, day, FILING_TYPE, money, toFilingBatch, toReportBatch, years } from '../../ingest/jobs/lda.ts'
 import { ldaClient, listUrl, paginate, retryAfterMs, type ApiFiling } from '../../ingest/lib/lda.ts'
-import { CONTRIBUTIONS_PAGE, FILINGS_PAGE_1, FILINGS_PAGE_2, fixtureApi } from './lda.fixtures'
+import {
+  CONTRIBUTIONS_PAGE, FILINGS_PAGE_1, FILINGS_PAGE_2, fixtureApi, LIVE_CONTRIBUTIONS_PAGE, LIVE_FILINGS_PAGE
+} from './lda.fixtures'
 
 const filings = [...FILINGS_PAGE_1.results, ...FILINGS_PAGE_2.results]
 
@@ -104,7 +106,7 @@ describe('LD-1/LD-2 transform', () => {
 
   it('keeps each filing with its own UUID, type, period and amount as reported', () => {
     expect(b.filings.map(f => [f.filing_uuid, f.filing_type, f.filing_period, f.income, f.expenses, f.as_of])).toEqual([
-      ['0a1b2c3d-0000-4000-8000-000000000004', 'RR', null, null, null, '2026-02-01'],
+      ['0a1b2c3d-0000-4000-8000-000000000004', 'RR', 'first_quarter', null, null, '2026-02-01'],
       ['0a1b2c3d-0000-4000-8000-000000000001', 'Q1', 'first_quarter', '40000.00', null, '2026-04-15'],
       ['0a1b2c3d-0000-4000-8000-000000000003', 'Q1', 'first_quarter', null, '1250000.00', '2026-04-18'],
       ['0a1b2c3d-0000-4000-8000-000000000002', '1A', 'first_quarter', '45000.00', null, '2026-05-02']
@@ -166,5 +168,55 @@ describe('LD-203 transform', () => {
   it('treats a lobbyist filer with no lobbyist as the organization', () => {
     const report = { ...CONTRIBUTIONS_PAGE.results[1]!, lobbyist: null }
     expect(toReportBatch([report]).reports[0]).toMatchObject({ filer_type: 'organization', lobbyist_id: null })
+  })
+})
+
+describe('LDA shapes seen live', () => {
+  it('accepts every published filing type, termination amendments included', () => {
+    const published = ['RR', 'RA', 'Q1', 'Q1Y', '1T', '1TY', '1A', '1AY', '1@', '1@Y', 'Q4', '4@Y',
+      'MM', 'MMY', 'MT', 'MTY', 'MA', 'MAY', 'M@', 'M@Y', 'YY', 'YYY', 'YT', 'YTY', 'YA', 'YAY', 'Y@', 'Y@Y']
+    expect(published.filter(t => !FILING_TYPE.test(t))).toEqual([])
+    expect(FILING_TYPE.test('Q1-X')).toBe(false)
+  })
+
+  it('loads termination amendments and no-activity reports with their amounts as reported', () => {
+    const b = toFilingBatch(LIVE_FILINGS_PAGE.results)
+    expect(b.filings.map(f => [f.filing_type, f.filing_period, f.income, f.termination_date])).toEqual([
+      ['RR', 'first_quarter', null, null],
+      ['2T', 'second_quarter', '10000.00', '2026-05-31'],
+      ['2@', 'second_quarter', '20000.00', '2026-05-31'],
+      ['Q3Y', 'third_quarter', '20000.00', null]
+    ])
+    // The no-activity report lists no activities; the others keep theirs.
+    expect(b.activities.map(a => a.filing_uuid.slice(0, 8))).toEqual(['0a1b2c3d', 'c7f2e937', 'c7f2e937'])
+    expect(b.activities[1]!.foreign_entity_issues).toBeNull()
+  })
+
+  it('reads "N/A" as no covered position', () => {
+    expect(coveredPosition('N/A')).toBeNull()
+    expect(coveredPosition(' n/a ')).toBeNull()
+    expect(coveredPosition('None')).toBeNull()
+    expect(coveredPosition('')).toBeNull()
+    expect(coveredPosition('Chief of Staff, Sen. Example')).toBe('Chief of Staff, Sen. Example')
+    const b = toFilingBatch(LIVE_FILINGS_PAGE.results)
+    expect(b.activityLobbyists.map(l => l.covered_position)).toEqual([null, null, null])
+  })
+
+  it('reads organization LD-203 filers shown as "Registrant", and amendments', () => {
+    const b = toReportBatch(LIVE_CONTRIBUTIONS_PAGE.results)
+    expect(b.reports.map(r => [r.filing_type, r.filer_type, r.lobbyist_id, r.no_contributions])).toEqual([
+      ['YY', 'organization', null, true],
+      ['MA', 'lobbyist', 77001, false]
+    ])
+    expect(b.items).toEqual([{
+      filing_uuid: '0b000000-0000-4000-8000-000000000003', position: 1, contribution_type: 'feca', contribution_type_display: 'FECA',
+      contributor_name: 'SELF', payee_name: 'EXAMPLE FOR CONGRESS', honoree_name: 'Example Honoree',
+      amount: '1000.00', contributed_on: '2026-09-15', as_of: '2026-12-02'
+    }])
+  })
+
+  it('still rejects a filing type outside the published pattern', () => {
+    const odd = { ...LIVE_FILINGS_PAGE.results[1]!, filing_type: 'Q2 X' }
+    expect(() => toFilingBatch([odd])).toThrow(/missing type/)
   })
 })

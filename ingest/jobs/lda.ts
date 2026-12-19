@@ -172,13 +172,29 @@ const code = (v: string | null | undefined, pattern: RegExp, upper = true) => {
   return pattern.test(c) ? c : null
 }
 
+/** A covered position as disclosed; 'N/A' and the like mean none. */
+export function coveredPosition(v: string | null | undefined): string | null {
+  const s = text(v)
+  return s && !/^(n\/?a|none|not applicable)\.?$/i.test(s) ? s : null
+}
+
 const url = (v: string | null | undefined) => {
   const s = text(v)
   return s && /^https?:\/\//.test(s) ? s : null
 }
 
+/**
+ * LDA filing types (lda.gov/api/v1/constants/filing/filingtypes/): RR, RA, Q1..Q4,
+ * 1A..4A, 1T..4T, termination amendments 1@..4@, MM, MA, MT, M@, YY, YA, YT, Y@,
+ * and each report type with a trailing Y when it reports no activity (Q1Y, 2@Y).
+ */
+export const FILING_TYPE = /^[0-9A-Z@]{1,4}$/
+
+/** Registrations (LD-1) and their amendments; everything else is a report. */
+export const REGISTRATION_TYPES = ['RR', 'RA']
+
 function filingKeys(f: { filing_uuid: string, filing_type: string, filing_year: number, dt_posted: string }) {
-  const filingType = code(f.filing_type, /^[0-9A-Z]{1,4}$/)
+  const filingType = code(f.filing_type, FILING_TYPE)
   const postedOn = day(f.dt_posted)
   if (!filingType || !postedOn) throw new Error(`Filing ${f.filing_uuid}: missing type or posted date`)
   return { filing_uuid: f.filing_uuid.toLowerCase(), filing_type: filingType, filing_year: Number(f.filing_year), posted_at: f.dt_posted, as_of: postedOn }
@@ -288,7 +304,7 @@ export function toFilingBatch(filings: ApiFiling[]): FilingBatch {
           filing_uuid: uuid,
           position,
           lobbyist_id: l.lobbyist.id,
-          covered_position: text(l.covered_position),
+          covered_position: coveredPosition(l.covered_position),
           is_new: l.new ?? null
         })
       }
@@ -475,7 +491,59 @@ export async function loadFilings(db: Db, b: FilingBatch): Promise<number> {
     from json_to_recordset($1::json) as x(filing_uuid uuid, position smallint, entity_id int)
     join public.lda_activities a on a.filing_uuid = x.filing_uuid and a.position = x.position`,
   [json(b.activityEntities)])
+  await markSupersededFilings(db, b.filings.map(f => f.filing_uuid))
   return b.filings.length
+}
+
+/**
+ * Points every filing that an amendment (or a later filing of the same kind)
+ * replaces at the latest one: same registrant, client, year, period and kind
+ * (registration or report). Only the groups of these filings are recomputed.
+ * Registrations carry a period too (the quarter they were filed in), so the
+ * kind keeps an LD-1 apart from that quarter's LD-2.
+ */
+export async function markSupersededFilings(db: Db, uuids: string[]): Promise<void> {
+  if (!uuids.length) return
+  await db.query(`
+    with touched as (
+      select distinct registrant_id, client_id, filing_year, filing_period, filing_type = any($2::text[]) as is_registration
+      from public.lda_filings
+      where filing_uuid in (select value::uuid from json_array_elements_text($1::json))
+    ),
+    ranked as (
+      select f.filing_uuid, first_value(f.filing_uuid) over (
+        partition by f.registrant_id, f.client_id, f.filing_year, f.filing_period, t.is_registration
+        order by f.posted_at desc, f.filing_uuid desc) as latest
+      from public.lda_filings f join touched t on t.registrant_id = f.registrant_id and t.client_id = f.client_id
+        and t.filing_year = f.filing_year and t.filing_period is not distinct from f.filing_period
+        and t.is_registration = (f.filing_type = any($2::text[]))
+    )
+    update public.lda_filings f set superseded_by = nullif(r.latest, f.filing_uuid)
+    from ranked r
+    where r.filing_uuid = f.filing_uuid and f.superseded_by is distinct from nullif(r.latest, f.filing_uuid)`,
+  [json(uuids), REGISTRATION_TYPES])
+}
+
+/** As markSupersededFilings, for LD-203 reports: same registrant, lobbyist (or organization), year and period. */
+export async function markSupersededReports(db: Db, uuids: string[]): Promise<void> {
+  if (!uuids.length) return
+  await db.query(`
+    with touched as (
+      select distinct registrant_id, lobbyist_id, filing_year, filing_period from public.lda_contribution_reports
+      where filing_uuid in (select value::uuid from json_array_elements_text($1::json))
+    ),
+    ranked as (
+      select r.filing_uuid, first_value(r.filing_uuid) over (
+        partition by r.registrant_id, r.lobbyist_id, r.filing_year, r.filing_period
+        order by r.posted_at desc, r.filing_uuid desc) as latest
+      from public.lda_contribution_reports r join touched t on t.registrant_id = r.registrant_id
+        and t.lobbyist_id is not distinct from r.lobbyist_id and t.filing_year = r.filing_year
+        and t.filing_period is not distinct from r.filing_period
+    )
+    update public.lda_contribution_reports c set superseded_by = nullif(r.latest, c.filing_uuid)
+    from ranked r
+    where r.filing_uuid = c.filing_uuid and c.superseded_by is distinct from nullif(r.latest, c.filing_uuid)`,
+  [json(uuids)])
 }
 
 /** Loads LD-203 reports and their items. Returns reports written. */
@@ -522,6 +590,7 @@ export async function loadReports(db: Db, b: ReportBatch): Promise<number> {
         select 1 from json_to_recordset($2::json) as x(filing_uuid uuid, position smallint)
         where x.filing_uuid = i.filing_uuid and x.position = i.position)`,
   [json(b.reports.map(r => r.filing_uuid)), json(b.items.map(i => ({ filing_uuid: i.filing_uuid, position: i.position })))])
+  await markSupersededReports(db, b.reports.map(r => r.filing_uuid))
   return b.reports.length
 }
 

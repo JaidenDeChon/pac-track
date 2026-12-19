@@ -194,8 +194,9 @@ const LD1 = {
   filing_uuid: '0a1b2c3d-0000-4000-8000-000000000004',
   filing_type: 'RR',
   filing_type_display: 'Registration',
-  filing_period: null,
-  filing_period_display: null,
+  // Live registrations carry the quarter they were posted in (checked Dec 2026).
+  filing_period: 'first_quarter',
+  filing_period_display: '1st Quarter (Jan 1 - Mar 31)',
   filing_document_url: doc('0a1b2c3d-0000-4000-8000-000000000004'),
   income: null,
   expenses: null,
@@ -307,6 +308,159 @@ export const CONTRIBUTIONS_PAGE: Page<ApiContributionReport> = {
   next: null,
   previous: null,
   results: [LD203_ORG, LD203_LOBBYIST]
+}
+
+// Shapes seen in live lda.gov responses (December 2026): termination
+// amendments typed with '@', no-activity reports (type ending in Y) that still
+// report income and list no activities, registrations carrying a quarter,
+// 'N/A' covered positions, organization LD-203 filers shown as "Registrant",
+// and LD-203 amendments (MA). Field values follow those responses; the IDs,
+// names and the 2T original are made up.
+
+const REGISTRANT_TERM = {
+  ...REGISTRANT_FIRM,
+  id: 401104435,
+  url: `${API}/registrants/401104435/`,
+  house_registrant_id: null,
+  name: 'EXAMPLE FEDERAL STRATEGIES',
+  description: null
+}
+
+const CLIENT_TRUCKING = {
+  ...CLIENT_ACME,
+  id: 201840,
+  url: `${API}/clients/201840/`,
+  client_id: 3,
+  name: 'EXAMPLE STRATEGIES ON BEHALF OF EXAMPLE CARRIERS ASSOCIATION',
+  general_description: null,
+  effective_date: '2025-02-01'
+}
+
+const LOBBYIST_NA = { ...LOBBYIST_DOE, id: 77003, first_name: 'PAT', nickname: null, last_name: 'POE', suffix: null, suffix_display: null }
+
+const termActivity = {
+  general_issue_code: 'TRU',
+  general_issue_code_display: 'Trucking/Shipping',
+  description: 'Hours of service rules.',
+  foreign_entity_issues: '',
+  lobbyists: [{ lobbyist: LOBBYIST_NA, covered_position: 'N/A', new: false }],
+  government_entities: [{ id: 1, name: 'SENATE' }]
+}
+
+// Q2 termination, then its amendment (2@) with a different amount.
+const Q2_TERMINATION = {
+  ...filingBase,
+  url: `${API}/filings/c7f2e937-0000-4000-8000-000000000001/`,
+  filing_uuid: 'c7f2e937-0000-4000-8000-000000000001',
+  filing_type: '2T',
+  filing_type_display: '2nd Quarter - Termination',
+  filing_period: 'second_quarter',
+  filing_period_display: '2nd Quarter (Apr 1 - June 30)',
+  filing_document_url: doc('c7f2e937-0000-4000-8000-000000000001'),
+  income: '10000.00',
+  expenses: null,
+  posted_by_name: 'PAT POE',
+  dt_posted: '2026-06-20T09:00:00-04:00',
+  termination_date: '2026-05-31',
+  registrant: REGISTRANT_TERM,
+  client: CLIENT_TRUCKING,
+  lobbying_activities: [termActivity]
+}
+
+const Q2_TERMINATION_AMENDMENT = {
+  ...Q2_TERMINATION,
+  url: `${API}/filings/c7f2e937-4538-4207-910c-14cde39b58f4/`,
+  filing_uuid: 'c7f2e937-4538-4207-910c-14cde39b58f4',
+  filing_type: '2@',
+  filing_type_display: '2nd Quarter - Termination Amendment',
+  filing_document_url: doc('c7f2e937-4538-4207-910c-14cde39b58f4'),
+  income: '20000.00',
+  dt_posted: '2026-07-01T11:23:28-04:00'
+}
+
+// Q3 report with no activity that still reports income.
+const Q3_NO_ACTIVITY = {
+  ...filingBase,
+  url: `${API}/filings/0c000000-0000-4000-8000-000000000001/`,
+  filing_uuid: '0c000000-0000-4000-8000-000000000001',
+  filing_type: 'Q3Y',
+  filing_type_display: '3rd Quarter - Report (No Activity)',
+  filing_period: 'third_quarter',
+  filing_period_display: '3rd Quarter (July 1 - Sep 30)',
+  filing_document_url: doc('0c000000-0000-4000-8000-000000000001'),
+  income: '20000.00',
+  expenses: null,
+  posted_by_name: 'JANE ROE',
+  dt_posted: '2026-12-01T10:33:03-05:00',
+  registrant: REGISTRANT_FIRM,
+  client: CLIENT_ACME,
+  lobbying_activities: []
+}
+
+// A registration for the client already reported for Q1: a separate kind, not
+// superseded by (and not superseding) the Q1 report or its amendment.
+const LD1_ACME = {
+  ...LD1,
+  url: `${API}/filings/0a1b2c3d-0000-4000-8000-000000000005/`,
+  filing_uuid: '0a1b2c3d-0000-4000-8000-000000000005',
+  filing_document_url: doc('0a1b2c3d-0000-4000-8000-000000000005'),
+  dt_posted: '2026-01-10T08:00:00-05:00',
+  client: CLIENT_ACME
+}
+
+export const LIVE_FILINGS_PAGE: Page<ApiFiling> = {
+  count: 4,
+  next: null,
+  previous: null,
+  results: [LD1_ACME, Q2_TERMINATION, Q2_TERMINATION_AMENDMENT, Q3_NO_ACTIVITY]
+}
+
+const LD203_ORG_LIVE = {
+  ...contributionBase,
+  url: `${API}/contributions/24d18176-0e33-4710-9d07-fcbcc9c309be/`,
+  filing_uuid: '24d18176-0e33-4710-9d07-fcbcc9c309be',
+  filing_type: 'YY',
+  filing_type_display: 'Year-End Report',
+  filing_period: 'year_end',
+  filing_period_display: 'Year-End (July 1 - Dec 31)',
+  filing_document_url: 'https://lda.gov/filings/public/contribution/24d18176-0e33-4710-9d07-fcbcc9c309be/print/',
+  filer_type: 'organization',
+  filer_type_display: 'Registrant',
+  dt_posted: '2026-12-01T09:12:00-05:00',
+  registrant: REGISTRANT_TERM,
+  lobbyist: null,
+  no_contributions: true,
+  pacs: [],
+  contribution_items: []
+}
+
+// Amendment (MA) to the lobbyist's mid-year LD-203 in CONTRIBUTIONS_PAGE.
+const LD203_LOBBYIST_AMENDMENT = {
+  ...LD203_LOBBYIST,
+  url: `${API}/contributions/0b000000-0000-4000-8000-000000000003/`,
+  filing_uuid: '0b000000-0000-4000-8000-000000000003',
+  filing_type: 'MA',
+  filing_type_display: 'Mid-Year Amendment',
+  filing_document_url: 'https://lda.gov/filings/public/contribution/0b000000-0000-4000-8000-000000000003/print/',
+  dt_posted: '2026-12-02T14:00:00-05:00',
+  contribution_items: [
+    {
+      contribution_type: 'feca',
+      contribution_type_display: 'FECA',
+      contributor_name: 'SELF',
+      payee_name: 'EXAMPLE FOR CONGRESS',
+      honoree_name: 'Example Honoree',
+      amount: '1000.00',
+      date: '2026-09-15'
+    }
+  ]
+}
+
+export const LIVE_CONTRIBUTIONS_PAGE: Page<ApiContributionReport> = {
+  count: 2,
+  next: null,
+  previous: null,
+  results: [LD203_ORG_LIVE, LD203_LOBBYIST_AMENDMENT]
 }
 
 export const EMPTY_PAGE: Page<never> = { count: 0, next: null, previous: null, results: [] }

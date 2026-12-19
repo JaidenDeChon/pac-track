@@ -30,10 +30,12 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 | Job | Loads | Source |
 |---|---|---|
 | `legislators` | Members of Congress, terms, IDs | unitedstates/congress-legislators |
-| `fec-candidates` | Candidates, races, candidacies | FEC bulk candidate master |
+| `fec-candidates` | Candidates, races (specials under their own `-special` slug), candidacies; joins former members' new FEC IDs to the member | FEC bulk candidate master |
 | `fec-committees` | Committees, candidate-committee links | FEC bulk committee files |
-| `fec-outside-spending` | Independent expenditures | FEC bulk 24/48-hour reports |
-| `fec-contributions` | Donors, contributions, conduit earmarks, rollups | FEC bulk indiv and pas2 files (DuckDB) |
+| `fec-outside-spending` | Independent expenditures | FEC bulk 24/48-hour reports; regular-report Schedule E from api.open.fec.gov (needs `API_DATA_GOV_KEY`, else notices only) |
+| `fec-summaries` | Each candidate committee's own report totals (unitemized individual money included), as their own figures | FEC bulk candidate summary file (weball) |
+| `fec-contributions` | Donors, contributions, conduit earmarks, joint fundraising, self-funding, coordinated party spending, rollups | FEC bulk indiv, pas2 and oth files (DuckDB) |
+| `az-contributions` | Arizona candidate committees, candidates, donors, contributions, reports, rollups | See The Money API (Arizona Secretary of State; no key) |
 | `congress-bills` | Bills, CRS summaries, CBO estimates | api.congress.gov |
 | `congress-votes` | Roll calls and member votes | api.congress.gov, senate.gov |
 | `lda` | Lobbying registrations, LD-2 and LD-203 reports | lda.gov API |
@@ -44,7 +46,8 @@ Variables:
 |---|---|
 | `FEC_CYCLES` | FEC cycles, e.g. `2024,2026`; default the current one |
 | `INGEST_PARQUET_DIR` | Where `fec-contributions` keeps Parquet; default `.cache/parquet` |
-| `API_DATA_GOV_KEY` | api.congress.gov key |
+| `API_DATA_GOV_KEY` | api.data.gov key, for api.congress.gov and api.open.fec.gov |
+| `OPENFEC_MAX_REQUESTS`, `OPENFEC_RATE_FLOOR` | OpenFEC request budget per run and the hourly rate limit left at which to stop |
 | `CONGRESS_NUMBERS` | Congresses to add to the current one, e.g. `118` |
 | `CONGRESS_MAX_REQUESTS` | Request budget per run; default 2000 |
 | `CONGRESS_RATE_FLOOR` | Stop when the hourly rate limit left drops below this; default 500 |
@@ -53,8 +56,14 @@ Variables:
 | `LDA_API_KEY` | lda.gov key |
 | `LDA_YEARS` | Filing years; default the current and previous one |
 | `LDA_API_BASE`, `LDA_INTERVAL_MS` | lda.gov base URL and request spacing |
+| `AZ_CYCLES` | Arizona election years, e.g. `2026`; default 2024 and 2026 |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Where `fec-contributions` uploads its Parquet files; skipped with a log line when unset |
+| `SUPABASE_STORAGE_BUCKET` | Storage bucket for the Parquet files; default `parquet` (private) |
+| `INGEST_ALERT_WEBHOOK_URL` | Webhook that gets the run report when a job fails or a source is stale; logged only when unset |
+| `INGEST_ALERT_FILE` | File the run report is written to when something needs attention (the workflow opens an issue from it) |
+| `INGEST_STALE` | `fail` to fail the run when a source is stale; default warn |
 
-The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS` and `LDA_YEARS`. Without `DATABASE_URL` it skips.
+The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS`, `LDA_YEARS` and `AZ_CYCLES`. `az-contributions` needs no secret. Without `DATABASE_URL` it skips. Optional secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `INGEST_ALERT_WEBHOOK_URL` turn on the Parquet upload and webhook alerts; variables `SUPABASE_STORAGE_BUCKET` and `INGEST_STALE` adjust them. A run that fails or finds a stale source opens or comments on an `ingest-alert` issue. `node ingest/run.ts --check` reports freshness only.
 
 ## License
 

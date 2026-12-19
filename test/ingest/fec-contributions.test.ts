@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 import type { DuckDBConnection } from '@duckdb/node-api'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { computeCycle, INDIV_COLUMNS, PAS2_COLUMNS, textToParquet, type Reference } from '../../ingest/jobs/fec-contributions.ts'
+import { computeCycle, INDIV_COLUMNS, OTH_COLUMNS, PAS2_COLUMNS, textToParquet, type Reference } from '../../ingest/jobs/fec-contributions.ts'
 import { donorKey, donorKeySql, employerKey, employerKeySql, firstLast, nameKey } from '../../ingest/lib/donor-key.ts'
 import { extractZipEntry, openDuckDb } from '../../ingest/lib/duckdb.ts'
-import { ACTBLUE, CANTWELL, CONDUIT_PAC, INDIV, PARTY, PAS2, SMITH, WINRED } from './fec-contributions.fixtures'
+import { ACME_PAC, ACTBLUE, CANTWELL, CONDUIT_PAC, INDIV, JFC, OTH, PARTY, PAS2, SMITH, WINRED } from './fec-contributions.fixtures'
 
 let dir: string
 let duck: DuckDBConnection
@@ -84,23 +84,31 @@ describe('FEC contributions rules', () => {
       { fec_id: CANTWELL, committee_id: 'cmte-cantwell', person_id: 'cantwell' }
     ],
     committees: [
-      { fec_id: SMITH, committee_id: 'cmte-smith', committee_type: 'H' },
-      { fec_id: CANTWELL, committee_id: 'cmte-cantwell', committee_type: 'S' },
-      { fec_id: 'C00000059', committee_id: 'cmte-hallmark', committee_type: 'Q' },
-      { fec_id: 'C00000060', committee_id: 'cmte-hallmark-2', committee_type: 'N' },
-      { fec_id: ACTBLUE, committee_id: 'cmte-actblue', committee_type: 'V' },
-      { fec_id: WINRED, committee_id: 'cmte-winred', committee_type: 'V' },
-      { fec_id: PARTY, committee_id: 'cmte-party', committee_type: 'Y' },
-      { fec_id: CONDUIT_PAC, committee_id: 'cmte-conduit-pac', committee_type: 'Q' }
+      { fec_id: SMITH, committee_id: 'cmte-smith', committee_type: 'H', designation: 'P' },
+      { fec_id: CANTWELL, committee_id: 'cmte-cantwell', committee_type: 'S', designation: 'P' },
+      { fec_id: 'C00000059', committee_id: 'cmte-hallmark', committee_type: 'Q', designation: 'B' },
+      { fec_id: 'C00000060', committee_id: 'cmte-hallmark-2', committee_type: 'N', designation: 'U' },
+      { fec_id: ACTBLUE, committee_id: 'cmte-actblue', committee_type: 'V', designation: 'U' },
+      { fec_id: WINRED, committee_id: 'cmte-winred', committee_type: 'V', designation: 'U' },
+      { fec_id: PARTY, committee_id: 'cmte-party', committee_type: 'Y', designation: 'U' },
+      { fec_id: CONDUIT_PAC, committee_id: 'cmte-conduit-pac', committee_type: 'Q', designation: 'U' },
+      { fec_id: ACME_PAC, committee_id: 'cmte-acme', committee_type: 'Q', designation: 'B' },
+      { fec_id: JFC, committee_id: 'cmte-jfc', committee_type: 'N', designation: 'J' }
+    ],
+    candidates: [
+      { cand_id: 'H6AZ07001', person_id: 'smith' },
+      { cand_id: 'S8WA00194', person_id: 'cantwell' }
     ]
   }
 
   beforeAll(async () => {
     writeFileSync(join(dir, 'indiv.txt'), Buffer.from(INDIV, 'latin1'))
     writeFileSync(join(dir, 'pas2.txt'), Buffer.from(PAS2, 'latin1'))
+    writeFileSync(join(dir, 'oth.txt'), Buffer.from(OTH, 'latin1'))
     await textToParquet(duck, join(dir, 'indiv.txt'), join(dir, 'indiv.parquet'), INDIV_COLUMNS)
     await textToParquet(duck, join(dir, 'pas2.txt'), join(dir, 'pas2.parquet'), PAS2_COLUMNS)
-    await computeCycle(duck, join(dir, 'indiv.parquet'), join(dir, 'pas2.parquet'), ref)
+    await textToParquet(duck, join(dir, 'oth.txt'), join(dir, 'oth.parquet'), OTH_COLUMNS)
+    await computeCycle(duck, join(dir, 'indiv.parquet'), join(dir, 'pas2.parquet'), join(dir, 'oth.parquet'), ref)
   })
 
   it('converts text to typed Parquet, keeping every row', async () => {
@@ -116,7 +124,7 @@ describe('FEC contributions rules', () => {
       from person_totals order by person_id`)
     expect(rows).toEqual([
       { person_id: 'cantwell', di: '3250.00', dic: 2, pac: '0.00', pacc: 0, party: '0.00', partyc: 0, em: '1500.00', emc: 2, df: '112', ef: '113' },
-      { person_id: 'smith', di: '1850.00', dic: 5, pac: '4000.00', pacc: 1, party: '5000.00', partyc: 1, em: '1100.00', emc: 3, df: '302', ef: '105' }
+      { person_id: 'smith', di: '1850.00', dic: 5, pac: '4750.00', pacc: 3, party: '5000.00', partyc: 1, em: '1100.00', emc: 3, df: '302', ef: '105' }
     ])
   })
 
@@ -165,7 +173,37 @@ describe('FEC contributions rules', () => {
     expect(pas2).toEqual([
       { donor_fec_id: 'C00000059', kind: 'pac', amount: '5000.00', donor_committee_id: 'cmte-hallmark' },
       { donor_fec_id: 'C00000059', kind: 'pac', amount: '-1000.00', donor_committee_id: 'cmte-hallmark' },
-      { donor_fec_id: PARTY, kind: 'party', amount: '5000.00', donor_committee_id: 'cmte-party' }
+      { donor_fec_id: PARTY, kind: 'party', amount: '5000.00', donor_committee_id: 'cmte-party' },
+      { donor_fec_id: ACME_PAC, kind: 'pac', amount: '1000.00', donor_committee_id: 'cmte-acme' },
+      { donor_fec_id: ACME_PAC, kind: 'pac', amount: '500.00', donor_committee_id: 'cmte-acme' },
+      { donor_fec_id: 'C00000060', kind: 'pac', amount: '-750.00', donor_committee_id: 'cmte-hallmark-2' }
+    ])
+  })
+
+  it('leaves gifts to a joint fundraising committee out of direct PAC money', async () => {
+    const routed = await query(`select sub_id::int as sub, jfc_sub_id::int as jfc_sub, jfc from jfc_routed order by sub_id`)
+    expect(routed).toEqual([{ sub: 108, jfc_sub: 201, jfc: JFC }, { sub: 114, jfc_sub: null, jfc: JFC }])
+    const donors = await query(`select person_id, donor_committee_id, direct::varchar as direct, direct_count, jfc::varchar as jfc,
+      jfc_count, first_on::varchar as first_on, last_on::varchar as last_on, max_file::varchar as filing
+      from committee_donor_totals order by all`)
+    expect(donors).toEqual([
+      { person_id: 'smith', donor_committee_id: 'cmte-acme', direct: '1500.00', direct_count: 2, jfc: '1800.00', jfc_count: 1, first_on: '2026-06-10', last_on: '2026-10-05', filing: '291' },
+      { person_id: 'smith', donor_committee_id: 'cmte-hallmark', direct: '4000.00', direct_count: 1, jfc: '0.00', jfc_count: 0, first_on: '2026-03-01', last_on: '2026-03-15', filing: '301' },
+      { person_id: 'smith', donor_committee_id: 'cmte-hallmark-2', direct: '-750.00', direct_count: 0, jfc: '0.00', jfc_count: 0, first_on: '2026-02-01', last_on: '2026-02-01', filing: '292' },
+      { person_id: 'smith', donor_committee_id: 'cmte-party', direct: '5000.00', direct_count: 1, jfc: '0.00', jfc_count: 0, first_on: '2026-04-01', last_on: '2026-04-01', filing: '302' }
+    ])
+  })
+
+  it('keeps self-funding, JFC transfers and coordinated party spending as their own figures', async () => {
+    const rows = await query(`select person_id, candidate_contributions::varchar as cc, candidate_contributions_count as ccn,
+      candidate_loans::varchar as loans, candidate_loans_count as loansn, candidate_loan_repayments::varchar as repaid,
+      candidate_loan_repayments_count as repaidn, self_file::varchar as self_file, jfc_transfers::varchar as jfc,
+      jfc_transfers_count as jfcn, jfc_file::varchar as jfc_file, coordinated_party::varchar as coord,
+      coordinated_party_count as coordn, coordinated_file::varchar as coord_file
+      from person_totals order by person_id`)
+    expect(rows).toEqual([
+      { person_id: 'cantwell', cc: '0.00', ccn: 0, loans: '0.00', loansn: 0, repaid: '0.00', repaidn: 0, self_file: null, jfc: '0.00', jfcn: 0, jfc_file: null, coord: '0.00', coordn: 0, coord_file: null },
+      { person_id: 'smith', cc: '5000.00', ccn: 1, loans: '10000.00', loansn: 1, repaid: '4000.00', repaidn: 1, self_file: '107', jfc: '3000.00', jfcn: 1, jfc_file: '106', coord: '10000.00', coordn: 1, coord_file: '307' }
     ])
   })
 
