@@ -6,7 +6,7 @@ export const LEGISLATORS_CURRENT = `
   terms:
   - { type: rep, start: '1993-01-05', end: '1995-01-03', state: WA, district: 1, party: Democrat }
   - { type: sen, start: '2019-01-03', end: '2025-01-03', state: WA, party: Democrat }
-  - { type: sen, start: '2025-01-03', end: '2031-01-03', state: WA, party: Democrat }
+  - { type: sen, start: '2025-01-03', end: '2031-01-03', state: WA, party: Democrat, url: 'https://www.cantwell.senate.gov' }
 - id: { bioguide: S000001, fec: [H6AZ07001] }
   name: { first: John, last: Smith, official_full: John Smith }
   terms:

@@ -359,6 +359,200 @@ export const SENATE_VOTE_119_1_2 = `<?xml version="1.0" encoding="UTF-8"?>
 </roll_call_vote>
 `
 
+// Shapes of live www.senate.gov files (read December 2026), trimmed: element
+// names, empty elements and text formats as published; members cut to a few.
+
+const emptyAmendment = `
+  <amendment>
+    <amendment_number></amendment_number>
+    <amendment_to_amendment_number></amendment_to_amendment_number>
+    <amendment_to_amendment_to_amendment_number></amendment_to_amendment_to_amendment_number>
+    <amendment_to_document_number></amendment_to_document_number>
+    <amendment_to_document_short_title></amendment_to_document_short_title>
+    <amendment_purpose>No Statement of Purpose on File.</amendment_purpose>
+  </amendment>`
+
+const senateDocument = (type: string, number: string, name: string, title: string) => `
+  <document>
+    <document_congress>119</document_congress>
+    <document_type>${type}</document_type>
+    <document_number>${number}</document_number>
+    <document_name>${name}</document_name>
+    <document_title>${title}</document_title>
+    <document_short_title></document_short_title>
+  </document>`
+
+/** 119th Congress, 1st session, vote 372 (H.R. 1): 50-50, the Vice President broke the tie. */
+export const SENATE_VOTE_TIE = `<?xml version="1.0" encoding="UTF-8"?>
+<roll_call_vote>
+  <congress>119</congress>
+  <session>1</session>
+  <congress_year>2025</congress_year>
+  <vote_number>372</vote_number>
+  <vote_date>July 1, 2025,  11:56 AM</vote_date>
+  <modify_date>July 1, 2025,  01:02 PM</modify_date>
+  <vote_question_text>On Passage of the Bill H.R. 1</vote_question_text>
+  <vote_document_text>A bill to provide for reconciliation pursuant to title II of H. Con. Res. 14.</vote_document_text>
+  <vote_result_text>Bill Passed (50-50, Vice President of the United States, voted Yea)</vote_result_text>
+  <question>On Passage of the Bill</question>
+  <vote_title>H.R. 1, as Amended</vote_title>
+  <majority_requirement>1/2</majority_requirement>
+  <vote_result>Bill Passed</vote_result>${senateDocument('H.R.', '1', 'H.R. 1', 'A bill to provide for reconciliation pursuant to title II of H. Con. Res. 14.')}${emptyAmendment}
+  <count>
+    <yeas>50</yeas>
+    <nays>50</nays>
+    <present></present>
+    <absent></absent>
+  </count>
+  <tie_breaker>
+    <by_whom>Vice President of the United States</by_whom>
+    <tie_breaker_vote>Yea</tie_breaker_vote>
+  </tie_breaker>
+  <members>${[
+    senateMember('Cantwell', 'Maria', 'D', 'WA', 'Nay', 'S275'),
+    senateMember('One', 'Senate', 'R', 'TX', 'Yea', 'S900')
+  ].join('')}
+  </members>
+</roll_call_vote>
+`
+
+/** 119th Congress, 2nd session, vote 225: nominations en bloc (74 in the file; two kept). */
+export const SENATE_VOTE_EN_BLOC = `<?xml version="1.0" encoding="UTF-8"?>
+<roll_call_vote>
+  <congress>119</congress>
+  <session>2</session>
+  <congress_year>2026</congress_year>
+  <vote_number>225</vote_number>
+  <vote_date>August 7, 2026,  01:23 PM</vote_date>
+  <modify_date>August 7, 2026,  02:33 PM</modify_date>
+  <vote_question_text>On the Nomination PN961-1 and PN937-5</vote_question_text>
+  <vote_document_text>Example Nominee, of Virginia, to be Deputy Secretary of the Treasury; and Other Nominee</vote_document_text>
+  <vote_result_text>Nomination Confirmed (51-47)</vote_result_text>
+  <question>On the Nomination</question>
+  <vote_title>Confirmation: En Bloc nominations provided for under the provisions of S. Res. 817</vote_title>
+  <majority_requirement>1/2</majority_requirement>
+  <vote_result>Nomination Confirmed</vote_result>${senateDocument('PN', '961-1', 'PN961-1', 'Example Nominee, of Virginia, to be Deputy Secretary of the Treasury')}${emptyAmendment}${senateDocument('PN', '937-5', 'PN937-5', 'Other Nominee')}${emptyAmendment}
+  <count>
+    <yeas>51</yeas>
+    <nays>47</nays>
+    <present></present>
+    <absent>2</absent>
+  </count>
+  <tie_breaker>
+    <by_whom></by_whom>
+    <tie_breaker_vote></tie_breaker_vote>
+  </tie_breaker>
+  <members>${[
+    senateMember('Cantwell', 'Maria', 'D', 'WA', 'Nay', 'S275'),
+    senateMember('One', 'Senate', 'R', 'TX', 'Yea', 'S900'),
+    senateMember('Two', 'Senate', 'R', 'OH', 'Not Voting', 'S901')
+  ].join('')}
+  </members>
+</roll_call_vote>
+`
+
+/**
+ * En bloc votes on two bills: hypothetical (the en bloc votes seen live are on
+ * nominations), to check that a vote on several measures links to none.
+ */
+export const SENATE_VOTE_EN_BLOC_BILLS = SENATE_VOTE_EN_BLOC
+  .replace(/<document_type>PN<\/document_type>\s*<document_number>961-1/, '<document_type>S.</document_type><document_number>5')
+  .replace(/<document_type>PN<\/document_type>\s*<document_number>937-5/, '<document_type>S.</document_type><document_number>6')
+
+/** 119th Congress, 2nd session, vote 158: a motion on an amendment, whose <document> is the amendment. */
+export const SENATE_VOTE_ON_AMENDMENT = `<?xml version="1.0" encoding="UTF-8"?>
+<roll_call_vote>
+  <congress>119</congress>
+  <session>2</session>
+  <congress_year>2026</congress_year>
+  <vote_number>158</vote_number>
+  <vote_date>June 5, 2026,  03:18 AM</vote_date>
+  <modify_date>June 5, 2026,  09:40 AM</modify_date>
+  <vote_question_text>On the Motion (Motion to Waive All Applicable Budgetary Discipline Re: Coons Amdt. No. 5457)</vote_question_text>
+  <vote_document_text>To prohibit an example use of funds.</vote_document_text>
+  <vote_result_text>Motion Rejected (54-45, 3/5 majority required)</vote_result_text>
+  <question>On the Motion</question>
+  <vote_title>Motion to Waive All Applicable Budgetary Discipline Re: Coons Amdt. No. 5457</vote_title>
+  <majority_requirement>3/5</majority_requirement>
+  <vote_result>Motion Rejected</vote_result>
+  <document>
+    <document_congress>119</document_congress>
+    <document_type>S.Amdt.</document_type>
+    <document_number></document_number>
+    <document_name></document_name>
+    <document_title></document_title>
+    <document_short_title></document_short_title>
+  </document>
+  <amendment>
+    <amendment_number>S.Amdt. 5457</amendment_number>
+    <amendment_to_amendment_number>S.Amdt. 5453</amendment_to_amendment_number>
+    <amendment_to_amendment_to_amendment_number></amendment_to_amendment_to_amendment_number>
+    <amendment_to_document_number>S. 2</amendment_to_document_number>
+    <amendment_to_document_short_title>No short title on file</amendment_to_document_short_title>
+    <amendment_purpose>To prohibit an example use of funds.</amendment_purpose>
+  </amendment>
+  <count>
+    <yeas>54</yeas>
+    <nays>45</nays>
+    <present></present>
+    <absent>1</absent>
+  </count>
+  <tie_breaker>
+    <by_whom></by_whom>
+    <tie_breaker_vote></tie_breaker_vote>
+  </tie_breaker>
+  <members>${[
+    senateMember('Cantwell', 'Maria', 'D', 'WA', 'Yea', 'S275'),
+    senateMember('Indy', 'Ann', 'I', 'VT', 'Yea', 'S999')
+  ].join('')}
+  </members>
+</roll_call_vote>
+`
+
+/** 119th Congress, 2nd session menu: an en bloc entry (matters inside <en_bloc>) and a regular one. */
+export const SENATE_MENU_EN_BLOC = `<?xml version="1.0" encoding="UTF-8"?>
+<vote_summary>
+  <congress>119</congress>
+  <session>2</session>
+  <congress_year>2026</congress_year>
+  <votes>
+    <vote>
+      <vote_number>00225</vote_number>
+      <vote_date>07-Aug</vote_date>
+      <en_bloc>
+        <matter>
+          <issue>PN961-1</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+        <matter>
+          <issue>PN937-5</issue>
+          <question>On the Nomination</question>
+          <result>Confirmed</result>
+        </matter>
+      </en_bloc>
+      <vote_tally>
+        <yeas>51</yeas>
+        <nays>47</nays>
+      </vote_tally>
+      <title>Confirmation: En Bloc nominations provided for under the provisions of S. Res. 817</title>
+    </vote>
+    <vote>
+      <vote_number>00158</vote_number>
+      <vote_date>05-Jun</vote_date>
+      <issue>S. 2</issue>
+      <question>On the Motion <measure>S.Amdt. 5457</measure></question>
+      <result>Rejected</result>
+      <vote_tally>
+        <yeas>54</yeas>
+        <nays>45</nays>
+      </vote_tally>
+      <title>Motion to Waive All Applicable Budgetary Discipline Re: Coons Amdt. No. 5457</title>
+    </vote>
+  </votes>
+</vote_summary>
+`
+
 /** www.senate.gov files by URL. */
 export const SENATE_FILES: Record<string, string> = {
   'https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_119_1.xml': SENATE_MENU_119_1,

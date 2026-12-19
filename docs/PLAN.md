@@ -24,7 +24,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Global search, zip/address lookup
 
 ### Phase 2: Arizona
-- See The Money API (Arizona Secretary of State filings, nightly refresh)
+- See The Money API (Arizona Secretary of State filings, nightly refresh). Started: candidate committee receipts (`az-contributions`); independent expenditures and PAC-to-PAC money to do
 - Open States v3 + bulk data: AZ legislators, bills, votes
 
 ### Phase 3: More states
@@ -65,12 +65,27 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 - Conduit earmarks (ActBlue, WinRed) counted once, from the recipient's own report (15E), with the conduit named. Memo entries are not counted. Refunds reduce the same donor's gifts to that recipient.
 - Individual contribution totals are itemized money only (FEC indiv file); unitemized gifts are not in it. The methodology page says so.
+- Unitemized individual money comes from the campaign's own report totals (FEC candidate summary file) and is shown as its own figure, never added to the itemized total.
+- PAC gifts routed through a joint fundraising committee are not counted as direct PAC money to the candidate; the candidate's share of each PAC's JFC gift is kept as a separate JFC figure. This was most of the gap between PAC totals from the pas2 file and the candidate's own report.
+- Self-funding (candidate contributions 15C, loans 16C and repayments 20C), transfers in from joint fundraising committees (18G) and coordinated party spending (24C) are each their own figure, with their own data date and filing ID, never added to direct money.
+- Negative donor-to-recipient nets (refunds larger than gifts in the cycle) are kept signed, so rows add up to the totals; they are shown as negative amounts.
 - Donors matched exactly on normalized name and ZIP code; fuzzy merges are the entity-resolution step.
-- Outside spending from FEC 24/48-hour reports; an amended report replaces the one it amends. Spenders not in the FEC committee master are left out.
+- Outside spending from FEC 24/48-hour reports plus Schedule E from regular reports (OpenFEC); a notice restated on a regular report is stored once, as the regular-report row. An amended report replaces the one it amends. Spenders not in the FEC committee master are left out.
+- Special elections have their own race, with `-special` added to the office slug (`/races/oh/senate-special/2026`). A House special in an even year stays in the regular race, because the FEC file does not separate them.
+- A special-election winner stays in the special race, marked won.
+- A sitting member is not listed as running when the seat's other statutory candidates mark it open.
+- Former members filing under new FEC IDs are matched to the member, by rule or from a hand-checked list. Duplicates are merged.
+- FEC bulk text is read as UTF-8 per field where valid, Latin-1 otherwise.
 - Bill summaries and cost estimates from CRS and CBO stored as published.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
+- Lobbying filings: the latest filing for the same registrant, client or lobbyist, year, period and kind is the one in effect; earlier ones point to it. Termination amendments are kept.
+- Ingest downloads and converts with no database transaction open; only loading runs in a transaction. Parquet files go to a private Supabase Storage bucket. Each source has an expected freshness; a stale source or failed job raises an alert (an issue on the repository, and a webhook when set).
 - Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting.
 - Candidacy ballot status is blank when unknown.
+- Arizona money (See The Money) is its own jurisdiction in every table and never added to federal money. Kinds come from the transaction type name: individual, PAC and party contributions count, refunds count as minus their amount in the same kind, "$100 or less" lump sums are unitemized and not counted, and every other type is skipped and logged.
+- Arizona donors follow the federal rules: individuals keyed on normalized name and ZIP code and named at $1,000 or more to one recipient in a cycle, employer totals below that, state totals for all itemized individual money. PACs and parties named in candidates' reports are always named, keyed by normalized name.
+- Arizona transactions carry no ID, so each gets a synthetic one (cycle, committee, a hash of its fields, its ordinal among identical rows), and each run replaces a cycle's Arizona rows.
+- Arizona transactions carry no report ID: each is credited to the first public report its committee filed with a period end on or after the transaction date (else the latest report), linked to the report's PDF.
 
 ## Issue lenses
 
@@ -186,7 +201,7 @@ Hosting setup is handled separately. Everything else:
 2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the suggestion form, methodology, coverage, corrections, the admin review queue, and empty, loading and error states. Share cards for links.
 3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
 4. **Database** (schema done): Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
-5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; to do: Parquet upload to Storage, unitemized totals, freshness checks): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
+5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; Parquet upload to Storage, unitemized totals, freshness checks; Arizona from See The Money): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
 7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
 8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).
@@ -194,7 +209,7 @@ Hosting setup is handled separately. Everything else:
 10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
 11. **Legal and policy pages:** FEC no-solicitation notice, terms, privacy, corrections process.
 12. **Quality:** tests for rollups (separate amounts never summed), end-to-end tests of key pages, accessibility audit, Reduce Motion, performance and caching, SEO.
-13. **Operations:** API keys (api.data.gov for FEC and congress.gov, Anthropic), error tracking, ingest alerts, backups, pac-track.com DNS.
+13. **Operations:** API keys (api.data.gov for FEC and congress.gov, Anthropic), error tracking, ingest alerts (done), backups, pac-track.com DNS.
 
 ## Open items
 
