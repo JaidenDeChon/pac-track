@@ -342,6 +342,86 @@ export const SAME_AS_MEMBER: Record<string, string> = {
   H6FL24111: 'M001148'
 }
 
+/**
+ * Entries of SAME_AS_MEMBER joined on limited evidence. The link is kept, and
+ * the note is recorded as a doubt on it (link_doubts) for the person's page.
+ */
+export const THIN_EVIDENCE: Record<string, string> = {
+  H6FL24111: 'This FEC filing is linked to this member on the name, the committee name and a Miami mailing address only.'
+}
+
+const MAJOR_PARTY: Record<string, string> = { DEM: 'Democratic', REP: 'Republican' }
+
+export interface LinkDoubt {
+  value: string
+  personId: string
+  reason: 'party_differs' | 'listed_on_thin_evidence'
+  note: string
+}
+
+/** The reader-facing note for an FEC filing whose major party differs from the person's other records. */
+export function partyDoubtNote(candId: string, party: string, others: string): string {
+  return `FEC filing ${candId} lists the ${MAJOR_PARTY[party]} Party, while this person's other records list the `
+    + `${MAJOR_PARTY[others]} Party. It may belong to someone else with the same name.`
+}
+
+/**
+ * Records doubts about the FEC IDs in the loaded files and their links to
+ * people, without changing the links: an ID whose filing lists the other major
+ * party than the person's latest term in Congress (or, for a person who has
+ * not served, their most recent filing), and IDs joined from SAME_AS_MEMBER on
+ * thin evidence. Open doubts for loaded IDs that no longer apply are removed;
+ * doubts an admin has settled are left as they are. Returns rows written.
+ */
+export async function recordDoubts(db: Db, candidates: CandidateRecord[], asOf: string): Promise<number> {
+  const rows = candidates.map(c => ({ value: c.candId, party: c.party, year: c.electionYear }))
+  const { rows: differs } = await db.query<{ value: string, person_id: string, party: string, others: string }>(`
+    with filed as (
+      select distinct x.value, x.party, x.year from json_to_recordset($1::json) as x(value text, party text, year int)
+    ), linked as (
+      select f.*, i.person_id from filed f
+      join public.person_ids i on i.scheme = 'fec_candidate' and i.value = f.value
+      where f.party in ('DEM', 'REP')
+    ), served as (
+      select distinct on (t.person_id) t.person_id, t.party from public.terms t
+      where t.jurisdiction = 'us' and t.party in ('DEM', 'REP')
+      order by t.person_id, t.start_date desc
+    ), reference as (
+      select p.person_id, coalesce(s.party, (
+        select l.party from linked l where l.person_id = p.person_id
+        order by l.year desc nulls last, l.value desc limit 1)) as party
+      from (select distinct person_id from linked) p left join served s using (person_id)
+    )
+    select distinct l.value, l.person_id, l.party, r.party as others
+    from linked l join reference r using (person_id)
+    where l.party <> r.party`,
+  [json(rows)])
+  const doubts: LinkDoubt[] = differs.map(d => ({
+    value: d.value, personId: d.person_id, reason: 'party_differs', note: partyDoubtNote(d.value, d.party, d.others)
+  }))
+  const { rows: thin } = await db.query<{ value: string, person_id: string }>(`
+    select value, person_id from public.person_ids where scheme = 'fec_candidate' and value = any($1::text[])`,
+  [Object.keys(THIN_EVIDENCE)])
+  for (const t of thin) doubts.push({ value: t.value, personId: t.person_id, reason: 'listed_on_thin_evidence', note: THIN_EVIDENCE[t.value]! })
+
+  const { rowCount: written } = await db.query(`
+    insert into public.link_doubts (scheme, value, person_id, reason, note, source, as_of)
+    select 'fec_candidate', x.value, x."personId", x.reason, x.note, 'fec-candidates', $2::date
+    from json_to_recordset($1::json) as x(value text, "personId" uuid, reason text, note text)
+    on conflict (scheme, value, reason) do update set
+      person_id = excluded.person_id, note = excluded.note, as_of = excluded.as_of
+    where public.link_doubts.status = 'open'
+      and (public.link_doubts.person_id, public.link_doubts.note) is distinct from (excluded.person_id, excluded.note)`,
+  [json(doubts), asOf])
+  const { rowCount: cleared } = await db.query(`
+    delete from public.link_doubts d
+    where d.scheme = 'fec_candidate' and d.source = 'fec-candidates' and d.status = 'open'
+      and (d.value = any($1::text[]) or d.reason = 'listed_on_thin_evidence')
+      and not exists (select 1 from json_to_recordset($2::json) as x(value text, reason text) where x.value = d.value and x.reason = d.reason)`,
+  [[...new Set(rows.map(r => r.value))], json(doubts)])
+  return (written ?? 0) + (cleared ?? 0)
+}
+
 const plain = (s: string | null | undefined) => slugify(s ?? '').replace(/-/g, '')
 
 /**
@@ -504,6 +584,8 @@ export interface LoadResult {
   merged: string[]
   /** Groups of new IDs joined to a member instead of creating a person. */
   joinedMembers: number
+  /** Link doubts written or cleared (see recordDoubts). */
+  doubts: number
   races: number
   candidacies: number
   removed: number
@@ -634,7 +716,7 @@ export async function loadPeople(db: Db, groups: PersonGroup[], members: MemberI
 export async function loadRaces(
   db: Db, cycle: number, races: RaceRecord[], candidacies: CandidacyRecord[], byCandId: Map<string, string>,
   today = new Date().toISOString().slice(0, 10)
-): Promise<Omit<LoadResult, 'cycle' | 'peopleCreated' | 'peopleUpdated' | 'ids' | 'merged' | 'joinedMembers'>> {
+): Promise<Omit<LoadResult, 'cycle' | 'peopleCreated' | 'peopleUpdated' | 'ids' | 'merged' | 'joinedMembers' | 'doubts'>> {
   const { rows: raceRows } = await db.query<{ id: string, state: string, office_slug: string, year: number }>(`
     insert into public.races (jurisdiction, state, chamber, district, year, election_type, office_slug)
     select 'us', state, chamber, district, year, election_type, office_slug
@@ -784,7 +866,7 @@ export interface CandidateFile {
  * files, so a filer with IDs in several cycles becomes one person. FEC-only
  * people who are members of Congress are merged into the member first.
  */
-export async function loadCandidates(db: Db, files: CandidateFile[], today?: string): Promise<LoadResult[]> {
+export async function loadCandidates(db: Db, files: CandidateFile[], today?: string, asOf?: string | null): Promise<LoadResult[]> {
   const senateSpecial = await senateSpecials(db)
   const parsed = [...files].sort((a, b) => a.cycle - b.cycle).map((f) => {
     const candidates = toCandidates(f.text)
@@ -798,6 +880,7 @@ export async function loadCandidates(db: Db, files: CandidateFile[], today?: str
 
   const running = new Set(parsed.flatMap(p => p.candidacies.map(c => c.candId)))
   const people = await loadPeople(db, toPersonGroups(all, running), members)
+  const doubts = await recordDoubts(db, all, asOf ?? today ?? new Date().toISOString().slice(0, 10))
   const results: LoadResult[] = []
   for (const [i, p] of parsed.entries()) {
     const loaded = await loadRaces(db, p.cycle, p.races, p.candidacies, people.byCandId, today)
@@ -810,6 +893,7 @@ export async function loadCandidates(db: Db, files: CandidateFile[], today?: str
       ids: first ? people.ids : 0,
       merged: first ? merged : [],
       joinedMembers: first ? people.joinedMembers : 0,
+      doubts: first ? doubts : 0,
       ...loaded
     })
   }
@@ -833,13 +917,13 @@ export async function prepare(): Promise<{ files: CandidateFile[], asOf: string 
 
 export async function load(db: Db, { files, asOf }: { files: CandidateFile[], asOf: string | null }): Promise<JobResult> {
   let rows = 0
-  for (const r of await loadCandidates(db, files)) {
+  for (const r of await loadCandidates(db, files, undefined, asOf)) {
     if (r.merged.length) console.log(`fec-candidates: merged into members: ${r.merged.join(', ')}`)
     console.log(`fec-candidates ${r.cycle}: ${r.peopleCreated} people created, ${r.peopleUpdated} renamed, `
-      + `${r.merged.length} merged into members, ${r.joinedMembers} new ID groups joined to members, ${r.races} races, `
+      + `${r.merged.length} merged into members, ${r.joinedMembers} new ID groups joined to members, ${r.doubts} link doubts written or cleared, ${r.races} races, `
       + `${r.candidacies} candidacies (${r.staleIncumbents} stale incumbent rows left out, ${r.unconfirmedIncumbents} unconfirmed incumbents, `
       + `${r.retiring} retiring members left out, ${r.specialWinners} special-election winners), ${r.removed} removed, ${r.emptyRaces} empty races deleted`)
-    rows += r.peopleCreated + r.peopleUpdated + r.ids + r.merged.length + r.races + r.candidacies + r.removed + r.emptyRaces
+    rows += r.peopleCreated + r.peopleUpdated + r.ids + r.merged.length + r.doubts + r.races + r.candidacies + r.removed + r.emptyRaces
   }
   return { rows, asOf }
 }

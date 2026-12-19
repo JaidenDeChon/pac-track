@@ -75,6 +75,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - A special-election winner stays in the special race, marked won.
 - A sitting member is not listed as running when the seat's other statutory candidates mark it open.
 - Former members filing under new FEC IDs are matched to the member, by rule or from a hand-checked list. Duplicates are merged.
+- Doubtful links between an ID and a person are kept, and the doubt is recorded beside the link (`link_doubts`) and shown on the person's page until an admin marks it confirmed or wrong. The ingest records a doubt when an FEC filing lists the other major party than the person's other records (a possible namesake), and for hand-checked links made on thin evidence.
 - FEC bulk text is read as UTF-8 per field where valid, Latin-1 otherwise.
 - Bill summaries and cost estimates from CRS and CBO stored as published.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
