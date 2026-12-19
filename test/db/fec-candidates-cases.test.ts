@@ -111,7 +111,7 @@ const load = async (text = CN) => {
 const candidacies = async (where = 'true') => (await db.query(`
   select r.state || '/' || r.office_slug || '/' || r.year as race, p.slug, c.status, c.result
   from public.candidacies c join public.races r on r.id = c.race_id join public.people p on p.id = c.person_id
-  where ${where} order by 1, 2`)).rows
+  where ${where} order by (r.state || '/' || r.office_slug || '/' || r.year) collate "C", p.slug collate "C"`)).rows
 const personOf = async (candId: string) => (await db.query(`
   select p.id, p.slug, exists (select 1 from public.person_ids b where b.person_id = p.id and b.scheme = 'bioguide') as member
   from public.person_ids i join public.people p on p.id = i.person_id

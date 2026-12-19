@@ -189,7 +189,7 @@ describe('Arizona contributions ingest', () => {
     ])
     const aliases = await db.query(`
       select a.raw_name, a.raw_employer from public.donor_aliases a join public.donors d on d.id = a.donor_id
-      where d.source_key like 'az-indiv:%' order by 1, 2`)
+      where d.source_key like 'az-indiv:%' order by a.raw_name collate "C", a.raw_employer collate "C"`)
     expect(aliases.rows).toEqual([
       { raw_name: 'Doe, Jane', raw_employer: 'ACME, INC.' },
       { raw_name: 'Doe, Jane', raw_employer: 'Acme Corp' },
