@@ -1040,12 +1040,12 @@ function summarize(cycle: number, collected: Collected, data: Computed): void {
   if (data.unnamedOrgRows) log(`${cycle}: ${data.unnamedOrgRows} PAC or party rows with no name (totals only)`)
 }
 
-/** Fetches, computes and loads every cycle. */
-export async function ingest(db: Db, get: GetJson, options: IngestOptions): Promise<JobResult> {
-  const { asOf, concurrency = 4, pageSize = PAGE_SIZE } = options
+/** Fetches and computes every cycle; touches no database. */
+export async function fetchAll(get: GetJson, options: IngestOptions): Promise<{ cycle: number, data: Computed }[]> {
+  const { concurrency = 4, pageSize = PAGE_SIZE } = options
   const cycles = [...options.cycles ?? Object.keys(CYCLES).map(Number)].sort()
   const details = new Map<number, CommitteeInfo>()
-  let rows = 0
+  const computed = []
   for (const cycle of cycles) {
     const collected = await collectCycle(get, cycle, Math.min(concurrency, 3), pageSize)
     const ids = [...new Set(collected.receipts.map(r => r.committeeId))].filter(id => !details.has(id)).sort((a, b) => a - b)
@@ -1054,12 +1054,26 @@ export async function ingest(db: Db, get: GetJson, options: IngestOptions): Prom
     const used = new Map([...new Set(collected.receipts.map(r => r.committeeId))].map(id => [id, details.get(id)!]))
     const data = computeCycle(collected.receipts, used, collected.committeeNames)
     summarize(cycle, collected, data)
+    computed.push({ cycle, data })
+  }
+  return computed
+}
+
+/** Loads computed cycles. */
+export async function loadAll(db: Db, computed: { cycle: number, data: Computed }[], asOf: string): Promise<JobResult> {
+  let rows = 0
+  for (const { cycle, data } of computed) {
     const counts = await loadCycle(db, cycle, data, asOf)
     log(`${cycle}: loaded ${JSON.stringify(counts)}`)
     rows += counts.committees + counts.people + counts.filings + counts.donors + counts.committeeDonors
       + counts.contributions + counts.donorTotals + counts.employerTotals + counts.stateTotals + counts.cycleTotals
   }
   return { rows, asOf }
+}
+
+/** Fetches, computes and loads every cycle. */
+export async function ingest(db: Db, get: GetJson, options: IngestOptions): Promise<JobResult> {
+  return loadAll(db, await fetchAll(get, options), options.asOf)
 }
 
 /**
@@ -1092,12 +1106,17 @@ export function azCycles(env = process.env.AZ_CYCLES): number[] {
   return env.split(',').map(Number).filter(c => all.includes(c)).sort()
 }
 
-export async function run(db: Db): Promise<JobResult> {
+/** Fetches and computes, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare() {
   const asOf = new Date().toISOString().slice(0, 10)
   const root = resolve(import.meta.dirname, '../../.cache/az')
   // Keep only today's responses: See The Money changes nightly.
   if (existsSync(root)) {
     for (const day of readdirSync(root)) if (day !== asOf) rmSync(join(root, day), { recursive: true, force: true })
   }
-  return ingest(db, azClient({ cacheDir: join(root, asOf) }), { cycles: azCycles(), asOf })
+  return { asOf, computed: await fetchAll(azClient({ cacheDir: join(root, asOf) }), { cycles: azCycles(), asOf }) }
+}
+
+export async function load(db: Db, { asOf, computed }: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
+  return loadAll(db, computed, asOf)
 }

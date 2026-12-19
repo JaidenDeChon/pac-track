@@ -4,10 +4,15 @@
 // https://www.fec.gov/campaign-finance-data/contributions-individuals-file-description/
 // https://www.fec.gov/campaign-finance-data/contributions-committees-candidates-file-description/
 //
-// Pipeline: download each zip to .cache, extract the full text file, convert it to
-// Parquet with DuckDB (kept in INGEST_PARQUET_DIR; the text and zip are deleted),
-// compute every rollup in DuckDB, then load Postgres in batches inside the job's
-// transaction. Uploading the Parquet files to Supabase Storage is a later step.
+// Pipeline, in two phases (PhasedJob, lib/db.ts). prepare, with no transaction
+// open: fetch only the full text file's compressed bytes out of each zip as a
+// .gz file (lib/remote-zip.ts; the by_date copies are never downloaded and the
+// text is never written out), convert it to Parquet with DuckDB (kept in
+// INGEST_PARQUET_DIR; the .gz is deleted), and upload the Parquet file to
+// Supabase Storage (lib/storage.ts). load, in the job's transaction: compute
+// every rollup in DuckDB, then load Postgres in batches. Peak disk for 2026,
+// measured 2026-12-19: 2.5 GB of .cache (the 1.36 GB .gz and the 1.05 GB
+// Parquet file during conversion), checked before each download.
 //
 // Four kinds of money, kept apart from the first query to the last table and
 // never added together:
@@ -96,8 +101,11 @@ import { join, resolve } from 'node:path'
 import type { DuckDBConnection } from '@duckdb/node-api'
 import { json, type Db, type JobResult } from '../lib/db.ts'
 import { donorKeySql, employerKeySql, firstLast, nameKey } from '../lib/donor-key.ts'
-import { createTextTable, day, downloadFile, extractZipEntry, forEachBatch, headFile, openDuckDb, sqlString } from '../lib/duckdb.ts'
+import { ensureFreeSpace, formatBytes, limitDuckDbTemp, PARQUET_PER_COMPRESSED_BYTE } from '../lib/disk.ts'
+import { createTextTable, forEachBatch, headFile, openDuckDb, sqlString } from '../lib/duckdb.ts'
 import { bulkUrl } from '../lib/fec.ts'
+import { fetchZipEntryAsGzip } from '../lib/remote-zip.ts'
+import { uploadToStorage } from '../lib/storage.ts'
 import { SlugAllocator } from '../lib/slug.ts'
 import { cycles } from './fec-committees.ts'
 
@@ -164,41 +172,43 @@ export async function textToParquet(duck: DuckDBConnection, text: string, parque
 
 /**
  * The Parquet file for one bulk file and cycle. Reuses the Parquet file when it
- * was built from the zip the FEC serves now; otherwise downloads the zip,
- * extracts the full text file (FEC zips also hold copies split by date), converts
- * it, and deletes the text and the zip.
+ * was built from the zip the FEC serves now; otherwise fetches the full text
+ * file's entry out of the zip as .gz (FEC zips also hold copies split by date,
+ * which are skipped), converts it, and deletes the .gz. Either way the Parquet
+ * file is copied to Supabase Storage unless Storage already has this version.
  */
 export async function prepareSource(duck: DuckDBConnection, cycle: number, file: BulkFile): Promise<Source> {
   const url = bulkUrl(cycle, file)
   const parquet = join(parquetDir(), 'fec', String(cycle), `${file}.parquet`)
   const metaPath = `${parquet}.meta.json`
+  const objectPath = `fec/${cycle}/${file}.parquet`
   const remote = await headFile(url)
   if (existsSync(parquet) && existsSync(metaPath)) {
     const meta = JSON.parse(readFileSync(metaPath, 'utf8')) as { size: number, modified: string | null, asOf: string }
     if (meta.size === remote.size && meta.modified === remote.modified) {
       log(`${file}${cycle}: Parquet is current (${meta.asOf})`)
+      await uploadToStorage(parquet, objectPath, meta, { source: 'fec-contributions' })
       return { parquet, asOf: meta.asOf }
     }
   }
   const work = join(cacheDir(), 'fec', String(cycle))
-  const zip = join(work, `${file}.zip`)
-  const text = join(work, `${file}.txt`)
+  const gz = join(work, `${file}.txt.gz`)
   let t = Date.now()
-  const download = await downloadFile(url, zip)
-  log(`${file}${cycle}: ${download.fetched ? 'downloaded' : 'cached'} zip in ${secs(t)}`)
-  t = Date.now()
-  await extractZipEntry(zip, name => name === FILES[file].entry, text)
-  log(`${file}${cycle}: extracted in ${secs(t)}`)
+  const got = await fetchZipEntryAsGzip(url, name => name === FILES[file].entry, gz, {
+    // The .gz and the Parquet file built from it are on disk together.
+    beforeDownload: bytes => ensureFreeSpace(work, bytes * (1 + PARQUET_PER_COMPRESSED_BYTE), `${file}${cycle}`)
+  })
+  log(`${file}${cycle}: ${got.fetched ? 'downloaded' : 'cached'} ${got.entry.name} (${formatBytes(got.entry.compressedSize)} compressed) in ${secs(t)}`)
   t = Date.now()
   mkdirSync(join(parquetDir(), 'fec', String(cycle)), { recursive: true })
-  await textToParquet(duck, text, parquet, FILES[file].columns)
+  await textToParquet(duck, gz, parquet, FILES[file].columns)
   log(`${file}${cycle}: converted to Parquet in ${secs(t)}`)
-  rmSync(text, { force: true })
-  rmSync(zip, { force: true })
-  rmSync(`${zip}.meta.json`, { force: true })
-  const asOf = day(remote.modified)
-  writeFileSync(metaPath, JSON.stringify({ size: remote.size, modified: remote.modified, asOf }))
-  return { parquet, asOf }
+  rmSync(gz, { force: true })
+  rmSync(`${gz}.meta.json`, { force: true })
+  const meta = { size: got.remote.size, modified: got.remote.modified, asOf: got.asOf }
+  writeFileSync(metaPath, JSON.stringify(meta))
+  await uploadToStorage(parquet, objectPath, meta, { source: 'fec-contributions' })
+  return { parquet, asOf: got.asOf }
 }
 
 const secs = (since: number) => `${((Date.now() - since) / 1000).toFixed(1)}s`
@@ -677,14 +687,36 @@ export async function ingestCycle(db: Db, duck: DuckDBConnection, cycle: number,
   return counts
 }
 
-export async function run(db: Db): Promise<JobResult> {
+export interface Prepared {
+  cycle: number
+  indiv: Source
+  pas2: Source
+}
+
+/** Downloads, converts and uploads every cycle's files, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare(): Promise<Prepared[]> {
+  const tempDir = join(cacheDir(), 'duckdb-tmp')
+  const prepared: Prepared[] = []
+  for (const cycle of cycles()) {
+    const { duck, close } = await openDuckDb(tempDir)
+    try {
+      await limitDuckDbTemp(duck, tempDir)
+      prepared.push({ cycle, indiv: await prepareSource(duck, cycle, 'indiv'), pas2: await prepareSource(duck, cycle, 'pas2') })
+    } finally {
+      close()
+    }
+  }
+  return prepared
+}
+
+export async function load(db: Db, prepared: Prepared[]): Promise<JobResult> {
+  const tempDir = join(cacheDir(), 'duckdb-tmp')
   let rows = 0
   let asOf: string | null = null
-  for (const cycle of cycles()) {
-    const { duck, close } = await openDuckDb(join(cacheDir(), 'duckdb-tmp'), join(cacheDir(), `fec-contributions-${cycle}.duckdb`))
+  for (const { cycle, indiv, pas2 } of prepared) {
+    const { duck, close } = await openDuckDb(tempDir, join(cacheDir(), `fec-contributions-${cycle}.duckdb`))
     try {
-      const indiv = await prepareSource(duck, cycle, 'indiv')
-      const pas2 = await prepareSource(duck, cycle, 'pas2')
+      await limitDuckDbTemp(duck, tempDir)
       const counts = await ingestCycle(db, duck, cycle, indiv, pas2)
       rows += counts.donors + counts.committeeDonors + counts.contributions + counts.earmarks
         + counts.donorTotals + counts.employerTotals + counts.cycleTotals

@@ -347,9 +347,9 @@ export async function rollUpOutsideSpending(db: Db, cycle: number, asOf: string)
 /** Run order: see ingest/run.ts. After legislators, candidates and fec-committees. */
 export const order = 40
 
-export async function run(db: Db): Promise<JobResult> {
-  let rows = 0
-  let asOf: string | null = null
+/** Downloads and parses every cycle's file, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare() {
+  const files = []
   for (const cycle of cycles()) {
     if (cycle < FIRST_CYCLE) {
       console.log(`fec-outside-spending ${cycle}: skipped, the FEC file starts with ${FIRST_CYCLE}`)
@@ -358,6 +358,15 @@ export async function run(db: Db): Promise<JobResult> {
     const file = await download(ieUrl(cycle))
     const skipped: Skipped = {}
     const records = toExpenditures(new TextDecoder('utf-8').decode(file.body), skipped)
+    files.push({ cycle, file: { asOf: file.asOf }, records, skipped })
+  }
+  return files
+}
+
+export async function load(db: Db, files: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
+  let rows = 0
+  let asOf: string | null = null
+  for (const { cycle, file, records, skipped } of files) {
     const loaded = await loadOutsideSpending(db, cycle, records, file.asOf, skipped)
     rows += loaded + await rollUpOutsideSpending(db, cycle, file.asOf)
     const skips = Object.entries(skipped).map(([reason, n]) => `${reason} ${n}`).join(', ')
