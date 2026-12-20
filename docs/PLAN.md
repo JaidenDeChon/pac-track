@@ -78,6 +78,8 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Doubtful links between an ID and a person are kept, and the doubt is recorded beside the link (`link_doubts`) and shown on the person's page until an admin marks it confirmed or wrong. The ingest records a doubt when an FEC filing lists the other major party than the person's other records (a possible namesake), and for hand-checked links made on thin evidence.
 - FEC bulk text is read as UTF-8 per field where valid, Latin-1 otherwise.
 - Bill summaries and cost estimates from CRS and CBO stored as published.
+- The app reads the database through Postgres functions called over Supabase's REST API with the anon key (`server/utils/supabase.ts`), so row-level security applies. The record and PAC money pages read `public.official_record(slug, cycle)`, one call per page view. In development, `NUXT_DATABASE_URL` runs the same functions over a direct connection as the anon role.
+- Charts show one kind of money each; a donut never mixes direct contributions, conduit earmarks, outside spending or the campaign's own report totals.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
 - Lobbying filings: the latest filing for the same registrant, client or lobbyist, year, period and kind is the one in effect; earlier ones point to it. Termination amendments are kept.
 - Ingest downloads and converts with no database transaction open; only loading runs in a transaction. Parquet files go to a private Supabase Storage bucket. Each source has an expected freshness; a stale source or failed job raises an alert (an issue on the repository, and a webhook when set).
@@ -206,7 +208,7 @@ Hosting setup is handled separately. Everything else:
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
 7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
 8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).
-9. **Pages:** every route above, with a data date and filing ID on every number.
+9. **Pages:** every route above, with a data date and filing ID on every number. Started: official record and PAC money pages on live data.
 10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
 11. **Legal and policy pages:** FEC no-solicitation notice, terms, privacy, corrections process.
 12. **Quality:** tests for rollups (separate amounts never summed), end-to-end tests of key pages, accessibility audit, Reduce Motion, performance and caching, SEO.
