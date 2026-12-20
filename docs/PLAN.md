@@ -184,6 +184,8 @@ Merge donor records across sources ("John Smith, Acme" ≈ "J. Smith, ACME Inc")
 | See The Money (AZ SOS) | Arizona money |
 | Open States (Plural) v3 + bulk | State legislators, bills, votes |
 | State disclosure agencies | Other states' money |
+| Census Bureau relationship files (ZCTA to congressional district) | ZIP code lookup |
+| Census Geocoder | Address lookup |
 
 Not available: OpenSecrets API (registrations closed April 2025), ProPublica Congress API (shut down), FollowTheMoney (state data not updated after 2024).
 
@@ -205,7 +207,7 @@ Hosting setup is handled separately. Everything else:
 5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; Parquet upload to Storage, unitemized totals, freshness checks; Arizona from See The Money): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks.
 6. **Donor entity resolution** with confidence scores and the "report a bad merge" flow.
 7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
-8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).
+8. **Search** (built: `public.search_all`, `/api/search`, `/api/place`, header dropdown and home lookup): names, donors, committees and bills; zip and address to districts (Census Geocoder). Individual donors are not searched. ZIP codes map to districts through the Census Bureau's ZCTA relationship files; a ZIP code that crosses a district line lists every district with its share of land. States that redraw for a Congress are listed in `public.district_plan_changes`; elsewhere the previous map carries over.
 9. **Pages:** every route above, with a data date and filing ID on every number.
 10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
 11. **Legal and policy pages:** FEC no-solicitation notice, terms, privacy, corrections process.

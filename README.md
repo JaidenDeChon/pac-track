@@ -29,6 +29,7 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 
 | Job | Loads | Source |
 |---|---|---|
+| `census-zcta-districts` | ZIP code areas (ZCTAs) to congressional districts, for the ZIP lookup, for the Congress in session and the next | Census Bureau 2020 CD-to-ZCTA relationship files |
 | `legislators` | Members of Congress, terms, IDs | unitedstates/congress-legislators |
 | `fec-candidates` | Candidates, races (specials under their own `-special` slug), candidacies; joins former members' new FEC IDs to the member | FEC bulk candidate master |
 | `fec-committees` | Committees, candidate-committee links | FEC bulk committee files |

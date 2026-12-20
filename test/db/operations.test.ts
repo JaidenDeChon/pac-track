@@ -119,6 +119,7 @@ describe('freshness', () => {
     const rows = Object.fromEntries((await readFreshness(db)).map(f => [f.source, [f.run_stale, f.data_stale]]))
     expect(rows).toEqual({
       'az-contributions': [true, false],
+      'census-zcta-districts': [true, false],
       'congress-bills': [true, true],
       'congress-votes': [false, true],
       'fec-candidates': [false, false],
