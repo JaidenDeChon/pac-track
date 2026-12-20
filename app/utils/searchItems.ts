@@ -102,4 +102,3 @@ export function groupItems(items: SearchItem[]): { group: SearchGroupName, items
   })
   return out
 }
-
