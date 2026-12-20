@@ -35,6 +35,15 @@ export default defineNuxtConfig({
     }
   },
 
+  // Server-only settings for reading the database (server/utils/supabase.ts).
+  // Set with NUXT_SUPABASE_URL, NUXT_SUPABASE_ANON_KEY and, in development only,
+  // NUXT_DATABASE_URL (a Postgres connection used in place of the Supabase API).
+  runtimeConfig: {
+    supabaseUrl: '',
+    supabaseAnonKey: '',
+    databaseUrl: ''
+  },
+
   routeRules: {
     '/': { prerender: true },
     '/methodology': { prerender: true },
