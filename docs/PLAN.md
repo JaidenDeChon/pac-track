@@ -112,7 +112,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 - Classic layout: sidebar nav + global header with search.
 - Search returns grouped results (people, donors, bills, committees) and detects zip codes and addresses.
 - Sidebar: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades, with Settings in the sidebar foot. Collapsible to icons on desktop.
-- Footer: Methodology · Coverage · Corrections.
+- Footer: Methodology · Coverage · Corrections · Terms · Privacy, and the FEC no-solicitation notice on every page.
 - Admin sign-in only at the `/admin` route; nothing links to it from the reader UI.
 - Every view's state lives in the URL (shareable permalinks instead of saved searches).
 
@@ -133,7 +133,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/compare?a=…&b=…` | Compare two officials or two donors |
 | `/settings` | Reader settings, saved in the browser |
 | `/suggest` | Public form to suggest a tag or report an error |
-| `/methodology`, `/coverage`, `/corrections` | Footer pages |
+| `/methodology`, `/coverage`, `/corrections`, `/terms`, `/privacy` | Footer pages |
 | `/admin` | Admin sign-in |
 
 Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue slugs). Slugs come from names, with the district or state added when two people share a name; FEC candidate IDs and Bioguide IDs redirect to the slug.
@@ -208,7 +208,7 @@ Hosting setup is handled separately. Everything else:
 8. **Search:** names, donors, committees and bills; zip and address to districts (Census Geocoder).
 9. **Pages:** every route above, with a data date and filing ID on every number.
 10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
-11. **Legal and policy pages:** FEC no-solicitation notice, terms, privacy, corrections process.
+11. **Legal and policy pages** (drafted: methodology, coverage, corrections process, FEC no-solicitation notice in the footer and on methodology; terms and privacy are drafts marked as not in effect): FEC no-solicitation notice, terms, privacy, corrections process.
 12. **Quality:** tests for rollups (separate amounts never summed), end-to-end tests of key pages, accessibility audit, Reduce Motion, performance and caching, SEO.
 13. **Operations:** API keys (api.data.gov for FEC and congress.gov, Anthropic), error tracking, ingest alerts (done), backups, pac-track.com DNS.
 
