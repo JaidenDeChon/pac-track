@@ -39,6 +39,7 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 | `congress-bills` | Bills, CRS summaries, CBO estimates | api.congress.gov |
 | `congress-votes` | Roll calls and member votes | api.congress.gov, senate.gov |
 | `lda` | Lobbying registrations, LD-2 and LD-203 reports | lda.gov API |
+| `donor-resolution` | Matches donor records that are the same person across spellings and ZIP codes, with confidence scores; merges strong matches and queues the rest for review | The donors and totals loaded above (no download) |
 
 Variables:
 
