@@ -154,7 +154,7 @@ describe('freshness', () => {
         { source: 'lda', ran: true, run_stale: true }
       ])
       const expectations = await db.query(`select count(*)::int as n from public.ingest_expectations`)
-      expect(expectations.rows).toEqual([{ n: 11 }])
+      expect(expectations.rows).toEqual([{ n: 12 }])
       await expect(db.query(`select error from public.ingest_runs`)).rejects.toThrow(/permission denied/)
     } finally {
       await db.query('rollback')
