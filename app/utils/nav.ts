@@ -18,5 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
 export const FOOTER_LINKS = [
   { label: 'Methodology', to: '/methodology' },
   { label: 'Coverage', to: '/coverage' },
-  { label: 'Corrections', to: '/corrections' }
+  { label: 'Corrections', to: '/corrections' },
+  { label: 'Terms', to: '/terms' },
+  { label: 'Privacy', to: '/privacy' }
 ]
