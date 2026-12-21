@@ -119,6 +119,7 @@ describe('freshness', () => {
     const rows = Object.fromEntries((await readFreshness(db)).map(f => [f.source, [f.run_stale, f.data_stale]]))
     expect(rows).toEqual({
       'az-contributions': [true, false],
+      'census-zcta-districts': [true, false],
       'congress-bills': [true, true],
       'congress-votes': [false, true],
       'fec-candidates': [false, false],
@@ -152,7 +153,7 @@ describe('freshness', () => {
         { source: 'lda', ran: true, run_stale: true }
       ])
       const expectations = await db.query(`select count(*)::int as n from public.ingest_expectations`)
-      expect(expectations.rows).toEqual([{ n: 10 }])
+      expect(expectations.rows).toEqual([{ n: 11 }])
       await expect(db.query(`select error from public.ingest_runs`)).rejects.toThrow(/permission denied/)
     } finally {
       await db.query('rollback')
