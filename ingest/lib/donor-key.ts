@@ -7,7 +7,8 @@
 // is left out of the key because one person's employer is often spelled several
 // ways across filings ("SELF", "SELF-EMPLOYED", "ACME INC", "ACME, INC."), which
 // would split them; two people with the same full name in the same ZIP are the
-// rarer error. Fuzzy matching with confidence scores is a later step.
+// rarer error. Matching across keys, with confidence scores, is the second
+// pass: lib/donor-match.ts and jobs/donor-resolution.ts.
 
 // Courtesy titles some filers append ("SMITH, JANE MRS."). Suffixes such as JR,
 // SR and III stay: they tell relatives apart.

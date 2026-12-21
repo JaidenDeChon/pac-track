@@ -122,6 +122,7 @@ describe('freshness', () => {
       'census-zcta-districts': [true, false],
       'congress-bills': [true, true],
       'congress-votes': [false, true],
+      'donor-resolution': [true, true],
       'fec-candidates': [false, false],
       'fec-committees': [true, true],
       'fec-contributions': [false, false],
