@@ -14,5 +14,6 @@
       </NuxtLink>
     </nav>
     <span class="ms-auto">AGPL-3.0</span>
+    <FecNotice class="basis-full text-xs" />
   </footer>
 </template>
