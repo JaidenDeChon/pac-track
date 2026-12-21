@@ -9,7 +9,8 @@
 -- * Career figures add one kind of money across cycles only, keep the newest
 --   data date and the filing of the newest cycle that has that kind.
 -- * Individual donors are only those the ingest named ($1,000 or more to one
---   recipient in a cycle); everyone else is in the employer totals.
+--   recipient in a cycle); everyone else is in the employer totals. Donor
+--   records merged by donor matching are shown once, as their canonical record.
 --
 -- security invoker: readers see the same rows the tables' row-level security
 -- gives them (public read). Called by the app through PostgREST as
@@ -161,7 +162,8 @@ language sql stable security invoker set search_path = '' as $$
     from public.recipient_cycle_totals
     where person_id = p_person and jurisdiction = p_jurisdiction and (p_cycle is null or cycle = p_cycle)
   ),
-  -- Donor totals for the period, one row per donor.
+  -- Donor totals for the period, one row per donor, with merged donor records
+  -- combined under their canonical record (recipient_donor_entity_totals).
   donor_rows as (
     select t.donor_id,
       sum(t.direct) as direct, sum(t.direct_count) as direct_count,
@@ -169,7 +171,7 @@ language sql stable security invoker set search_path = '' as $$
       sum(t.jfc) as jfc, sum(t.jfc_count) as jfc_count,
       min(t.first_on) as first_on, max(t.last_on) as last_on, max(t.as_of) as as_of,
       (array_agg(t.source_filing_id order by t.cycle desc, t.as_of desc))[1] as filing_id
-    from public.recipient_donor_totals t
+    from public.recipient_donor_entity_totals t
     where t.person_id = p_person and t.jurisdiction = p_jurisdiction and (p_cycle is null or t.cycle = p_cycle)
     group by t.donor_id
   ),

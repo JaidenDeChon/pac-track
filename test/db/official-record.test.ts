@@ -137,6 +137,26 @@ describe('official_record', () => {
     expect(m.spenders[0]).toMatchObject({ slug: 'outside-group', supports: 7000, opposes: 3000 })
   })
 
+  it('shows donor records merged by donor matching as one donor', async () => {
+    await db.query(`
+      insert into public.donors (id, slug, kind, name, employer, state, created_at) values
+        ('00000000-0000-0000-0000-0000000000d6', 'jo-direct-2', 'individual', 'DIRECT, JOANNA', 'ACME CORP', 'az', now() + interval '1 day');
+      insert into public.recipient_donor_totals (person_id, donor_id, cycle, jurisdiction, direct, direct_count, as_of, source_filing_id) values
+        ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d6', 2026, 'us', 1000, 1, '2026-12-13', '1210');
+      insert into public.donor_canonical (donor_id, canonical_id) values
+        ('00000000-0000-0000-0000-0000000000d6', '00000000-0000-0000-0000-0000000000d3');
+    `)
+    try {
+      const m = (await record('avery-lane', 2026)).money[0]
+      expect(m.individuals.map((d: { slug: string, direct: number }) => [d.slug, d.direct])).toEqual([['jo-direct', 2500], ['kim-conduit', 0]])
+      expect(m.individual_stats.count).toBe(2)
+    } finally {
+      await db.query(`delete from public.donor_canonical where donor_id = '00000000-0000-0000-0000-0000000000d6';
+        delete from public.recipient_donor_totals where donor_id = '00000000-0000-0000-0000-0000000000d6';
+        delete from public.donors where id = '00000000-0000-0000-0000-0000000000d6'`)
+    }
+  })
+
   it('shows open doubts only, with the profile, terms, IDs, committees and campaign report', async () => {
     const r = await record('avery-lane', 2026)
     expect(r.doubts.map((d: { note: string }) => d.note)).toEqual(['Open doubt.'])
