@@ -422,7 +422,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
                 <span
                   class="grid size-10 shrink-0 place-items-center rounded-lg border-b-3 border-(--party) bg-elevated font-display text-lg text-muted"
                   aria-hidden="true"
-                >{{ initials(r) }}</span>
+                >{{ directoryInitials(r) }}</span>
                 <div class="min-w-0">
                   <NuxtLink
                     :to="`/officials/${r.slug}`"
@@ -435,7 +435,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
                       :party="r.party"
                       :group="r.party_group"
                     />
-                    <span>{{ officeLabel(r) }}</span>
+                    <span>{{ directoryOffice(r) }}</span>
                     <span>· {{ statusText(r) }}</span>
                   </small>
                 </div>

@@ -16,7 +16,7 @@ export function partyLabel(code: string | null): { letter: string, name: string 
 }
 
 /** "U.S. Senate · AZ", "U.S. House · AZ-07", "U.S. House · AK at-large". */
-export function officeLabel(row: Pick<DirectoryRow, 'chamber' | 'state' | 'district'>): string {
+export function directoryOffice(row: Pick<DirectoryRow, 'chamber' | 'state' | 'district'>): string {
   const st = row.state.toUpperCase()
   if (row.chamber === 'senate') return `U.S. Senate · ${st}`
   if (row.district === 'at-large') return `U.S. House · ${st} at-large`
@@ -30,7 +30,7 @@ export const STATUS_LABELS: Record<DirectoryRow['status'], string> = {
 }
 
 /** Initials for the portrait tile when no photo is on file. */
-export function initials(row: Pick<DirectoryRow, 'first_name' | 'last_name'>): string {
+export function directoryInitials(row: Pick<DirectoryRow, 'first_name' | 'last_name'>): string {
   return `${row.first_name?.charAt(0) ?? ''}${row.last_name.charAt(0)}`.toUpperCase()
 }
 

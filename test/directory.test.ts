@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  initials, officeLabel, partyLabel, shownColumn, SORT_OPTIONS, votesWithPartyShare
+  directoryInitials, directoryOffice, partyLabel, shownColumn, SORT_OPTIONS, votesWithPartyShare
 } from '../app/utils/directory'
 import { STATES } from '../app/utils/states'
 import {
@@ -74,9 +74,9 @@ describe('directory query', () => {
 
 describe('directory display', () => {
   it('names the office held or sought', () => {
-    expect(officeLabel({ chamber: 'senate', state: 'az', district: null })).toBe('U.S. Senate · AZ')
-    expect(officeLabel({ chamber: 'house', state: 'az', district: '07' })).toBe('U.S. House · AZ-07')
-    expect(officeLabel({ chamber: 'house', state: 'ak', district: 'at-large' })).toBe('U.S. House · AK at-large')
+    expect(directoryOffice({ chamber: 'senate', state: 'az', district: null })).toBe('U.S. Senate · AZ')
+    expect(directoryOffice({ chamber: 'house', state: 'az', district: '07' })).toBe('U.S. House · AZ-07')
+    expect(directoryOffice({ chamber: 'house', state: 'ak', district: 'at-large' })).toBe('U.S. House · AK at-large')
   })
 
   it('always pairs the party letter with its name', () => {
@@ -101,8 +101,8 @@ describe('directory display', () => {
   })
 
   it('makes initials for the portrait tile', () => {
-    expect(initials({ first_name: 'Ann', last_name: 'Alder' })).toBe('AA')
-    expect(initials({ first_name: null, last_name: 'Birch' })).toBe('B')
+    expect(directoryInitials({ first_name: 'Ann', last_name: 'Alder' })).toBe('AA')
+    expect(directoryInitials({ first_name: null, last_name: 'Birch' })).toBe('B')
   })
 })
 
