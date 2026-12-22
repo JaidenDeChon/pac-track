@@ -1,5 +1,5 @@
 import type { Issue, IssueNamesRecord } from '~/utils/issues'
-import { cleanIssueName, emptyIssueNames, ISSUE_NAMES_KEY, officialName, parseIssueNames } from '~/utils/issues'
+import { cleanIssueName, emptyIssueNames, ISSUE_NAMES_KEY, officialName, parseIssueNames, shouldAskAboutName } from '~/utils/issues'
 
 /**
  * Readers' own names for issues, saved in the browser's local storage for now (no accounts yet).
@@ -47,5 +47,18 @@ export function useIssueNames() {
     rename(issue, '')
   }
 
-  return { ownName, displayName, rename, revert }
+  /** True when this reader should be asked whether to use the system's recommended name. */
+  const askAboutName = (issue: Issue) => shouldAskAboutName(record.value, issue)
+
+  /** Records the reader's answer; "used" also switches their name to the recommended one. */
+  function answerRecommended(issue: Issue, answer: 'used' | 'kept') {
+    if (!issue.recommended) return
+    if (answer === 'used') rename(issue, issue.recommended)
+    persist({
+      ...record.value,
+      choices: { ...record.value.choices, [issue.slug]: { recommended: issue.recommended, answer, decidedAt: new Date().toISOString() } }
+    })
+  }
+
+  return { ownName, displayName, rename, revert, askAboutName, answerRecommended }
 }

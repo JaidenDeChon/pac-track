@@ -217,6 +217,9 @@ const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.m
                     <p class="font-semibold">
                       {{ groupName(t.group) }}
                     </p>
+                    <p class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
+                      Group's statement
+                    </p>
                     <p>
                       <span
                         class="inline-block rounded-sm px-1.5 text-xs font-semibold"
@@ -241,7 +244,7 @@ const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.m
                       Checked against the source {{ formatDate(t.checkedOn) }}.
                     </p>
                     <p class="text-xs text-toned">
-                      PACs: {{ pacsOf(t.group).map(c => `${c.name} (${c.committeeId})`).join('; ') }}
+                      This is the group's own statement. Its PACs, {{ pacsOf(t.group).map(c => `${c.name} (${c.committeeId})`).join('; ') }}, are counted on this side below; what each PAC gave is under Positions on file.
                     </p>
                   </div>
                 </template>

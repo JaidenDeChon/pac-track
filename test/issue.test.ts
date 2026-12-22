@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { candidateName, committeeName, issueCounts, issuePage, raceOf, sideOf, tagsFor } from '../app/utils/issue'
-import { ALL_ISSUES, issueRank, MAX_ISSUE_NAME, MORE_ISSUES, officialName, parseIssueNames } from '../app/utils/issues'
+import { ALL_ISSUES, emptyIssueNames, issueRank, MAX_ISSUE_NAME, MORE_ISSUES, officialName, parseIssueNames, shouldAskAboutName } from '../app/utils/issues'
 
 const page = issuePage('gun-policy')!
 
@@ -31,9 +31,9 @@ describe('issue helpers', () => {
 
   it('reads saved names as a versioned record, keeping known issues only', () => {
     const at = '2026-12-22T17:00:00.000Z'
-    expect(parseIssueNames(null)).toEqual({ version: 1, names: {} })
-    expect(parseIssueNames('not json')).toEqual({ version: 1, names: {} })
-    expect(parseIssueNames(JSON.stringify({ version: 2, names: { 'gun-policy': { name: 'x', updatedAt: at } } }))).toEqual({ version: 1, names: {} })
+    expect(parseIssueNames(null)).toEqual(emptyIssueNames())
+    expect(parseIssueNames('not json')).toEqual(emptyIssueNames())
+    expect(parseIssueNames(JSON.stringify({ version: 2, names: { 'gun-policy': { name: 'x', updatedAt: at } } }))).toEqual(emptyIssueNames())
     expect(parseIssueNames(JSON.stringify({
       version: 1,
       names: {
@@ -42,8 +42,19 @@ describe('issue helpers', () => {
         'housing': { name: '   ', updatedAt: at },
         'education': { name: 'Schools', updatedAt: 'yesterday' }
       }
-    }))).toEqual({ version: 1, names: { 'gun-policy': { name: 'Gun policy', updatedAt: at } } })
+    }))).toEqual({ version: 1, names: { 'gun-policy': { name: 'Gun policy', updatedAt: at } }, choices: {} })
     expect(parseIssueNames(JSON.stringify({ version: 1, names: { abortion: { name: 'a'.repeat(100), updatedAt: at } } })).names.abortion?.name).toHaveLength(MAX_ISSUE_NAME)
+  })
+
+  it('asks a reader about a recommended name once, and only for a topic they named', () => {
+    const at = '2026-12-22T17:00:00.000Z'
+    const topic = { slug: 'abortion', name: 'Abortion', recommended: 'Reproductive health' }
+    const named = { ...emptyIssueNames(), names: { abortion: { name: 'Abortion access', updatedAt: at } } }
+    expect(shouldAskAboutName(emptyIssueNames(), topic)).toBe(false)
+    expect(shouldAskAboutName(named, topic)).toBe(true)
+    expect(shouldAskAboutName({ ...named, choices: { abortion: { recommended: 'Reproductive health', answer: 'kept', decidedAt: at } } }, topic)).toBe(false)
+    expect(shouldAskAboutName({ ...named, choices: { abortion: { recommended: 'Older name', answer: 'kept', decidedAt: at } } }, topic)).toBe(true)
+    expect(shouldAskAboutName(named, { ...topic, recommended: 'Abortion access' })).toBe(false)
   })
 
   it('has no page for issues without reviewed positions', () => {

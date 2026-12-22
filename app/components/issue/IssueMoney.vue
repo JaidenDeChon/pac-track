@@ -16,7 +16,7 @@ import { candidateName, committeeName, groupOfCommittee, raceOf, SIDE_LABEL, sid
 const props = defineProps<{ page: IssuePage }>()
 
 const anchor = computed(() => props.page.bills.find(b => b.key === props.page.anchorBill)!)
-const sideHeading = (s: Side) => `${SIDE_LABEL[s]} · ${anchor.value.number}`
+const sideHeading = (s: Side) => `PACs of groups ${s === 'favor' ? 'in favor of' : 'opposed to'} ${anchor.value.number}`
 const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.moneyFile }])
 
 /* Donut: one slice per PAC with direct contributions, favor side first. */
@@ -33,7 +33,7 @@ const donutItems = computed<DonutItem[]>(() => pacRows.value.map((r, i) => ({
   label: r.name,
   amount: r.direct,
   color: COLORS[i % COLORS.length]!,
-  note: `${r.recipients} candidates · ${r.committeeId}`,
+  note: `PAC of ${r.group} · ${r.recipients} candidates · ${r.committeeId}`,
   group: r.side ? sideHeading(r.side) : 'No position on this bill',
   short: r.group
 })))
@@ -42,7 +42,7 @@ type PacRow = (typeof pacRows.value)[number]
 const pacColumns = computed<Column<PacRow>[]>(() => [
   { key: 'name', label: 'PAC' },
   { key: 'group', label: 'Group', wide: true },
-  { key: 'side', label: `On ${anchor.value.number}`, text: r => (r.side ? SIDE_LABEL[r.side] : 'No position'), nowrap: true },
+  { key: 'side', label: `Group's statement on ${anchor.value.number}`, text: r => (r.side ? SIDE_LABEL[r.side] : 'No statement'), nowrap: true },
   { key: 'recipients', label: 'Candidates', numeric: true, text: r => String(r.recipients) },
   { key: 'direct', label: 'Direct contributions', numeric: true, text: r => formatUsd(r.direct) }
 ])
@@ -88,7 +88,7 @@ const stateColumns = computed<Column<StateRow>[]>(() => [
             Direct contributions, by PAC
             <StampInfo
               label="About direct contributions by PAC"
-              :note="`Direct contributions to candidates in ${page.cycle} from the PACs of groups with a position on ${anchor.number}, grouped by that position. Net of refunds; memo entries are not counted.`"
+              :note="`Direct contributions to candidates in ${page.cycle} from the PACs of groups with a stated position on ${anchor.number}, grouped by the group's statement. The statement is the group's, not the PAC's. Net of refunds; memo entries are not counted.`"
               :stamps="stamp"
             />
           </h3>

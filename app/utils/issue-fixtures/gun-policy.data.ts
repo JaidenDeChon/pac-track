@@ -14,7 +14,21 @@ export const GUN_POLICY_DATA: IssueFixtureData = {
       opposing: 0,
       recipients: 252,
       lastDate: '2026-09-23',
-      filing: '2032068'
+      filing: '2032068',
+      toMembersByVote: {
+        yea: {
+          amount: 0,
+          members: 0
+        },
+        nay: {
+          amount: 31500.0,
+          members: 8
+        },
+        not_voting: {
+          amount: 5000.0,
+          members: 1
+        }
+      }
     },
     {
       committeeId: 'C00640086',
@@ -23,7 +37,21 @@ export const GUN_POLICY_DATA: IssueFixtureData = {
       opposing: 0,
       recipients: 34,
       lastDate: '2026-09-29',
-      filing: '2033483'
+      filing: '2033483',
+      toMembersByVote: {
+        yea: {
+          amount: 6000.0,
+          members: 3
+        },
+        nay: {
+          amount: 0,
+          members: 0
+        },
+        not_voting: {
+          amount: 0,
+          members: 0
+        }
+      }
     },
     {
       committeeId: 'C00540443',
@@ -32,7 +60,21 @@ export const GUN_POLICY_DATA: IssueFixtureData = {
       opposing: 5341777.0,
       recipients: 48,
       lastDate: '2026-09-29',
-      filing: '2031803'
+      filing: '2031803',
+      toMembersByVote: {
+        yea: {
+          amount: 5000.0,
+          members: 2
+        },
+        nay: {
+          amount: 0,
+          members: 0
+        },
+        not_voting: {
+          amount: 0,
+          members: 0
+        }
+      }
     },
     {
       committeeId: 'C00674093',
@@ -41,7 +83,21 @@ export const GUN_POLICY_DATA: IssueFixtureData = {
       opposing: 0,
       recipients: 2,
       lastDate: '2026-06-30',
-      filing: '1993525'
+      filing: '1993525',
+      toMembersByVote: {
+        yea: {
+          amount: 0,
+          members: 0
+        },
+        nay: {
+          amount: 0,
+          members: 0
+        },
+        not_voting: {
+          amount: 0,
+          members: 0
+        }
+      }
     },
     {
       committeeId: 'C00688655',
@@ -50,7 +106,21 @@ export const GUN_POLICY_DATA: IssueFixtureData = {
       opposing: 0,
       recipients: 0,
       lastDate: '2026-09-24',
-      filing: '2033554'
+      filing: '2033554',
+      toMembersByVote: {
+        yea: {
+          amount: 0,
+          members: 0
+        },
+        nay: {
+          amount: 0,
+          members: 0
+        },
+        not_voting: {
+          amount: 0,
+          members: 0
+        }
+      }
     }
   ],
   recipients: {

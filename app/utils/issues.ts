@@ -12,6 +12,11 @@ export interface Issue {
   /** Working name, used until the issue has an official CRS name. */
   name: string
   official?: OfficialName
+  /**
+   * For a reader-added topic: the name the system recommends after review, consolidation and
+   * research. The reader who added the topic is asked before it replaces their name.
+   */
+  recommended?: string
 }
 
 /** v1 issue lenses, ranked by Pew Research Center (docs/PLAN.md, Issue lenses). */
@@ -75,9 +80,27 @@ export interface IssueNameEntry {
 export interface IssueNamesRecord {
   version: typeof ISSUE_NAMES_VERSION
   names: Record<string, IssueNameEntry>
+  /** The reader's answer to a system-recommended name, so they are asked once per recommendation. */
+  choices: Record<string, IssueNameChoice>
 }
 
-export const emptyIssueNames = (): IssueNamesRecord => ({ version: ISSUE_NAMES_VERSION, names: {} })
+export interface IssueNameChoice {
+  recommended: string
+  answer: 'used' | 'kept'
+  decidedAt: string
+}
+
+export const emptyIssueNames = (): IssueNamesRecord => ({ version: ISSUE_NAMES_VERSION, names: {}, choices: {} })
+
+/**
+ * Whether to ask this reader about the system's recommended name: only for a topic they named
+ * themselves, when the recommendation differs from their name and they have not answered for it.
+ */
+export function shouldAskAboutName(record: IssueNamesRecord, issue: Issue): boolean {
+  const own = record.names[issue.slug]?.name
+  if (!issue.recommended || !own || own === issue.recommended) return false
+  return record.choices[issue.slug]?.recommended !== issue.recommended
+}
 
 export function cleanIssueName(name: string): string {
   return name.replace(/\s+/g, ' ').trim().slice(0, MAX_ISSUE_NAME)
@@ -98,13 +121,23 @@ export function parseIssueNames(raw: string | null | undefined): IssueNamesRecor
   const rec = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
   if (rec.version !== ISSUE_NAMES_VERSION || !rec.names || typeof rec.names !== 'object') return emptyIssueNames()
   const known = new Set(ALL_ISSUES.map(i => i.slug))
+  const isDate = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v))
   const names: Record<string, IssueNameEntry> = {}
   for (const [slug, value] of Object.entries(rec.names as Record<string, unknown>)) {
     if (!known.has(slug) || !value || typeof value !== 'object') continue
     const v = value as Record<string, unknown>
     const name = typeof v.name === 'string' ? cleanIssueName(v.name) : ''
-    const updatedAt = typeof v.updatedAt === 'string' && !Number.isNaN(Date.parse(v.updatedAt)) ? v.updatedAt : null
-    if (name && updatedAt) names[slug] = { name, updatedAt }
+    if (name && isDate(v.updatedAt)) names[slug] = { name, updatedAt: v.updatedAt }
   }
-  return { version: ISSUE_NAMES_VERSION, names }
+  const choices: Record<string, IssueNameChoice> = {}
+  const rawChoices = rec.choices && typeof rec.choices === 'object' ? rec.choices as Record<string, unknown> : {}
+  for (const [slug, value] of Object.entries(rawChoices)) {
+    if (!known.has(slug) || !value || typeof value !== 'object') continue
+    const v = value as Record<string, unknown>
+    const recommended = typeof v.recommended === 'string' ? cleanIssueName(v.recommended) : ''
+    if (recommended && (v.answer === 'used' || v.answer === 'kept') && isDate(v.decidedAt)) {
+      choices[slug] = { recommended, answer: v.answer, decidedAt: v.decidedAt }
+    }
+  }
+  return { version: ISSUE_NAMES_VERSION, names, choices }
 }

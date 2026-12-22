@@ -8,7 +8,10 @@ def cand(r):
 side = {'C00053553': 'opposed', 'C00640086': 'favor', 'C00540443': 'favor', 'C00674093': 'favor', 'C00688655': 'favor'}
 out = dict(
     committees=[dict(committeeId=c, direct=v['totals'].get('direct', 0), supporting=v['totals'].get('supporting', 0),
-                     opposing=v['totals'].get('opposing', 0), recipients=v['recipients'], lastDate=v['last'], filing=v['files'][-1] if v['files'] else None)
+                     opposing=v['totals'].get('opposing', 0), recipients=v['recipients'], lastDate=v['last'], filing=v['files'][-1] if v['files'] else None,
+                     toMembersByVote={vote: dict(amount=next((r['amount'] for r in d['byVote'] if r['committee'] == c and r['vote'] == vote), 0),
+                                            members=next((r['members'] for r in d['byVote'] if r['committee'] == c and r['vote'] == vote), 0))
+                                      for vote in ('yea', 'nay', 'not_voting')})
                 for c, v in d['pacs'].items()],
     recipients={s: [cand(r) for r in d['recip'][s]['top']] for s in ('favor', 'opposed')},
     recipientCounts={s: d['recip'][s]['n'] for s in ('favor', 'opposed')},

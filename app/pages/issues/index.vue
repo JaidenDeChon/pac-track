@@ -114,7 +114,7 @@ useSeoMeta({
             Suggest an issue
           </h3>
           <p class="text-sm text-toned">
-            Name a topic and link a group's stated position on a bill in it. Suggestions are reviewed before they appear.
+            Name a topic and link a group's stated position on a bill in it. Suggestions are reviewed, and may be merged with similar topics, before they appear for everyone.
           </p>
         </NuxtLink>
       </div>

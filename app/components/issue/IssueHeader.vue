@@ -18,7 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ cycle: [number | null] }>()
 
 const { settings, save } = useSettings()
-const { ownName, displayName, rename, revert } = useIssueNames()
+const { ownName, displayName, rename, revert, askAboutName, answerRecommended } = useIssueNames()
 const slug = computed(() => props.issue.slug)
 const name = computed(() => displayName(props.issue))
 const official = computed(() => officialName(props.issue))
@@ -123,6 +123,26 @@ async function share() {
             </form>
           </template>
         </UPopover>
+      </div>
+      <div
+        v-if="askAboutName(issue)"
+        class="mt-3 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-elevated px-3 py-2 text-sm"
+        role="group"
+        aria-label="Recommended name"
+      >
+        <span class="min-w-0 flex-1">Research on this topic recommends the name "{{ issue.recommended }}". Use it in place of your name?</span>
+        <UButton
+          size="sm"
+          :label="`Use ${issue.recommended}`"
+          @click="answerRecommended(issue, 'used')"
+        />
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="outline"
+          label="Keep my name"
+          @click="answerRecommended(issue, 'kept')"
+        />
       </div>
       <p
         v-if="renamed"

@@ -88,6 +88,7 @@ const billSources = computed(() => props.page.bills.flatMap(b => [...b.sources, 
         </h3>
         <ul class="mt-2 list-disc space-y-1.5 pl-5 text-toned">
           <li>A group's position is its stated stance on a specific bill, quoted or linked from the group's own statement. Groups are not labeled beyond that.</li>
+          <li>A group's statement is shown with the PACs connected to it, labeled as the group's statement. It is not the PACs' own record; what each PAC gave is shown beside it, separately.</li>
           <li>Money is counted for the PACs connected to each group. Direct contributions and outside spending are separate amounts. Neither is added to the other.</li>
           <li>Money next to votes compares this cycle's contributions with past roll-call votes. It shows who gave to whom and how each member voted; it does not show why anyone voted as they did.</li>
           <li>

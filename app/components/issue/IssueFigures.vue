@@ -29,10 +29,10 @@ const cells = computed(() => [
     note: 'Bills filed under this issue that have at least one approved position.', stamps: [] },
   { key: 'groups', label: 'Groups with positions', value: String(groups.value), sub: 'Approved, with sources',
     note: 'Organizations with at least one approved position on a bill in this issue. Each position links to its source.', stamps: [] },
-  { key: 'favor', label: `From PACs in favor of ${anchor.value.number}`, value: compactUsd(sideTotal('favor')), sub: `Direct to candidates, ${props.page.cycle}`,
-    note: `Direct contributions to candidates from the PACs of groups that support ${anchor.value.number}, net of refunds. ${formatUsd(sideTotal('favor'))}.`, stamps: stamp.value },
-  { key: 'opposed', label: `From PACs opposed to ${anchor.value.number}`, value: compactUsd(sideTotal('opposed')), sub: `Direct to candidates, ${props.page.cycle}`,
-    note: `Direct contributions to candidates from the PACs of groups that oppose ${anchor.value.number}, net of refunds. ${formatUsd(sideTotal('opposed'))}.`, stamps: stamp.value }
+  { key: 'favor', label: `From PACs of groups in favor of ${anchor.value.number}`, value: compactUsd(sideTotal('favor')), sub: `Direct to candidates, ${props.page.cycle}`,
+    note: `Direct contributions to candidates from the PACs of groups whose own statements support ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(sideTotal('favor'))}.`, stamps: stamp.value },
+  { key: 'opposed', label: `From PACs of groups opposed to ${anchor.value.number}`, value: compactUsd(sideTotal('opposed')), sub: `Direct to candidates, ${props.page.cycle}`,
+    note: `Direct contributions to candidates from the PACs of groups whose own statements oppose ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(sideTotal('opposed'))}.`, stamps: stamp.value }
 ])
 </script>
 

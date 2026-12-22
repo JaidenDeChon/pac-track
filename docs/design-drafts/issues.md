@@ -66,7 +66,7 @@ official name.
 
 **Storage and the path to accounts.** Readers have no accounts yet, so names live in local storage
 under `pt-issue-names` as a versioned record: `{ version: 1, names: { [issueSlug]: { name,
-updatedAt } } }` (`IssueNamesRecord` in `app/utils/issues.ts`; read only through `parseIssueNames`,
+updatedAt } }, choices: { [issueSlug]: { recommended, answer, decidedAt } } }` (`IssueNamesRecord` in `app/utils/issues.ts`; read only through `parseIssueNames`,
 written only through `useIssueNames`). Reverting removes the issue's entry. When reader sign-in
 exists, the first sign-in on a device reads this record and posts it to the account, keyed by issue
 slug; where the account already has a name for the same issue, the newer `updatedAt` wins. After a
@@ -82,6 +82,37 @@ than one policy area or need a subject term that could not be read from the buil
 keep their working names until mapped: Money in politics, Health care costs, Cost of living,
 Government ethics, Budget & taxes, Drug addiction, Crime & public safety, Climate & energy, Foreign
 policy & defense, Social Security & Medicare, Abortion.
+
+## Group statements and PACs (decided Dec 22, 2026)
+
+A group's stated position is shown with the PACs connected to it, always labeled as the group's
+statement with its source and date, never as the PAC's own giving or record (Jaiden, Dec 22:
+"Yeah, let's show it. Let's make sure that we can be explicit about it so that it's not
+misleading."). Where it shows:
+
+- Bill slides: the popover heads "Group's statement" and says the PACs are counted on that side.
+- Money: the donut groups PACs under "PACs of groups in favor of / opposed to [bill]", each PAC
+  noted "PAC of [group]"; the figures say "From PACs of groups …".
+- Positions on file: the column is "Group's stated position", the row says "Statement by [group],
+  not a filing by its PACs", and a separate dashed box, "The PACs' own giving", lists what each PAC
+  gave to members who voted for and against the bill. When a PAC's giving points the other way from
+  the group's statement, both sit side by side, kept apart.
+
+This works for every issue page, including topics readers add ("Let's also make sure that's
+supported for the topics that you add yourself and not just the canned ones."): the components read
+only an `IssuePage`'s tags and committees, so a reader-added topic renders the same way.
+
+## Reader-added topics (decided Dec 22, 2026)
+
+Topics readers add are reviewed before they appear for everyone, because the system consolidates
+similar topics and may rename them (Jaiden, Dec 22). When research on a topic produces a recommended
+name, the reader who named the topic is asked once, in a box under the title: "Research on this
+topic recommends the name …. Use it in place of your name?" with **Use [name]** and **Keep my
+name**. Keeping leaves their own name, with the same rename and revert as above. The answer is saved
+with the names record (`choices`, keyed by topic, with the recommendation it answered), so a later,
+different recommendation asks again. The suggestion form itself (`/suggest`) is outside this draft.
+The full data plan for topics (merging into buckets, rolling research, citations) is in
+`docs/design-drafts/issues-data-plan.md` on PR 52.
 
 ## Build notes
 
@@ -107,10 +138,5 @@ policy & defense, Social Security & Medicare, Abortion.
 ## Open questions for the maintainer
 
 1. ~~How bills are filed under an issue.~~ Decided: official CRS names (see Issue names).
-2. **A group's statement and its PACs.** The draft applies an organization's statement (for example
-   NRA-ILA's) to the PACs connected to it (NRA Political Victory Fund) and counts their money on that
-   side. Should a statement only count for a PAC when the PAC itself, or its FEC-listed connected
-   organization, made it?
-3. **Reader-added issues.** The draft takes new issues (a specific conflict, one group's PACs) only
-   as suggestions an admin reviews. Should readers instead be able to build their own issue from any
-   bills and groups, kept in the browser and shareable by URL?
+2. ~~A group's statement and its PACs.~~ Decided: show it, explicitly (see Group statements and PACs).
+3. ~~Reader-added issues.~~ Decided: reviewed first (see Reader-added topics).

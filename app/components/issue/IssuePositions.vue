@@ -3,11 +3,30 @@
  * Positions on file for the issue: every approved tag with its group, bill, stance, source,
  * and the date it was last checked against the source (PLAN.md, Tag pipeline). A "Re-checking"
  * pill shows while a tag's source is being re-verified. Links to the suggestion form.
+ *
+ * A position is the group's own statement. Its connected PACs are listed under the group and
+ * their giving is shown beside the statement in a separate box, never as the PAC's position
+ * (Jaiden, Dec 22: "be explicit about it so that it's not misleading"). Works the same for any
+ * issue page, official or reader-added, since it reads only the page's tags and committees.
  */
 import type { IssuePage, IssueTag } from '#shared/types/issue'
-import { formatDate } from '~/utils/format'
+import { formatDate, formatUsd } from '~/utils/format'
+import { committeeName } from '~/utils/issue'
 
 const props = defineProps<{ page: IssuePage }>()
+
+/** The PACs' own giving to members who voted on the tag's bill, when that bill has a roll call in the fixture. */
+function pacGiving(t: IssueTag) {
+  const bill = props.page.bills.find(b => b.key === t.bill)
+  if (!bill?.moneyChamber || !bill.votes.length || bill.key !== props.page.anchorBill) return null
+  const group = props.page.groups.find(g => g.key === t.group)
+  return (group?.committees ?? []).map((c) => {
+    const m = props.page.data.committees.find(x => x.committeeId === c.committeeId)?.toMembersByVote
+    return m ? { id: c.committeeId, name: committeeName(props.page, c.committeeId), yea: m.yea, nay: m.nay } : null
+  }).filter(r => !!r && (r.yea.amount || r.nay.amount))
+}
+const chamberWord = (t: IssueTag) => (props.page.bills.find(b => b.key === t.bill)?.moneyChamber === 'house' ? 'representatives' : 'senators')
+const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.moneyFile }])
 
 const billOf = (key: string) => props.page.bills.find(b => b.key === key)
 const groupOf = (key: string) => props.page.groups.find(g => g.key === key)
@@ -52,13 +71,13 @@ const rechecking = (t: IssueTag) => t.verification !== 'confirmed'
               scope="col"
               class="px-4 py-2 font-medium"
             >
-              Group
+              Group and its PACs
             </th>
             <th
               scope="col"
               class="px-4 py-2 font-medium"
             >
-              Position
+              Group's stated position
             </th>
             <th
               scope="col"
@@ -90,8 +109,8 @@ const rechecking = (t: IssueTag) => t.verification !== 'confirmed'
                   <div class="font-medium">
                     {{ groupOf(t.group)?.name }}
                   </div>
-                  <div class="font-mono text-xs text-muted">
-                    {{ groupOf(t.group)?.committees.map(c => c.committeeId).join(', ') }}
+                  <div class="text-xs text-muted">
+                    PACs: {{ groupOf(t.group)?.committees.map(c => `${c.name} (${c.committeeId})`).join('; ') }}
                   </div>
                 </div>
               </div>
@@ -111,6 +130,30 @@ const rechecking = (t: IssueTag) => t.verification !== 'confirmed'
               >
                 "{{ t.excerpt }}"
               </blockquote>
+              <p class="mt-1 text-xs text-muted">
+                Statement by {{ groupOf(t.group)?.name }}, not a filing by its PACs.
+              </p>
+              <div
+                v-if="pacGiving(t)?.length"
+                class="mt-2 rounded-sm border border-dashed border-default px-2.5 py-2 text-xs"
+              >
+                <div class="flex items-center gap-1 font-semibold">
+                  The PACs' own giving, {{ page.cycle }}
+                  <StampInfo
+                    label="About the PACs' own giving"
+                    :note="`Direct contributions from the group's PACs to ${chamberWord(t)} serving now, by how they voted on ${billOf(t.bill)?.number}. This is what the PACs gave, shown beside the group's statement and separate from it.`"
+                    :stamps="stamp"
+                  />
+                </div>
+                <ul class="mt-1 grid gap-0.5 text-toned">
+                  <li
+                    v-for="g in pacGiving(t)!"
+                    :key="g!.id"
+                  >
+                    {{ g!.name }}: {{ formatUsd(g!.yea.amount) }} to {{ g!.yea.members }} {{ chamberWord(t) }} who voted for, {{ formatUsd(g!.nay.amount) }} to {{ g!.nay.members }} who voted against
+                  </li>
+                </ul>
+              </div>
               <div class="mt-1.5 text-xs md:hidden">
                 <a
                   :href="t.source.url"

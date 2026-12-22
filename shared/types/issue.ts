@@ -72,6 +72,11 @@ export interface IssueCommitteeMoney {
   recipients: number
   lastDate: string | null
   filing: string | null
+  /**
+   * The PAC's own direct contributions this cycle to members serving now, by how they voted on
+   * the anchor bill's roll call. Its own giving, kept apart from the group's statement.
+   */
+  toMembersByVote?: Record<VoteCast, { amount: number, members: number }>
 }
 
 export interface IssueRecipient {
