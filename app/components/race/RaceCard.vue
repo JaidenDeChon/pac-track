@@ -111,16 +111,20 @@ const issueRows = computed(() => props.issues.map(slug => ISSUES.find(i => i.slu
         <h4 class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
           PAC support by issue
         </h4>
-        <ul class="mt-1.5 grid gap-1">
-          <li
+        <dl class="mt-1.5 grid gap-1 text-sm">
+          <div
             v-for="i in issueRows"
             :key="i.slug"
-            class="flex items-baseline justify-between gap-2 border-t border-default pt-1.5 text-sm"
+            class="flex flex-wrap gap-x-1.5"
           >
-            <span class="font-medium">{{ i.name }}</span>
-            <span class="text-xs whitespace-nowrap text-muted">No positions on file</span>
-          </li>
-        </ul>
+            <dt class="font-medium">
+              {{ i.name }}:
+            </dt>
+            <dd class="text-muted italic">
+              Unavailable
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <NuxtLink

@@ -18,8 +18,8 @@ US map, individual donors, sources, "View as table" on every chart). Top to bott
    "See all" opening the full table).
 3. **Candidates**: race cards as specified in DESIGN.md (Race card): initials tile with the party line, name,
    party chip and status pill (Won, Lost or Withdrew when known), the two figures From PACs and Outside
-   spending for (spending against is in that figure's popover), PAC support by issue rows for the reader's
-   issues, and Full record. A sort dropdown at the top right of the candidates (Most raised first by default,
+   spending for (spending against is in that figure's popover), PAC support by issue as plain text lines for
+   the reader's issues ("Health care costs: Unavailable" until positions load), and Full record. A sort dropdown at the top right of the candidates (Most raised first by default,
    Last name, Party) orders the cards and the rest of the page that follows card order, kept in the URL (`sort`).
    When results or general-ballot data are on file (`candidacies.result`, `on_ballot`), the cards split into
    General election (finalists, winner first) and Also ran; until then they are one group.
@@ -63,7 +63,8 @@ each row showing the incumbent or "Open seat" and the number of candidates.
   both campaigns' money on both race pages. Rare; not handled.
 - `races.election_date` and `candidacies.result` / `on_ballot` are empty in the current load, so the page shows
   "General, 2026" and no Won or Lost pills. The FEC files do not say who reached the general-election ballot.
-- PAC support by issue needs approved tags; each row says "No positions on file" until then.
+- PAC support by issue needs approved positions; each issue shows as "Issue: Unavailable", the value muted and in
+  italics, until then. How positions get filled in: [issues-data-plan.md](issues-data-plan.md).
 - Regular-report outside spending (Schedule E via OpenFEC) needs `API_DATA_GOV_KEY`; the screenshots have
   24/48-hour notices only.
 - No portraits on file, so every card shows initials.
@@ -75,8 +76,8 @@ each row showing the incumbent or "Open seat" and the number of candidates.
 2. ~~Finalists~~ Answered Dec 22 (voice call): yes, lead with the general-election finalists and show Won and
    Lost, from results data, using "both the GitHub repo and the API". The page side is built (see Candidates);
    no results source is loaded yet. See "Results sources checked" below.
-3. PAC support by issue on the cards: show the rows with "No positions on file" until tags exist (as drafted),
-   or hide the block until there is something in it?
+3. ~~Issue rows~~ Answered Dec 22 (voice call): no empty table rows; keep each issue as text in the card, with
+   the value after the colon reading "Unavailable" in a muted color and italics until there is data.
 
 ## Results sources checked (Dec 22, 2026)
 
