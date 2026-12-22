@@ -21,6 +21,8 @@ US map, individual donors, sources, "View as table" on every chart). Top to bott
    spending for (spending against is in that figure's popover), PAC support by issue rows for the reader's
    issues, and Full record. A sort dropdown at the top right of the candidates (Most raised first by default,
    Last name, Party) orders the cards and the rest of the page that follows card order, kept in the URL (`sort`).
+   When results or general-ballot data are on file (`candidacies.result`, `on_ballot`), the cards split into
+   General election (finalists, winner first) and Also ran; until then they are one group.
    Candidates with no money of any kind on file get no card; they are listed by name under the cards.
    On phones the cards are a sideways swipe row so the candidates stay side by side.
 4. **Money compared**: one kind of money at a time (Raised, Spent, Cash on hand, From PACs, From individuals,
@@ -70,8 +72,26 @@ each row showing the incumbent or "Open seat" and the number of candidates.
 
 1. ~~Card order~~ Answered Dec 22 (voice call): keep an intelligent default (most raised first) with a sort
    dropdown along the right at the top of the content.
-2. The 2026 election is over. Should a race page lead with the general-election finalists and show Won and
-   Lost? That needs a results and ballot source we don't load yet (FEC files list everyone who filed, 22 in
-   AZ-01).
+2. ~~Finalists~~ Answered Dec 22 (voice call): yes, lead with the general-election finalists and show Won and
+   Lost, from results data, using "both the GitHub repo and the API". The page side is built (see Candidates);
+   no results source is loaded yet. See "Results sources checked" below.
 3. PAC support by issue on the cards: show the rows with "No positions on file" until tags exist (as drafted),
    or hide the block until there is something in it?
+
+## Results sources checked (Dec 22, 2026)
+
+Two sources were named on the call by the voice assistant. Checked before building on them; neither is loaded yet.
+
+- **GitHub repo `pushbuild/us-2026-election-results`**: exists, CC0 1.0, marked unofficial, one CSV per state with
+  vote counts by contest (statewide and county), each row naming its source URL and fetch time. Limits found:
+  40 states, of which about 30 have statewide rows from an election office feed; IL, MA, NV, NY, WI, WY, OK and
+  KS rows are mostly candidate lists taken from Wikipedia, and MI and NJ have a few counties only; 10 states have
+  no file. Last commit Nov 14, 2026, with Arizona rows fetched Nov 7; the README says it will refresh after
+  certification, which has not happened. No winner calls (only votes), contest names differ by state, and
+  Arizona's rows are labeled "Arizona Secretary of State" while their source URL is on a utah.gov host.
+  Not affiliated with any election office; it asks users to check figures against the state's own site.
+- **civicAPI (civicapi.org)**: exists, free, no key; its docs say use is free for personal, non-commercial or
+  commercial purposes, with attribution required ("link to civicapi.org or list our name"). A third-party page
+  says it has winner calls for every 2026 Senate, House and governor race, unofficial until certified. Not
+  verified: who runs it, where its data comes from, and the race endpoints (the docs page didn't show them),
+  because civicapi.org is not reachable from this workspace's network, so no call could be tested.

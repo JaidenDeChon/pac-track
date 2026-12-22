@@ -7,7 +7,7 @@
  * sections, and sources. Every number carries its data date and filing in its ⓘ.
  */
 import { DEFAULT_ISSUES } from '~/utils/issues'
-import { parseRaceSort, RACE_SORTS, raceTitle, sortCandidates, splitCandidates, type RaceSort } from '~/utils/race'
+import { parseRaceSort, RACE_SORTS, raceTitle, sortCandidates, splitCandidates, splitFinalists, type RaceSort } from '~/utils/race'
 import { partyInfo } from '~/utils/record'
 
 const route = useRoute()
@@ -25,6 +25,17 @@ const picked = computed<string | null>({
 
 const sorted = computed(() => (record.value ? sortCandidates(record.value.candidates, sort.value) : []))
 const split = computed(() => splitCandidates(sorted.value))
+/** Finalists lead when results or ballot data are on file; otherwise one group. */
+const groups = computed(() => {
+  const f = splitFinalists(split.value.withMoney)
+  if (!f.finalists.length) return [{ key: 'all', label: null as string | null, list: f.others }]
+  return [
+    { key: 'finalists', label: 'General election', list: f.finalists },
+    ...(f.others.length ? [{ key: 'others', label: 'Also ran', list: f.others }] : [])
+  ]
+})
+/** Candidates with money, finalists first, in the chosen order: the order the rest of the page follows. */
+const ordered = computed(() => groups.value.flatMap(g => g.list))
 const issues = computed(() => (settings.value.issues.length ? settings.value.issues : DEFAULT_ISSUES))
 
 const spending = useTemplateRef<{ showAll: () => void }>('spending')
@@ -68,23 +79,36 @@ useSeoMeta({
           @update:model-value="v => setSort(v as RaceSort)"
         />
       </div>
-      <div
-        v-if="split.withMoney.length"
-        class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-4 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2"
-        role="list"
-        aria-label="Candidates"
-      >
-        <RaceCard
-          v-for="c in split.withMoney"
-          :key="c.slug"
-          role="listitem"
-          class="max-sm:w-[80%] max-sm:shrink-0 max-sm:snap-start"
-          :candidate="c"
-          :jurisdiction="record.race.jurisdiction"
-          :year="record.race.year"
-          :issues="issues"
-        />
-      </div>
+      <template v-if="split.withMoney.length">
+        <div
+          v-for="g in groups"
+          :key="g.key"
+          :class="g.key === 'others' ? 'mt-8' : ''"
+        >
+          <h3
+            v-if="g.label"
+            class="mb-2 text-xs font-semibold tracking-[0.08em] text-muted uppercase"
+          >
+            {{ g.label }}
+          </h3>
+          <div
+            class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-4 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2"
+            role="list"
+            :aria-label="g.label ?? 'Candidates'"
+          >
+            <RaceCard
+              v-for="c in g.list"
+              :key="c.slug"
+              role="listitem"
+              class="max-sm:w-[80%] max-sm:shrink-0 max-sm:snap-start"
+              :candidate="c"
+              :jurisdiction="record.race.jurisdiction"
+              :year="record.race.year"
+              :issues="issues"
+            />
+          </div>
+        </div>
+      </template>
       <p
         v-else
         class="card text-sm text-muted"
@@ -111,12 +135,12 @@ useSeoMeta({
 
     <template v-if="split.withMoney.length">
       <RaceMoneyCompare
-        :candidates="split.withMoney"
+        :candidates="ordered"
         :jurisdiction="record.race.jurisdiction"
         :year="record.race.year"
       />
       <RaceReceiptDonuts
-        :candidates="split.withMoney"
+        :candidates="ordered"
         :year="record.race.year"
       />
       <RaceOutsideSpending
@@ -127,7 +151,7 @@ useSeoMeta({
       <RaceHomeState :record="record" />
       <RaceCandidateDetail
         v-model:picked="picked"
-        :candidates="split.withMoney"
+        :candidates="ordered"
         :year="record.race.year"
         :jurisdiction="record.race.jurisdiction"
         :state="record.race.state"

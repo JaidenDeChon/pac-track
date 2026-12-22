@@ -3,7 +3,7 @@ import type { CampaignSummary, MoneyTotals } from '../shared/types/official'
 import type { Race, RaceCandidate } from '../shared/types/race'
 import {
   COMPARE_KINDS, fecRaceUrl, hasMoney, inStateShare, parseRaceSort, raceEyebrow, raceTitle,
-  reportedReceipts, sortCandidates, splitCandidates
+  reportedReceipts, sortCandidates, splitCandidates, splitFinalists
 } from '../app/utils/race'
 
 const race = (over: Partial<Race> = {}): Race => ({
@@ -112,5 +112,21 @@ describe('inStateShare', () => {
     expect(inStateShare(c, 'direct')).toEqual({ inState: 3_000, whole: 4_000, share: 0.75 })
     expect(inStateShare(c, 'earmarked')).toEqual({ inState: 500, whole: 2_000, share: 0.25 })
     expect(inStateShare(cand('x-y'), 'direct')).toEqual({ inState: 0, whole: 0, share: null })
+  })
+})
+
+describe('splitFinalists', () => {
+  it('shows one group until results or ballot data are on file', () => {
+    const list = [cand('jo-adams'), cand('kim-baker')]
+    expect(splitFinalists(list)).toEqual({ finalists: [], others: list })
+  })
+
+  it('leads with finalists, the winner first, and leaves out withdrawn candidates', () => {
+    const a = cand('jo-adams', { result: 'lost' })
+    const b = cand('kim-baker', { result: 'won' })
+    const c = cand('lee-cole', { on_ballot: true, withdrew_on: '2026-09-01' })
+    const d = cand('max-dunn')
+    const e = cand('ned-eve', { on_ballot: true })
+    expect(splitFinalists([a, b, c, d, e])).toEqual({ finalists: [b, a, e], others: [c, d] })
   })
 })

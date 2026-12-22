@@ -99,6 +99,19 @@ export function splitCandidates(list: RaceCandidate[]): { withMoney: RaceCandida
   return { withMoney: list.filter(hasMoney), without: list.filter(c => !hasMoney(c)) }
 }
 
+/**
+ * General-election finalists: candidates with a result on file, or marked as on the general ballot,
+ * and not withdrawn. Empty until results or ballot data load; the page then shows one group.
+ */
+export function splitFinalists(list: RaceCandidate[]): { finalists: RaceCandidate[], others: RaceCandidate[] } {
+  const isFinalist = (c: RaceCandidate) => !c.withdrew_on && (c.result !== null || c.on_ballot === true)
+  const finalists = list.filter(isFinalist)
+  if (!finalists.length) return { finalists: [], others: list }
+  // Winners first within the finalists, the chosen order otherwise kept.
+  const won = finalists.filter(c => c.result === 'won')
+  return { finalists: [...won, ...finalists.filter(c => c.result !== 'won')], others: list.filter(c => !isFinalist(c)) }
+}
+
 /** A candidate's value for one kind of money, with its data date and source. Null: that kind is not on file. */
 export interface KindValue {
   amount: number
