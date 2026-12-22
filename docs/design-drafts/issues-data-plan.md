@@ -54,6 +54,43 @@ scheduled loop. Readers without a key see the same results once the loop reaches
   decide later: an email-verified contributor account (planned in docs/PLAN.md for after launch), or keeping the
   key in the server's memory for that one run only and never storing it.
 
+**How the reader's agent posts results: an MCP server.** Jaiden: "the agent that they plug in will need to have
+some kind of control um, over the API so that they can post results... So let's just make sure that it's built in a
+secure way. And an AI native way. Whether that be a REST API or MCP."
+
+Picked: a remote MCP server (`/mcp` on the app, over HTTPS), with the same handlers callable as plain JSON over
+HTTP for agents that can't speak MCP. Why MCP first:
+
+- It is the interface agents already plug into: a reader adds pac-track as a connector in the assistant they use,
+  and the agent sees typed tools with descriptions, so no custom glue or prompt is needed.
+- The agent can do the whole job through it: ask what needs research, read the sources the app already has, and
+  post positions back, instead of the app driving the agent.
+- The reader's LLM key then stays with their own agent. The app never needs to store it, which removes the riskiest
+  part of the stored-key option above; the stored-key option stays only for readers who want the app to run the
+  research for them.
+
+Tools (all scoped to the signed-in reader):
+
+- `list_my_topics`: the reader's chosen topics.
+- `list_research_gaps`: candidate and topic pairs that show "Unavailable" for those topics, with what the app
+  already knows (bills, votes, sources on file).
+- `submit_position`: one candidate, one topic, a stance (supports or opposes, the project's stance words), a short
+  summary, and the source URL with a quote from it. Required fields; anything else is refused.
+- `list_my_results` and `delete_my_result`: see and remove their own personal results.
+
+Security:
+
+- Auth by OAuth (the MCP authorization flow) or, for simple agents, a personal access token the reader creates in
+  settings. Tokens are per reader, shown once, stored only as a hash, expire, can be revoked at any time, and carry
+  one scope: write and read that reader's own personal results. No token can touch the shared system results or
+  another reader's results.
+- Every submission is validated on the server: known candidate and topic, allowed stance word, length limits,
+  source URL over HTTPS. The app fetches the source, archives a copy and checks that the quoted text is there before
+  the result shows, even to that reader.
+- Rate limits per token, and every call logged by token ID and time (never the token itself), so a misused token
+  can be traced and revoked.
+- Text from the agent is stored as data and shown as plain text, never as markup.
+
 **Personal results, kept apart.** Jaiden's follow-up: "if that's going to be the case where a user has their own
 results in there, um, there needs to be an easy to find place in the UI where they can switch back to the system
 results for that topic instead of their personal results." So:
