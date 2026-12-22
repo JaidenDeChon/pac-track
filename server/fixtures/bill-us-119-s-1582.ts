@@ -5,11 +5,16 @@
  * loaded yet and the ingest hosts could not be reached from the drafting session:
  *  - roll calls: Senate LIS votes 119-1-240 and 119-1-318, House Clerk roll call 2025-200
  *    (House members are as the Clerk prints them, not yet joined to people, so no party per member)
- *  - lobbying: a sample of LDA filings that name the GENIUS Act (the list is a sample; the
- *    per-quarter counts are the LDA search totals, amendments and registrations included)
+ *  - lobbying: a sample of 37 LDA filings that name the GENIUS Act or its earlier numbers
+ *    (S. 394, S. 919), sorted into the three tabs by hand by the rule on LobbyingVersion. The
+ *    LDA search found 1,059 such filings in 2025-26; counts on the page come from this sample
  *  - LD-203 contributions: the PAC items of two organizations that lobbied on the bill (SIFMA,
  *    Coinbase), to senators who voted on roll call 318, from their 2025 LD-203 reports
+ *  - actions: the bill status file (BILLSTATUS-119s1582.xml, govinfo), main steps only; roll calls
+ *    262, 263 and 312 are on the timeline but their member votes are not in the fixture
  *  - summary lines: drafted from the CRS Insight and the CBO estimate, not reviewed
+ *  - members' FEC "From PACs" totals (pac_money) are null: the FEC files could not be fetched from
+ *    the drafting session
  * Delete this file once the page reads from the database (bills, roll_calls, votes, lda_*).
  */
 import type { BillPage } from '#shared/types/bill'
@@ -65,27 +70,82 @@ export const billFixture: BillPage = {
   actions: [
     {
       on: '2025-05-01',
-      label: 'Introduced in the Senate',
+      label: 'Introduced in the Senate and placed on the calendar',
+      kind: 'introduced',
+      chamber: 'upper',
+      roll_number: null,
       roll_call_key: null
     },
     {
       on: '2025-05-08',
       label: 'Senate rejected cloture on the motion to proceed, 48–49',
+      kind: 'vote',
+      chamber: 'upper',
+      roll_number: 240,
       roll_call_key: 'senate-119-1-240'
     },
     {
+      on: '2025-05-19',
+      label: 'Senate invoked cloture on the motion to proceed, 66–32',
+      kind: 'vote',
+      chamber: 'upper',
+      roll_number: 262,
+      roll_call_key: null
+    },
+    {
+      on: '2025-05-21',
+      label: 'Senate agreed to take up the bill, 69–31',
+      kind: 'vote',
+      chamber: 'upper',
+      roll_number: 263,
+      roll_call_key: null
+    },
+    {
+      on: '2025-06-12',
+      label: 'Senate invoked cloture on the bill as amended, 67–27',
+      kind: 'vote',
+      chamber: 'upper',
+      roll_number: 312,
+      roll_call_key: null
+    },
+    {
       on: '2025-06-17',
-      label: 'Passed the Senate, 68–30',
+      label: 'Passed the Senate with an amendment, 68–30',
+      kind: 'passed',
+      chamber: 'upper',
+      roll_number: 318,
       roll_call_key: 'senate-119-1-318'
+    },
+    {
+      on: '2025-06-23',
+      label: 'Received in the House and held at the desk',
+      kind: 'other',
+      chamber: 'lower',
+      roll_number: null,
+      roll_call_key: null
+    },
+    {
+      on: '2025-07-16',
+      label: 'House agreed to the rule for debate (H. Res. 580)',
+      kind: 'other',
+      chamber: 'lower',
+      roll_number: null,
+      roll_call_key: null
     },
     {
       on: '2025-07-17',
       label: 'Passed the House, 308–122',
+      kind: 'passed',
+      chamber: 'lower',
+      roll_number: 200,
       roll_call_key: 'house-119-1-200'
     },
     {
       on: '2025-07-18',
-      label: 'Signed into law, Public Law 119-27',
+      label: 'Signed by the President; became Public Law 119-27',
+      kind: 'law',
+      chamber: null,
+      roll_number: null,
       roll_call_key: null
     }
   ],
@@ -126,7 +186,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-aguilar',
@@ -134,7 +195,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-alford',
@@ -142,7 +204,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-allen',
@@ -150,7 +213,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-amo',
@@ -158,7 +222,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-amodei-nv',
@@ -166,7 +231,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-arrington',
@@ -174,7 +240,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-babin',
@@ -182,7 +249,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bacon',
@@ -190,7 +258,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-baird',
@@ -198,7 +267,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-balderson',
@@ -206,7 +276,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-barr',
@@ -214,7 +285,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-barrett',
@@ -222,7 +294,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-baumgartner',
@@ -230,7 +303,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bean-fl',
@@ -238,7 +312,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-begich',
@@ -246,7 +321,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bell',
@@ -254,7 +330,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bentz',
@@ -262,7 +339,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bera',
@@ -270,7 +348,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bergman',
@@ -278,7 +357,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bice',
@@ -286,7 +366,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-biggs-sc',
@@ -294,7 +375,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bilirakis',
@@ -302,7 +384,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-boebert',
@@ -310,7 +393,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bost',
@@ -318,7 +402,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-boyle-pa',
@@ -326,7 +411,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-brecheen',
@@ -334,7 +420,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bresnahan',
@@ -342,7 +429,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-brownley',
@@ -350,7 +438,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-buchanan',
@@ -358,7 +447,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-budzinski',
@@ -366,7 +456,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-burchett',
@@ -374,7 +465,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-bynum',
@@ -382,7 +474,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-calvert',
@@ -390,7 +483,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-cammack',
@@ -398,7 +492,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-carbajal',
@@ -406,7 +501,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-carey',
@@ -414,7 +510,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-carter-ga',
@@ -422,7 +519,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-carter-tx',
@@ -430,7 +528,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-cherfilus-mccormick',
@@ -438,7 +537,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-ciscomani',
@@ -446,7 +546,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-clark-ma',
@@ -454,7 +555,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-cline',
@@ -462,7 +564,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-clyde',
@@ -470,7 +573,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-cole',
@@ -478,7 +582,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-collins',
@@ -486,7 +591,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-comer',
@@ -494,7 +600,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-conaway',
@@ -502,7 +609,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-correa',
@@ -510,7 +618,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-costa',
@@ -518,7 +627,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-craig',
@@ -526,7 +636,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-crank',
@@ -534,7 +645,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-crawford',
@@ -542,7 +654,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-crenshaw',
@@ -550,7 +663,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-crockett',
@@ -558,7 +672,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-cuellar',
@@ -566,7 +681,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-davis-nc',
@@ -574,7 +690,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-de-la-cruz',
@@ -582,7 +699,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-delbene',
@@ -590,7 +708,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-desjarlais',
@@ -598,7 +717,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-diaz-balart',
@@ -606,7 +726,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-donalds',
@@ -614,7 +735,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-downing',
@@ -622,7 +744,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-dunn-fl',
@@ -630,7 +753,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-edwards',
@@ -638,7 +762,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-ellzey',
@@ -646,7 +771,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-emmer',
@@ -654,7 +780,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-espaillat',
@@ -662,7 +789,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-estes',
@@ -670,7 +798,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-evans-co',
@@ -678,7 +807,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-ezell',
@@ -686,7 +816,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fallon',
@@ -694,7 +825,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fedorchak',
@@ -702,7 +834,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-feenstra',
@@ -710,7 +843,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fields',
@@ -718,7 +852,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-figures',
@@ -726,7 +861,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fine',
@@ -734,7 +870,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-finstad',
@@ -742,7 +879,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fischbach',
@@ -750,7 +888,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fitzgerald',
@@ -758,7 +897,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fitzpatrick',
@@ -766,7 +906,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fleischmann',
@@ -774,7 +915,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-flood',
@@ -782,7 +924,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fong',
@@ -790,7 +933,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-foxx',
@@ -798,7 +942,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-frankel-lois',
@@ -806,7 +951,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-franklin-scott',
@@ -814,7 +960,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-fry',
@@ -822,7 +969,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-garbarino',
@@ -830,7 +978,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-garcia-ca',
@@ -838,7 +987,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gill-tx',
@@ -846,7 +996,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gillen',
@@ -854,7 +1005,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gimenez',
@@ -862,7 +1014,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-golden-me',
@@ -870,7 +1023,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-goldman-ny',
@@ -878,7 +1032,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-goldman-tx',
@@ -886,7 +1041,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gomez',
@@ -894,7 +1050,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gonzales-tony',
@@ -902,7 +1059,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gonzalez-v',
@@ -910,7 +1068,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gooden',
@@ -918,7 +1077,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-goodlander',
@@ -926,7 +1086,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gosar',
@@ -934,7 +1095,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gottheimer',
@@ -942,7 +1104,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-graves',
@@ -950,7 +1113,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-gray',
@@ -958,7 +1122,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-grothman',
@@ -966,7 +1131,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-guest',
@@ -974,7 +1140,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-guthrie',
@@ -982,7 +1149,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hageman',
@@ -990,7 +1158,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hamadeh-az',
@@ -998,7 +1167,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-harder-ca',
@@ -1006,7 +1176,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-haridopolos',
@@ -1014,7 +1185,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-harrigan',
@@ -1022,7 +1194,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-harris-nc',
@@ -1030,7 +1203,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-harshbarger',
@@ -1038,7 +1212,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hern-ok',
@@ -1046,7 +1221,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-higgins-la',
@@ -1054,7 +1230,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hill-ar',
@@ -1062,7 +1239,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-himes',
@@ -1070,7 +1248,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hinson',
@@ -1078,7 +1257,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-horsford',
@@ -1086,7 +1266,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-houchin',
@@ -1094,7 +1275,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-houlahan',
@@ -1102,7 +1284,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hudson',
@@ -1110,7 +1293,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-huizenga',
@@ -1118,7 +1302,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hunt',
@@ -1126,7 +1311,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-hurd-co',
@@ -1134,7 +1320,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-issa',
@@ -1142,7 +1329,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-jack',
@@ -1150,7 +1338,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-jackson-il',
@@ -1158,7 +1347,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-jackson-tx',
@@ -1166,7 +1356,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-james',
@@ -1174,7 +1365,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-jeffries',
@@ -1182,7 +1374,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-johnson-la',
@@ -1190,7 +1383,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-johnson-sd',
@@ -1198,7 +1392,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-johnson-tx',
@@ -1206,7 +1401,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-jordan',
@@ -1214,7 +1410,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-joyce-oh',
@@ -1222,7 +1419,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-joyce-pa',
@@ -1230,7 +1428,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kamlager-dove',
@@ -1238,7 +1437,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kean',
@@ -1246,7 +1446,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kelly-il',
@@ -1254,7 +1455,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kelly-ms',
@@ -1262,7 +1464,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kelly-pa',
@@ -1270,7 +1473,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kennedy-ny',
@@ -1278,7 +1482,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kennedy-ut',
@@ -1286,7 +1491,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-khanna',
@@ -1294,7 +1500,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kiggans-va',
@@ -1302,7 +1509,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kiley-ca',
@@ -1310,7 +1518,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kim',
@@ -1318,7 +1527,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-knott',
@@ -1326,7 +1536,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-krishnamoorthi',
@@ -1334,7 +1545,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-kustoff',
@@ -1342,7 +1554,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lahood',
@@ -1350,7 +1563,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lalota',
@@ -1358,7 +1572,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lamalfa',
@@ -1366,7 +1581,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-landsman',
@@ -1374,7 +1590,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-langworthy',
@@ -1382,7 +1599,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-larsen-wa',
@@ -1390,7 +1608,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-latimer',
@@ -1398,7 +1617,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-latta',
@@ -1406,7 +1626,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lawler',
@@ -1414,7 +1635,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lee-fl',
@@ -1422,7 +1644,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lee-nv',
@@ -1430,7 +1653,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-letlow',
@@ -1438,7 +1662,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-levin',
@@ -1446,7 +1671,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-liccardo',
@@ -1454,7 +1680,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lieu',
@@ -1462,7 +1689,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lofgren',
@@ -1470,7 +1698,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-loudermilk',
@@ -1478,7 +1707,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-lucas',
@@ -1486,7 +1716,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-luna',
@@ -1494,7 +1725,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-luttrell',
@@ -1502,7 +1734,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mace',
@@ -1510,7 +1743,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mackenzie',
@@ -1518,7 +1752,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-magaziner',
@@ -1526,7 +1761,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-malliotakis',
@@ -1534,7 +1770,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-maloy',
@@ -1542,7 +1779,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mann',
@@ -1550,7 +1788,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mannion',
@@ -1558,7 +1797,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mast',
@@ -1566,7 +1806,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-matsui',
@@ -1574,7 +1815,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcbath',
@@ -1582,7 +1824,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mccaul',
@@ -1590,7 +1833,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcclain',
@@ -1598,7 +1842,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcclain-delaney',
@@ -1606,7 +1851,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcclintock',
@@ -1614,7 +1860,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mccormick',
@@ -1622,7 +1869,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcdonald-rivet',
@@ -1630,7 +1878,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcdowell',
@@ -1638,7 +1887,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcgarvey',
@@ -1646,7 +1896,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mcguire',
@@ -1654,7 +1905,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-meeks',
@@ -1662,7 +1914,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-menendez',
@@ -1670,7 +1923,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-meng',
@@ -1678,7 +1932,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-messmer',
@@ -1686,7 +1941,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-meuser',
@@ -1694,7 +1950,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-miller-il',
@@ -1702,7 +1959,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-miller-oh',
@@ -1710,7 +1968,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-miller-wv',
@@ -1718,7 +1977,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-miller-meeks',
@@ -1726,7 +1986,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-mills',
@@ -1734,7 +1995,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-min',
@@ -1742,7 +2004,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moolenaar',
@@ -1750,7 +2013,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moore-al',
@@ -1758,7 +2022,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moore-nc',
@@ -1766,7 +2031,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moore-ut',
@@ -1774,7 +2040,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moore-wv',
@@ -1782,7 +2049,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moran',
@@ -1790,7 +2058,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moskowitz',
@@ -1798,7 +2067,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-moulton',
@@ -1806,7 +2076,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-murphy',
@@ -1814,7 +2085,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-nehls',
@@ -1822,7 +2094,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-newhouse',
@@ -1830,7 +2103,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-norman',
@@ -1838,7 +2112,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-nunn-ia',
@@ -1846,7 +2121,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-obernolte',
@@ -1854,7 +2130,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-ogles',
@@ -1862,7 +2139,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-olszewski',
@@ -1870,7 +2148,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-onder',
@@ -1878,7 +2157,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-owens',
@@ -1886,7 +2166,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-palmer',
@@ -1894,7 +2175,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-panetta',
@@ -1902,7 +2184,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-pappas',
@@ -1910,7 +2193,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-patronis',
@@ -1918,7 +2202,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-pelosi',
@@ -1926,7 +2211,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-perez',
@@ -1934,7 +2220,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-peters',
@@ -1942,7 +2229,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-pettersen',
@@ -1950,7 +2238,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-pfluger',
@@ -1958,7 +2247,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-pou',
@@ -1966,7 +2256,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-quigley',
@@ -1974,7 +2265,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-reschenthaler',
@@ -1982,7 +2274,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-riley-ny',
@@ -1990,7 +2283,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-rogers-al',
@@ -1998,7 +2292,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-rogers-ky',
@@ -2006,7 +2301,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-rose',
@@ -2014,7 +2310,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-rouzer',
@@ -2022,7 +2319,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-ruiz',
@@ -2030,7 +2328,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-rulli',
@@ -2038,7 +2337,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-rutherford',
@@ -2046,7 +2346,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-ryan',
@@ -2054,7 +2355,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-salazar',
@@ -2062,7 +2364,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-scalise',
@@ -2070,7 +2373,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-schmidt',
@@ -2078,7 +2382,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-schneider',
@@ -2086,7 +2391,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-scholten',
@@ -2094,7 +2400,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-schrier',
@@ -2102,7 +2409,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-schweikert',
@@ -2110,7 +2418,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-self',
@@ -2118,7 +2427,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-sessions',
@@ -2126,7 +2436,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-sewell',
@@ -2134,7 +2445,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-sherrill',
@@ -2142,7 +2454,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-shreve',
@@ -2150,7 +2463,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-simpson',
@@ -2158,7 +2472,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-smith-mo',
@@ -2166,7 +2481,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-smith-ne',
@@ -2174,7 +2490,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-smith-nj',
@@ -2182,7 +2499,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-smucker',
@@ -2190,7 +2508,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-sorensen',
@@ -2198,7 +2517,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-soto',
@@ -2206,7 +2526,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-spartz',
@@ -2214,7 +2535,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-stanton',
@@ -2222,7 +2544,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-stauber',
@@ -2230,7 +2553,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-stefanik',
@@ -2238,7 +2562,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-steil',
@@ -2246,7 +2571,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-steube',
@@ -2254,7 +2580,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-stevens',
@@ -2262,7 +2589,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-strickland',
@@ -2270,7 +2598,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-strong',
@@ -2278,7 +2607,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-stutzman',
@@ -2286,7 +2616,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-subramanyam',
@@ -2294,7 +2625,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-suozzi',
@@ -2302,7 +2634,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-swalwell',
@@ -2310,7 +2643,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-sykes',
@@ -2318,7 +2652,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-taylor',
@@ -2326,7 +2661,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-tenney',
@@ -2334,7 +2670,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-thanedar',
@@ -2342,7 +2679,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-thompson-ca',
@@ -2350,7 +2688,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-thompson-pa',
@@ -2358,7 +2697,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-tiffany',
@@ -2366,7 +2706,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-timmons',
@@ -2374,7 +2715,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-titus',
@@ -2382,7 +2724,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-torres-ny',
@@ -2390,7 +2733,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-trahan',
@@ -2398,7 +2742,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-tran',
@@ -2406,7 +2751,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-turner-oh',
@@ -2414,7 +2760,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-valadao',
@@ -2422,7 +2769,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-van-drew',
@@ -2430,7 +2778,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-van-duyne',
@@ -2438,7 +2787,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-van-orden',
@@ -2446,7 +2796,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-vasquez',
@@ -2454,7 +2805,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-veasey',
@@ -2462,7 +2814,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-vindman',
@@ -2470,7 +2823,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-wagner',
@@ -2478,7 +2832,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-walberg',
@@ -2486,7 +2841,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-wasserman-schultz',
@@ -2494,7 +2850,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-weber-tx',
@@ -2502,7 +2859,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-webster-fl',
@@ -2510,7 +2868,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-westerman',
@@ -2518,7 +2877,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-whitesides',
@@ -2526,7 +2886,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-wied',
@@ -2534,7 +2895,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-williams-tx',
@@ -2542,7 +2904,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-wilson-sc',
@@ -2550,7 +2913,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-wittman',
@@ -2558,7 +2922,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-womack',
@@ -2566,7 +2931,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-yakym',
@@ -2574,7 +2940,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-zinke',
@@ -2582,7 +2949,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'h-adams',
@@ -2590,7 +2958,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-ansari',
@@ -2598,7 +2967,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-auchincloss',
@@ -2606,7 +2976,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-balint',
@@ -2614,7 +2985,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-barragan',
@@ -2622,7 +2994,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-beatty',
@@ -2630,7 +3003,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-beyer',
@@ -2638,7 +3012,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-biggs-az',
@@ -2646,7 +3021,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-bishop',
@@ -2654,7 +3030,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-bonamici',
@@ -2662,7 +3039,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-brown',
@@ -2670,7 +3048,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-burlison',
@@ -2678,7 +3057,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-carson',
@@ -2686,7 +3066,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-carter-la',
@@ -2694,7 +3075,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-casar',
@@ -2702,7 +3084,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-case',
@@ -2710,7 +3093,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-casten',
@@ -2718,7 +3102,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-castor-fl',
@@ -2726,7 +3111,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-castro-tx',
@@ -2734,7 +3120,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-chu',
@@ -2742,7 +3129,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-cisneros',
@@ -2750,7 +3138,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-clarke-ny',
@@ -2758,7 +3147,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-cleaver',
@@ -2766,7 +3156,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-cloud',
@@ -2774,7 +3165,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-clyburn',
@@ -2782,7 +3174,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-cohen',
@@ -2790,7 +3183,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-courtney',
@@ -2798,7 +3192,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-crane',
@@ -2806,7 +3201,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-crow',
@@ -2814,7 +3210,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-davids-ks',
@@ -2822,7 +3219,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-davidson',
@@ -2830,7 +3228,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-davis-il',
@@ -2838,7 +3237,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-dean-pa',
@@ -2846,7 +3246,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-degette',
@@ -2854,7 +3255,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-delauro',
@@ -2862,7 +3264,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-deluzio',
@@ -2870,7 +3273,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-desaulnier',
@@ -2878,7 +3282,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-dexter',
@@ -2886,7 +3291,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-dingell',
@@ -2894,7 +3300,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-doggett',
@@ -2902,7 +3309,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-elfreth',
@@ -2910,7 +3318,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-escobar',
@@ -2918,7 +3327,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-evans-pa',
@@ -2926,7 +3336,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-fletcher',
@@ -2934,7 +3345,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-foster',
@@ -2942,7 +3354,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-foushee',
@@ -2950,7 +3363,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-friedman',
@@ -2958,7 +3372,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-frost',
@@ -2966,7 +3381,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-fulcher',
@@ -2974,7 +3390,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-garamendi',
@@ -2982,7 +3399,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-garcia-il',
@@ -2990,7 +3408,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-garcia-tx',
@@ -2998,7 +3417,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-green-al-tx',
@@ -3006,7 +3426,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-greene-ga',
@@ -3014,7 +3435,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-griffith',
@@ -3022,7 +3444,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-harris-md',
@@ -3030,7 +3453,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-hayes',
@@ -3038,7 +3462,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-hoyer',
@@ -3046,7 +3471,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-hoyle-or',
@@ -3054,7 +3480,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-huffman',
@@ -3062,7 +3489,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-ivey',
@@ -3070,7 +3498,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-jacobs',
@@ -3078,7 +3507,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-jayapal',
@@ -3086,7 +3516,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-johnson-ga',
@@ -3094,7 +3525,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-kaptur',
@@ -3102,7 +3534,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-keating',
@@ -3110,7 +3543,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-larson-ct',
@@ -3118,7 +3552,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-lee-pa',
@@ -3126,7 +3561,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-leger-fernandez',
@@ -3134,7 +3570,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-lynch',
@@ -3142,7 +3579,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mcbride',
@@ -3150,7 +3588,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mcclellan',
@@ -3158,7 +3597,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mccollum',
@@ -3166,7 +3606,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mcgovern',
@@ -3174,7 +3615,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mciver',
@@ -3182,7 +3624,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mfume',
@@ -3190,7 +3633,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-moore-wi',
@@ -3198,7 +3642,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-morelle',
@@ -3206,7 +3651,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-morrison',
@@ -3214,7 +3660,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mrvan',
@@ -3222,7 +3669,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-mullin',
@@ -3230,7 +3678,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-nadler',
@@ -3238,7 +3687,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-neal',
@@ -3246,7 +3696,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-neguse',
@@ -3254,7 +3705,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-norcross',
@@ -3262,7 +3714,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-ocasio-cortez',
@@ -3270,7 +3723,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-omar',
@@ -3278,7 +3732,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-pallone',
@@ -3286,7 +3741,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-perry',
@@ -3294,7 +3750,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-pingree',
@@ -3302,7 +3759,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-pocan',
@@ -3310,7 +3768,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-pressley',
@@ -3318,7 +3777,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-ramirez',
@@ -3326,7 +3786,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-randall',
@@ -3334,7 +3795,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-raskin',
@@ -3342,7 +3804,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-rivas',
@@ -3350,7 +3813,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-ross',
@@ -3358,7 +3822,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-roy',
@@ -3366,7 +3831,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-salinas',
@@ -3374,7 +3840,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-sanchez',
@@ -3382,7 +3849,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-scanlon',
@@ -3390,7 +3858,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-schakowsky',
@@ -3398,7 +3867,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-scott-va',
@@ -3406,7 +3876,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-scott-austin',
@@ -3414,7 +3885,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-scott-david',
@@ -3422,7 +3894,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-sherman',
@@ -3430,7 +3903,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-simon',
@@ -3438,7 +3912,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-smith-wa',
@@ -3446,7 +3921,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-stansbury',
@@ -3454,7 +3930,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-takano',
@@ -3462,7 +3939,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-thompson-ms',
@@ -3470,7 +3948,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-tlaib',
@@ -3478,7 +3957,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-tokuda',
@@ -3486,7 +3966,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-tonko',
@@ -3494,7 +3975,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-torres-ca',
@@ -3502,7 +3984,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-underwood',
@@ -3510,7 +3993,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-vargas',
@@ -3518,7 +4002,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-velazquez',
@@ -3526,7 +4011,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-waters',
@@ -3534,7 +4020,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-watson-coleman',
@@ -3542,7 +4029,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-williams-ga',
@@ -3550,7 +4038,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-wilson-fl',
@@ -3558,7 +4047,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'h-green-tn',
@@ -3566,7 +4056,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         },
         {
           key: 'h-massie',
@@ -3574,7 +4065,8 @@ export const billFixture: BillPage = {
           party: null,
           state: null,
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         }
       ],
       source_url: 'https://clerk.house.gov/evs/2025/roll200',
@@ -3623,7 +4115,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MD',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'baldwin-wi',
@@ -3631,7 +4124,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'WI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'banks-in',
@@ -3639,7 +4133,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'barrasso-wy',
@@ -3647,7 +4142,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'bennet-co',
@@ -3655,7 +4151,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CO',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'blackburn-tn',
@@ -3663,7 +4160,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'blumenthal-ct',
@@ -3671,7 +4169,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'blunt-rochester-de',
@@ -3679,7 +4178,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'DE',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'booker-nj',
@@ -3687,7 +4187,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NJ',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'boozman-ar',
@@ -3695,7 +4196,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AR',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'britt-al',
@@ -3703,7 +4205,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'budd-nc',
@@ -3711,7 +4214,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cantwell-wa',
@@ -3719,7 +4223,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'WA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'capito-wv',
@@ -3727,7 +4232,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WV',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cassidy-la',
@@ -3735,7 +4241,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'LA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'collins-me',
@@ -3743,7 +4250,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ME',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'coons-de',
@@ -3751,7 +4259,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'DE',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'cornyn-tx',
@@ -3759,7 +4268,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TX',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cortez-masto-nv',
@@ -3767,7 +4277,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NV',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cotton-ar',
@@ -3775,7 +4286,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AR',
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         },
         {
           key: 'cramer-nd',
@@ -3783,7 +4295,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ND',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'crapo-id',
@@ -3791,7 +4304,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ID',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cruz-tx',
@@ -3799,7 +4313,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TX',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'curtis-ut',
@@ -3807,7 +4322,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'UT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'daines-mt',
@@ -3815,7 +4331,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'duckworth-il',
@@ -3823,7 +4340,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'IL',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'durbin-il',
@@ -3831,7 +4349,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'IL',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'ernst-ia',
@@ -3839,7 +4358,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'fetterman-pa',
@@ -3847,7 +4367,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'PA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'fischer-ne',
@@ -3855,7 +4376,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NE',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'gallego-az',
@@ -3863,7 +4385,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'AZ',
           slug: 'ruben-gallego',
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'gillibrand-ny',
@@ -3871,7 +4394,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'graham-sc',
@@ -3879,7 +4403,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'grassley-ia',
@@ -3887,7 +4412,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hagerty-tn',
@@ -3895,7 +4421,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hassan-nh',
@@ -3903,7 +4430,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NH',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hawley-mo',
@@ -3911,7 +4439,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MO',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'heinrich-nm',
@@ -3919,7 +4448,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NM',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hickenlooper-co',
@@ -3927,7 +4457,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CO',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hirono-hi',
@@ -3935,7 +4466,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'HI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'hoeven-nd',
@@ -3943,7 +4475,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ND',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'husted-oh',
@@ -3951,7 +4484,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OH',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hyde-smith-ms',
@@ -3959,7 +4493,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MS',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'johnson-wi',
@@ -3967,7 +4502,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WI',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'justice-wv',
@@ -3975,7 +4511,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WV',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'kaine-va',
@@ -3983,7 +4520,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'VA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'kelly-az',
@@ -3991,7 +4529,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'AZ',
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         },
         {
           key: 'kennedy-la',
@@ -3999,7 +4538,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'LA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'kim-nj',
@@ -4007,7 +4547,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NJ',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'king-me',
@@ -4015,7 +4556,8 @@ export const billFixture: BillPage = {
           party: 'IND',
           state: 'ME',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'klobuchar-mn',
@@ -4023,7 +4565,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MN',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'lankford-ok',
@@ -4031,7 +4574,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'lee-ut',
@@ -4039,7 +4583,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'UT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'lujan-nm',
@@ -4047,7 +4592,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NM',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'lummis-wy',
@@ -4055,7 +4601,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'markey-ma',
@@ -4063,7 +4610,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'marshall-ks',
@@ -4071,7 +4619,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KS',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'mcconnell-ky',
@@ -4079,7 +4628,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'mccormick-pa',
@@ -4087,7 +4637,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'PA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'merkley-or',
@@ -4095,7 +4646,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'OR',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'moody-fl',
@@ -4103,7 +4655,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'FL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'moran-ks',
@@ -4111,7 +4664,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KS',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'moreno-oh',
@@ -4119,7 +4673,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OH',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'mullin-ok',
@@ -4127,7 +4682,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'murkowski-ak',
@@ -4135,7 +4691,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'murphy-ct',
@@ -4143,7 +4700,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'murray-wa',
@@ -4151,7 +4709,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'WA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'ossoff-ga',
@@ -4159,7 +4718,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'GA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'padilla-ca',
@@ -4167,7 +4727,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'paul-ky',
@@ -4175,7 +4736,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KY',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'peters-mi',
@@ -4183,7 +4745,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'reed-ri',
@@ -4191,7 +4754,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'RI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'ricketts-ne',
@@ -4199,7 +4763,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NE',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'risch-id',
@@ -4207,7 +4772,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ID',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'rosen-nv',
@@ -4215,7 +4781,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NV',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'rounds-sd',
@@ -4223,7 +4790,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SD',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'sanders-vt',
@@ -4231,7 +4799,8 @@ export const billFixture: BillPage = {
           party: 'IND',
           state: 'VT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'schatz-hi',
@@ -4239,7 +4808,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'HI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'schiff-ca',
@@ -4247,7 +4817,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'schmitt-mo',
@@ -4255,7 +4826,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MO',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'schumer-ny',
@@ -4263,7 +4835,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NY',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'scott-fl',
@@ -4271,7 +4844,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'FL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'scott-sc',
@@ -4279,7 +4853,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'shaheen-nh',
@@ -4287,7 +4862,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NH',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'sheehy-mt',
@@ -4295,7 +4871,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'slotkin-mi',
@@ -4303,7 +4880,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MI',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'smith-mn',
@@ -4311,7 +4889,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MN',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'sullivan-ak',
@@ -4319,7 +4898,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'thune-sd',
@@ -4327,7 +4907,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SD',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'tillis-nc',
@@ -4335,7 +4916,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'tuberville-al',
@@ -4343,7 +4925,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'van-hollen-md',
@@ -4351,7 +4934,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MD',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'warner-va',
@@ -4359,7 +4943,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'VA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'warnock-ga',
@@ -4367,7 +4952,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'GA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'warren-ma',
@@ -4375,7 +4961,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'welch-vt',
@@ -4383,7 +4970,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'VT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'whitehouse-ri',
@@ -4391,7 +4979,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'RI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'wicker-ms',
@@ -4399,7 +4988,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MS',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'wyden-or',
@@ -4407,7 +4997,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'OR',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'young-in',
@@ -4415,7 +5006,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         }
       ],
       source_url: 'https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00318.htm',
@@ -4464,7 +5056,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MD',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'baldwin-wi',
@@ -4472,7 +5065,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'WI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'banks-in',
@@ -4480,7 +5074,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'barrasso-wy',
@@ -4488,7 +5083,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'bennet-co',
@@ -4496,7 +5092,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CO',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'blackburn-tn',
@@ -4504,7 +5101,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'blumenthal-ct',
@@ -4512,7 +5110,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'blunt-rochester-de',
@@ -4520,7 +5119,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'DE',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'booker-nj',
@@ -4528,7 +5128,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NJ',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'boozman-ar',
@@ -4536,7 +5137,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AR',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'britt-al',
@@ -4544,7 +5146,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'budd-nc',
@@ -4552,7 +5155,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cantwell-wa',
@@ -4560,7 +5164,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'WA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'capito-wv',
@@ -4568,7 +5173,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WV',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cassidy-la',
@@ -4576,7 +5182,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'LA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'collins-me',
@@ -4584,7 +5191,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ME',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'coons-de',
@@ -4592,7 +5200,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'DE',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'cornyn-tx',
@@ -4600,7 +5209,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TX',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cortez-masto-nv',
@@ -4608,7 +5218,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NV',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'cotton-ar',
@@ -4616,7 +5227,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AR',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cramer-nd',
@@ -4624,7 +5236,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ND',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'crapo-id',
@@ -4632,7 +5245,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ID',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'cruz-tx',
@@ -4640,7 +5254,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TX',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'curtis-ut',
@@ -4648,7 +5263,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'UT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'daines-mt',
@@ -4656,7 +5272,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'duckworth-il',
@@ -4664,7 +5281,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'IL',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'durbin-il',
@@ -4672,7 +5290,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'IL',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'ernst-ia',
@@ -4680,7 +5299,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'fetterman-pa',
@@ -4688,7 +5308,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'PA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'fischer-ne',
@@ -4696,7 +5317,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NE',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'gallego-az',
@@ -4704,7 +5326,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'AZ',
           slug: 'ruben-gallego',
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'gillibrand-ny',
@@ -4712,7 +5335,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NY',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'graham-sc',
@@ -4720,7 +5344,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'grassley-ia',
@@ -4728,7 +5353,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hagerty-tn',
@@ -4736,7 +5362,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'TN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hassan-nh',
@@ -4744,7 +5371,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NH',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'hawley-mo',
@@ -4752,7 +5380,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MO',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'heinrich-nm',
@@ -4760,7 +5389,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NM',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'hickenlooper-co',
@@ -4768,7 +5398,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CO',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'hirono-hi',
@@ -4776,7 +5407,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'HI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'hoeven-nd',
@@ -4784,7 +5416,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ND',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'husted-oh',
@@ -4792,7 +5425,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OH',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'hyde-smith-ms',
@@ -4800,7 +5434,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MS',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'johnson-wi',
@@ -4808,7 +5443,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WI',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'justice-wv',
@@ -4816,7 +5452,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WV',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'kaine-va',
@@ -4824,7 +5461,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'VA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'kelly-az',
@@ -4832,7 +5470,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'AZ',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'kennedy-la',
@@ -4840,7 +5479,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'LA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'kim-nj',
@@ -4848,7 +5488,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NJ',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'king-me',
@@ -4856,7 +5497,8 @@ export const billFixture: BillPage = {
           party: 'IND',
           state: 'ME',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'klobuchar-mn',
@@ -4864,7 +5506,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MN',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'lankford-ok',
@@ -4872,7 +5515,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'lee-ut',
@@ -4880,7 +5524,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'UT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'lujan-nm',
@@ -4888,7 +5533,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NM',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'lummis-wy',
@@ -4896,7 +5542,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'WY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'markey-ma',
@@ -4904,7 +5551,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'marshall-ks',
@@ -4912,7 +5560,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KS',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'mcconnell-ky',
@@ -4920,7 +5569,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KY',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'mccormick-pa',
@@ -4928,7 +5578,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'PA',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'merkley-or',
@@ -4936,7 +5587,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'OR',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'moody-fl',
@@ -4944,7 +5596,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'FL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'moran-ks',
@@ -4952,7 +5605,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KS',
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         },
         {
           key: 'moreno-oh',
@@ -4960,7 +5614,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OH',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'mullin-ok',
@@ -4968,7 +5623,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'OK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'murkowski-ak',
@@ -4976,7 +5632,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'murphy-ct',
@@ -4984,7 +5641,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'murray-wa',
@@ -4992,7 +5650,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'WA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'ossoff-ga',
@@ -5000,7 +5659,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'GA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'padilla-ca',
@@ -5008,7 +5668,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'paul-ky',
@@ -5016,7 +5677,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'KY',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'peters-mi',
@@ -5024,7 +5686,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'reed-ri',
@@ -5032,7 +5695,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'RI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'ricketts-ne',
@@ -5040,7 +5704,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NE',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'risch-id',
@@ -5048,7 +5713,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'ID',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'rosen-nv',
@@ -5056,7 +5722,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NV',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'rounds-sd',
@@ -5064,7 +5731,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SD',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'sanders-vt',
@@ -5072,7 +5740,8 @@ export const billFixture: BillPage = {
           party: 'IND',
           state: 'VT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'schatz-hi',
@@ -5080,7 +5749,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'HI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'schiff-ca',
@@ -5088,7 +5758,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'CA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'schmitt-mo',
@@ -5096,7 +5767,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MO',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'schumer-ny',
@@ -5104,7 +5776,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NY',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'scott-fl',
@@ -5112,7 +5785,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'FL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'scott-sc',
@@ -5120,7 +5794,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'shaheen-nh',
@@ -5128,7 +5803,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'NH',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'sheehy-mt',
@@ -5136,7 +5812,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MT',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'slotkin-mi',
@@ -5144,7 +5821,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'smith-mn',
@@ -5152,7 +5830,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MN',
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         },
         {
           key: 'sullivan-ak',
@@ -5160,7 +5839,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AK',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'thune-sd',
@@ -5168,7 +5848,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'SD',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'tillis-nc',
@@ -5176,7 +5857,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'NC',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'tuberville-al',
@@ -5184,7 +5866,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'AL',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         },
         {
           key: 'van-hollen-md',
@@ -5192,7 +5875,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MD',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'warner-va',
@@ -5200,7 +5884,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'VA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'warnock-ga',
@@ -5208,7 +5893,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'GA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'warren-ma',
@@ -5216,7 +5902,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'MA',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'welch-vt',
@@ -5224,7 +5911,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'VT',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'whitehouse-ri',
@@ -5232,7 +5920,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'RI',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'wicker-ms',
@@ -5240,7 +5929,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'MS',
           slug: null,
-          position: 'not_voting'
+          position: 'not_voting',
+          pac_money: null
         },
         {
           key: 'wyden-or',
@@ -5248,7 +5938,8 @@ export const billFixture: BillPage = {
           party: 'DEM',
           state: 'OR',
           slug: null,
-          position: 'nay'
+          position: 'nay',
+          pac_money: null
         },
         {
           key: 'young-in',
@@ -5256,7 +5947,8 @@ export const billFixture: BillPage = {
           party: 'REP',
           state: 'IN',
           slug: null,
-          position: 'yea'
+          position: 'yea',
+          pac_money: null
         }
       ],
       source_url: 'https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00240.htm',
@@ -5264,51 +5956,6 @@ export const billFixture: BillPage = {
     }
   ],
   lobbying: {
-    filings: 1059,
-    clients: 21,
-    registrants: 20,
-    by_quarter: [
-      {
-        year: 2025,
-        quarter: 1,
-        filings: 112
-      },
-      {
-        year: 2025,
-        quarter: 2,
-        filings: 204
-      },
-      {
-        year: 2025,
-        quarter: 3,
-        filings: 211
-      },
-      {
-        year: 2025,
-        quarter: 4,
-        filings: 170
-      },
-      {
-        year: 2026,
-        quarter: 1,
-        filings: 134
-      },
-      {
-        year: 2026,
-        quarter: 2,
-        filings: 124
-      },
-      {
-        year: 2026,
-        quarter: 3,
-        filings: 100
-      },
-      {
-        year: 2026,
-        quarter: 4,
-        filings: 4
-      }
-    ],
     list: [
       {
         filing_uuid: '7d26c969-6a83-4377-90ef-93d4bf948480',
@@ -5327,7 +5974,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-03-06',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'd0eefc5c-ba50-4426-a056-6697b449d9b2',
@@ -5343,7 +5991,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-01',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'f50b8135-ed93-430f-91b6-338a94d5f6c4',
@@ -5359,7 +6008,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-08',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'ea0ff98a-20cf-4a2d-8038-15da0908553b',
@@ -5375,7 +6025,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-09',
-        superseded: true
+        superseded: true,
+        version: 'earlier'
       },
       {
         filing_uuid: '124074f4-8bf5-4285-9236-785469a54ed9',
@@ -5391,7 +6042,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-09',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '33b0c7b1-3f68-40bf-9348-c99bcc562e8f',
@@ -5407,7 +6059,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-10',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'e926b820-bcce-4d04-a7a6-c85e2ffd2b59',
@@ -5424,7 +6077,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-11',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '2ad3cd32-c1a7-4b24-939f-5d5f69bc27b1',
@@ -5440,7 +6094,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-14',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'ba8dff00-285a-4909-9ae0-01768d46cc56',
@@ -5456,7 +6111,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-15',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '3c759011-7351-45d9-bf0c-8b2f10ad52f5',
@@ -5472,7 +6128,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-15',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '48a668ac-9ed3-419b-ad22-f2f9309157cc',
@@ -5488,7 +6145,8 @@ export const billFixture: BillPage = {
         ],
         description: null,
         posted_on: '2025-04-15',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '9beeca5f-74bd-4012-8957-7053df57e67a',
@@ -5504,7 +6162,8 @@ export const billFixture: BillPage = {
         ],
         description: 'Issues related to the storage and trading of digital assets; S.394, the GENIUS Act.',
         posted_on: '2025-04-17',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'b147a9b7-8fc4-47e4-837f-6e262e7807b6',
@@ -5520,7 +6179,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 394, the GENIUS Act of 2025',
         posted_on: '2025-04-21',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '54de24da-838a-4ee7-bc22-fe0e78e9946b',
@@ -5536,7 +6196,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 394, GENIUS Act of 2025',
         posted_on: '2025-04-21',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '4e994af8-776c-42c7-b7d8-02ebee844a29',
@@ -5552,7 +6213,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 1582, GENIUS Act',
         posted_on: '2025-07-20',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: 'db808f52-562a-4265-9ed3-2e0396717ed2',
@@ -5568,7 +6230,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 394/ S.919, Guiding and Establishing National Innovation for U.S. Stablecoins Act (GENIUS)',
         posted_on: '2025-07-21',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '6648bec8-4899-46e9-b0ae-1f7550e08082',
@@ -5584,7 +6247,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.394, the GENIUS Act; H.R.3633, the Digital Asset Market Clarity Act of 2025.',
         posted_on: '2025-07-21',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '9eda72d2-92ee-441d-afb1-75554090b318',
@@ -5600,7 +6264,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 394, GENIUS Act of 2025',
         posted_on: '2025-07-21',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '62b9d917-e294-442f-ab76-7e210cac1487',
@@ -5616,7 +6281,8 @@ export const billFixture: BillPage = {
         ],
         description: 'All Provisions of the bill S.394 - GENIUS Act of 2025',
         posted_on: '2025-07-21',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '22062928-4760-4de7-9228-27abcb53ac51',
@@ -5632,7 +6298,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.1582, GENIUS Act',
         posted_on: '2025-07-15',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: 'bce8dac1-249b-49b3-a5d0-c681e2635cf3',
@@ -5651,7 +6318,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 1582, GENIUS Act; H.R.3633, Digital Asset Market Clarity Act of 2025',
         posted_on: '2025-08-07',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: '61ee71b1-d3c6-40c0-9b2d-827086773e7a',
@@ -5667,7 +6335,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.1582 - Guiding and Establishing National Innovation for U.S. Stablecoins of 2025 (GENIUS Act)',
         posted_on: '2025-08-08',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: '9e9cd3cf-702a-4d20-8ffa-7f2d7ad4f09d',
@@ -5683,7 +6352,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.394/S.1582 - GENIUS Act of 2025',
         posted_on: '2025-08-08',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: '2d357eab-84a1-4c5c-8a68-287642565efa',
@@ -5699,7 +6369,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.1582/S.394 - GENIUS Act H.R.2392 - STABLE Act of 2025',
         posted_on: '2025-08-08',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: 'fa17c51c-4d82-45ff-9411-bd4b188731b2',
@@ -5715,7 +6386,8 @@ export const billFixture: BillPage = {
         ],
         description: 'in the Senate (e.g., the GENIUS Act (S.394/S.1582))',
         posted_on: '2025-08-08',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: 'b67a47ed-6612-4316-aedb-65c83eec0afa',
@@ -5731,7 +6403,8 @@ export const billFixture: BillPage = {
         ],
         description: 'legislation S.1582/S.394 - GENIUS Act and H.R.2392 - STABLE Act of 2025',
         posted_on: '2025-08-08',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: 'ee70b9f8-4770-4d1a-9ce6-95789bf06d24',
@@ -5749,7 +6422,8 @@ export const billFixture: BillPage = {
         ],
         description: 'OCC and Treasury rulemaking to implement GENIUS Act.',
         posted_on: '2025-08-09',
-        superseded: false
+        superseded: false,
+        version: 'after'
       },
       {
         filing_uuid: 'c833f894-4c19-4578-9677-cbffb2351c8e',
@@ -5767,7 +6441,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.1582-Guiding and Establishing National Innovation for U.S. Stablecoins Act (GENIUS Act)',
         posted_on: '2025-08-12',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: 'a20f6406-11c2-47cc-aafa-8e5b80c7a86e',
@@ -5785,7 +6460,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 394 - GENIUS Act of 2025',
         posted_on: '2025-10-01',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '27b54d7b-c2b4-4933-97e1-46d95e46b898',
@@ -5801,7 +6477,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.919, GENIUS Act of 2025, provisions relating to regulation of stablecoins.',
         posted_on: '2025-10-06',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '2d4b6479-94a1-4768-8b53-a8123a5efbed',
@@ -5817,7 +6494,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.394, the GENIUS Act; Digital Asset Market Structure legislation.',
         posted_on: '2025-10-20',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: 'cd774a46-ed18-4168-83c0-30c20c933dd0',
@@ -5833,7 +6511,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 394, GENIUS Act of 2025 Issues related to the regulation of digital assets',
         posted_on: '2025-10-20',
-        superseded: false
+        superseded: false,
+        version: 'earlier'
       },
       {
         filing_uuid: '043db8a4-c840-426a-a7f7-52f6272369a6',
@@ -5849,7 +6528,8 @@ export const billFixture: BillPage = {
         ],
         description: 'H.R. 3633: DIGITAL ASSET MARKET CLARITY ACT OF 2025; ALL PROVISIONS S.1582: GENIUS ACT',
         posted_on: '2025-10-20',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: '5a71861c-df36-420f-81c7-8ac6a484cb5d',
@@ -5865,23 +6545,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S. 1582, GENIUS Act; Discussion Draft of Responsible Financial Innovation Act of 2025',
         posted_on: '2025-10-20',
-        superseded: false
-      },
-      {
-        filing_uuid: '8013cd2f-ef53-47d1-840c-1c6f5583f13e',
-        filing_type: 'Q3',
-        filing_year: 2025,
-        quarter: 3,
-        registrant: 'American Bankers Association',
-        client: 'American Bankers Association',
-        income: null,
-        expenses: 2170000,
-        issue_codes: [
-          'BAN'
-        ],
-        description: null,
-        posted_on: '2025-10-20',
-        superseded: false
+        superseded: false,
+        version: 'current'
       },
       {
         filing_uuid: '9edd2501-2d42-4f7b-ba84-f40e6f7fe6ce',
@@ -5897,7 +6562,8 @@ export const billFixture: BillPage = {
         ],
         description: 'S.394, the GENIUS Act; Digital Asset Market Structure legislation.',
         posted_on: '2026-01-20',
-        superseded: false
+        superseded: false,
+        version: 'after'
       },
       {
         filing_uuid: '7f6d38ba-495d-4da6-a42c-81806ec6373d',
@@ -5913,7 +6579,8 @@ export const billFixture: BillPage = {
         ],
         description: 'GENERAL DISCUSSIONS RELATED TO P.L. 119-27 (S. 1582): GENIUS ACT',
         posted_on: '2026-01-20',
-        superseded: true
+        superseded: true,
+        version: 'after'
       },
       {
         filing_uuid: '312adc5d-ff85-4ae8-a640-722a003c29d6',
@@ -5929,10 +6596,11 @@ export const billFixture: BillPage = {
         ],
         description: 'GENERAL DISCUSSIONS RELATED TO THE IMPLMENTATION OF P.L. 119-27 (S. 1582): GENIUS ACT',
         posted_on: '2026-01-20',
-        superseded: false
+        superseded: false,
+        version: 'after'
       }
     ],
-    method: 'Filings whose lobbying activity text names the GENIUS Act, from an LDA API text search, amendments and registrations included.',
+    method: 'Filings whose lobbying activity names the bill or an earlier bill under the same name, from the LDA. Filings for periods after it became law, or that name the law or rulemaking under it, are counted under After it became law.',
     as_of: '2026-12-22',
     source: 'LDA API, filings search "GENIUS", 2025 and 2026'
   },
@@ -6413,6 +7081,8 @@ export const billFixture: BillPage = {
       url: 'https://www.congress.gov/119/plaws/publ27/PLAW-119publ27.htm'
     }
   ],
+  sections: ['overview', 'figures', 'timeline', 'votes', 'lobbyist_money', 'voter_pac_money', 'lobbying', 'sources'],
   source_url: 'https://www.congress.gov/bill/119th-congress/senate-bill/1582',
-  as_of: '2026-12-22'
+  status_url: 'https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s1582.xml',
+  as_of: '2026-12-16'
 }

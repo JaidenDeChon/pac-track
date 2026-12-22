@@ -1,19 +1,19 @@
 <script setup lang="ts">
 /*
- * Figures strip (design draft): each passage vote, the lobbying filings that name the bill,
- * and the LD-203 contributions to voting members, as separate figures. Counts and money are
- * different kinds and never added together.
+ * Figures strip (design draft): each passage vote, the number of recorded votes, and the days
+ * from introduction to law, as separate figures. Lobbying figures live in their own tabs below.
  */
 import type { BillPage } from '#shared/types/bill'
-import { formatUsd } from '~/utils/format'
-import { compactUsd, sumUsd } from '~/utils/money'
-import { chamberName, rollCallLabel, rollCallSource, tally } from '~/utils/bill'
+import { formatDate } from '~/utils/format'
+import { chamberName, daysBetween, rollCallLabel, rollCallSource, tally } from '~/utils/bill'
 
 const props = defineProps<{ bill: BillPage }>()
 
 const passages = computed(() => props.bill.roll_calls.filter(r => r.passage).sort((a, b) => a.voted_on.localeCompare(b.voted_on)))
-const ld203 = computed(() => sumUsd(props.bill.contributions.map(c => c.amount)))
-const ld203Stamps = computed(() => props.bill.contribution_reports.map(r => ({ label: `${r.organization}, ${r.period}`, asOf: r.as_of, source: `LDA filing ${r.filing_uuid}` })))
+const recorded = computed(() => props.bill.actions.filter(a => a.roll_number !== null).length)
+const introduced = computed(() => props.bill.actions.find(a => a.kind === 'introduced')?.on ?? props.bill.introduced_on)
+const law = computed(() => props.bill.actions.find(a => a.kind === 'law')?.on ?? null)
+const stamp = computed(() => [{ asOf: props.bill.as_of, source: 'Congress.gov bill status' }])
 </script>
 
 <template>
@@ -42,29 +42,31 @@ const ld203Stamps = computed(() => props.bill.contribution_reports.map(r => ({ l
       </div>
       <div class="min-w-0 bg-default px-4 pt-3 pb-3.5">
         <dt class="flex items-center gap-1 text-xs text-muted">
-          Lobbying filings naming it
+          Recorded votes
           <StampInfo
-            label="About lobbying filings"
-            :note="bill.lobbying.method"
-            :stamps="[{ asOf: bill.lobbying.as_of, source: bill.lobbying.source }]"
+            label="About recorded votes"
+            note="Roll calls on this bill in either chamber, including procedural votes."
+            :stamps="stamp"
           />
         </dt>
         <dd class="mt-1 text-[22px] font-semibold tracking-[-0.01em] whitespace-nowrap tabular-nums">
-          {{ bill.lobbying.filings.toLocaleString('en-US') }}
+          {{ recorded }}
         </dd>
       </div>
-      <div class="min-w-0 bg-default px-4 pt-3 pb-3.5">
+      <div
+        v-if="law"
+        class="min-w-0 bg-default px-4 pt-3 pb-3.5"
+      >
         <dt class="flex items-center gap-1 text-xs text-muted">
-          From lobbying groups' PACs
+          Days from introduction to law
           <StampInfo
-            label="About contributions from lobbying groups' PACs"
-            :title="formatUsd(ld203)"
-            note="Contributions that organizations lobbying on this bill reported on their LD-203 forms, to members who voted on it. Reported under the lobbying law, a separate kind from FEC contributions; never added to them."
-            :stamps="ld203Stamps"
+            label="About days from introduction to law"
+            :note="`Introduced ${formatDate(introduced)}; became law ${formatDate(law)}.`"
+            :stamps="stamp"
           />
         </dt>
-        <dd class="mt-1 text-[22px] font-semibold tracking-[-0.01em] whitespace-nowrap">
-          {{ compactUsd(ld203) }}
+        <dd class="mt-1 text-[22px] font-semibold tracking-[-0.01em] whitespace-nowrap tabular-nums">
+          {{ daysBetween(introduced, law) }}
         </dd>
       </div>
     </dl>

@@ -1,29 +1,51 @@
 <script setup lang="ts">
 /*
- * Lobbying (design draft): LDA filings whose activity text names the bill, by quarter, with the
- * quarter the bill became law marked; who lobbied (clients, with the firm that filed); and every
- * filing in a table with its ID and the filer's own words. A filing's income or expenses cover
- * every issue in that filing, so they are shown per filing and never added up for the bill.
+ * Lobbying (design draft): LDA filings that name the bill or an earlier version, in three tabs
+ * (this bill, earlier versions, after it became law; `lobby` in the URL), each with its own counts,
+ * never added across tabs. Per tab: filings by quarter on one shared axis with the quarter the bill
+ * became law marked; who lobbied (clients, with the firm that filed); issue areas; and every filing
+ * in a table with its ID and the filer's own words. A filing's income or expenses cover every
+ * issue in that filing, so they are shown per filing and never added up for the bill.
  */
-import type { BillPage, LobbyingFiling } from '#shared/types/bill'
+import type { BillPage, LobbyingFiling, LobbyingVersion } from '#shared/types/bill'
 import type { Column } from '../record/DataTable.vue'
 import { formatDate, formatUsd } from '~/utils/format'
-import { LDA_ISSUES, ldaTypeLabel, quarterLabel } from '~/utils/bill'
+import { LDA_ISSUES, LOBBYING_TABS, ldaTypeLabel, quarterLabel } from '~/utils/bill'
 import { titleCaseName } from '~/utils/record'
 
-const props = defineProps<{ bill: BillPage }>()
+const props = defineProps<{
+  bill: BillPage
+  version: LobbyingVersion
+}>()
+const emit = defineEmits<{ version: [LobbyingVersion] }>()
 
-const quarters = computed(() => props.bill.lobbying.by_quarter)
+/** Filings in effect: an amendment replaces the filing it amends. */
+const allInEffect = computed(() => props.bill.lobbying.list.filter(f => !f.superseded))
+const counts = computed(() => Object.fromEntries(LOBBYING_TABS.map(t => [t.key, allInEffect.value.filter(f => f.version === t.key).length])) as Record<LobbyingVersion, number>)
+const inEffect = computed(() => allInEffect.value.filter(f => f.version === props.version))
+const tab = computed(() => LOBBYING_TABS.find(t => t.key === props.version)!)
+
+/** One axis for every tab, from the first quarter with any filing to the last, so tabs compare. */
+const quarters = computed(() => {
+  const all = allInEffect.value
+  if (!all.length) return []
+  const keys = all.map(f => f.filing_year * 4 + f.quarter - 1)
+  const out: { year: number, quarter: number, filings: number }[] = []
+  for (let k = Math.min(...keys); k <= Math.max(...keys); k++) {
+    const year = Math.floor(k / 4)
+    const quarter = (k % 4) + 1
+    out.push({ year, quarter, filings: inEffect.value.filter(f => f.filing_year === year && f.quarter === quarter).length })
+  }
+  return out
+})
 const max = computed(() => Math.max(1, ...quarters.value.map(q => q.filings)))
-const lawOn = computed(() => props.bill.actions.find(a => /law/i.test(a.label))?.on ?? null)
+const lawOn = computed(() => props.bill.actions.find(a => a.kind === 'law')?.on ?? null)
 const lawQuarter = computed(() => {
   if (!lawOn.value) return null
   const [y, m] = lawOn.value.split('-').map(Number)
   return `${y}-${Math.ceil(m! / 3)}`
 })
-
-/** Filings in effect: an amendment replaces the filing it amends. */
-const inEffect = computed(() => props.bill.lobbying.list.filter(f => !f.superseded))
+const registrants = computed(() => new Set(inEffect.value.map(f => f.registrant)).size)
 
 const clients = computed(() => {
   const m = new Map<string, { client: string, registrants: Set<string>, filings: number, last: string }>()
@@ -54,7 +76,7 @@ const columns: Column<LobbyingFiling>[] = [
   { key: 'filing_uuid', label: 'Filing ID', wide: true }
 ]
 const showSuperseded = ref(false)
-const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list : inEffect.value)
+const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list.filter(f => f.version === props.version) : inEffect.value)
 </script>
 
 <template>
@@ -68,6 +90,38 @@ const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list
     >
       Lobbying
     </h2>
+    <BillLobbyTabs
+      :version="version"
+      :counts="counts"
+      label="Which lobbying filings"
+      @version="emit('version', $event)"
+    />
+    <p class="mt-2 text-sm text-muted">
+      {{ tab.note }}
+    </p>
+    <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <div>
+        <dt class="inline text-muted">
+          Filings
+        </dt> <dd class="inline font-semibold tabular-nums">
+          {{ inEffect.length }}
+        </dd>
+      </div>
+      <div>
+        <dt class="inline text-muted">
+          Clients
+        </dt> <dd class="inline font-semibold tabular-nums">
+          {{ clients.length }}
+        </dd>
+      </div>
+      <div>
+        <dt class="inline text-muted">
+          Filed by
+        </dt> <dd class="inline font-semibold tabular-nums">
+          {{ registrants }} {{ registrants === 1 ? 'registrant' : 'registrants' }}
+        </dd>
+      </div>
+    </dl>
     <div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,330px),1fr))] gap-4">
       <div class="card">
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -79,7 +133,7 @@ const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list
               :stamps="[{ asOf: bill.lobbying.as_of, source: bill.lobbying.source }]"
             />
           </h3>
-          <RecordTableDialog title="Lobbying filings naming the bill, by quarter">
+          <RecordTableDialog :title="`Lobbying filings by quarter: ${tab.label}`">
             <RecordDataTable
               :columns="[
                 { key: 'q', label: 'Quarter', sort: r => r.year * 10 + r.quarter, text: r => quarterLabel(r.year, r.quarter) },
@@ -90,7 +144,7 @@ const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list
               initial-sort="q"
               initial-dir="asc"
               :row-key="r => `${r.year}-${r.quarter}`"
-              :footer="{ q: 'All quarters', filings: bill.lobbying.filings.toLocaleString('en-US') }"
+              :footer="{ q: 'All quarters', filings: inEffect.length.toLocaleString('en-US') }"
             />
           </RecordTableDialog>
         </div>
@@ -149,7 +203,7 @@ const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list
             />
           </h3>
           <RecordTableDialog
-            title="Lobbying filings naming the bill"
+            :title="`Lobbying filings: ${tab.label}`"
             :description="`${inEffect.length} filings in effect. Reported amounts cover every issue in a filing.`"
           >
             <UCheckbox
@@ -197,8 +251,11 @@ const tableRows = computed(() => showSuperseded.value ? props.bill.lobbying.list
             <span class="text-right text-xs whitespace-nowrap text-muted">{{ c.filings }} {{ c.filings === 1 ? 'filing' : 'filings' }}</span>
           </li>
         </ol>
-        <p class="mt-2 text-sm text-muted">
-          {{ clients.length }} clients in {{ inEffect.length }} filings shown.
+        <p
+          v-if="!clients.length"
+          class="mt-2 text-sm text-muted"
+        >
+          No filings in this group.
         </p>
       </div>
 

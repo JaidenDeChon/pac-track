@@ -3,7 +3,8 @@
  *
  * Kinds of numbers on this page are kept apart and never added together:
  *  - roll-call vote counts (House Clerk, Senate LIS)
- *  - lobbying filings that name the bill (LDA LD-1/LD-2), with each filing's reported
+ *  - lobbying filings that name the bill or an earlier version (LDA LD-1/LD-2), in three groups
+ *    (LobbyingVersion) that are never added together, with each filing's reported
  *    income or expenses, which cover all of that filing's issues, not this bill alone
  *  - contributions reported on LD-203 by organizations that lobbied on the bill
  * Every number carries its data date (as_of) and its source (roll call or filing ID).
@@ -23,6 +24,19 @@ export interface BillMember {
   /** Record page slug, when the member is matched to a person. */
   slug: string | null
   position: VotePosition
+  /**
+   * The member's campaign money from PACs for the current cycle (record page "From PACs"):
+   * all PAC contributions, not tied to this bill. Null when not loaded.
+   */
+  pac_money: MemberPacMoney | null
+}
+
+/** Direct PAC contributions to a member's campaign in one cycle, net of refunds (FEC). */
+export interface MemberPacMoney {
+  cycle: number
+  from_pacs: number
+  as_of: string
+  filing_id: string
 }
 
 export interface RollCall {
@@ -65,10 +79,15 @@ export interface BillSummary {
   approved_on: string | null
 }
 
+/** One dated step from the bill status file, shown on the timeline. */
 export interface BillAction {
   on: string
   label: string
-  /** Roll call this step was decided by, if any. */
+  kind: 'introduced' | 'committee' | 'vote' | 'passed' | 'law' | 'other'
+  chamber: BillChamber | null
+  /** Roll call number when a recorded vote decided this step. */
+  roll_number: number | null
+  /** Key of that roll call when its member votes are loaded (opens it in Votes). */
   roll_call_key: string | null
 }
 
@@ -91,14 +110,20 @@ export interface LobbyingFiling {
   posted_on: string
   /** True when a later filing for the same registrant, client and period replaces this one. */
   superseded: boolean
+  /** Which tab the filing belongs to (LobbyingVersion). */
+  version: LobbyingVersion
 }
 
-/** Filings naming the bill, per quarter. */
-export interface LobbyingQuarter {
-  year: number
-  quarter: number
-  filings: number
-}
+/**
+ * Lobbying on a bill falls in three groups, shown as tabs and never added across them
+ * (maintainer's call, Dec 22, 2026):
+ *  - after: the filing period starts after the bill became law, or the filer's words name the
+ *    public law, its implementation or rulemaking under it (enforcement and upkeep)
+ *  - current: otherwise, the filer's words name this bill's number
+ *  - earlier: otherwise, they name only an earlier bill under the same name, or the period ended
+ *    before this bill was introduced
+ */
+export type LobbyingVersion = 'current' | 'earlier' | 'after'
 
 /** One LD-203 contribution item from an organization that lobbied on the bill, to a member who voted. */
 export interface LobbyistContribution {
@@ -117,18 +142,19 @@ export interface LobbyistContribution {
 }
 
 export interface LobbyingSummary {
-  /** Filings naming the bill, all quarters. */
-  filings: number
-  clients: number
-  registrants: number
-  by_quarter: LobbyingQuarter[]
-  /** The filings themselves (the full list once loaded from the database). */
+  /** The filings that name the bill or an earlier version (the full list once loaded from the database). */
   list: LobbyingFiling[]
   /** How the counts were taken, shown in the ⓘ. */
   method: string
   as_of: string
   source: string
 }
+
+/**
+ * Sections of the bill page, in the order to show them. Stored with the bill so the ingest or a
+ * research job can change which sections show and where, with no change to the page.
+ */
+export type BillSectionKey = 'overview' | 'figures' | 'timeline' | 'votes' | 'lobbyist_money' | 'voter_pac_money' | 'lobbying' | 'sources'
 
 export interface BillPage {
   jurisdiction: string
@@ -155,6 +181,10 @@ export interface BillPage {
   /** Organizations whose LD-203 reports are loaded, with their report IDs. */
   contribution_reports: { organization: string, filing_uuid: string, period: string, as_of: string }[]
   documents: BillDocument[]
+  /** Sections to show, in order. */
+  sections: BillSectionKey[]
   source_url: string
+  /** The bill status file the actions come from (Congress.gov / govinfo BILLSTATUS). */
+  status_url: string
   as_of: string
 }

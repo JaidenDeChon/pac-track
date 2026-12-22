@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /*
- * Bill page (design draft, docs/design-drafts/bills.md): header, summary and path to law,
- * figures, roll-call votes, money from groups that lobbied on the bill, positions,
- * lobbying filings, and sources. Every number carries its data date and filing in its ⓘ.
+ * Bill page (design draft, docs/design-drafts/bills.md). The header always shows; the sections
+ * below render in the order the bill's data lists them (`sections`), so whatever builds the data
+ * decides which show and where. Every number carries its data date and filing in its ⓘ.
  */
-const { bill, rollCall, span, setRollCall, setSpan } = await useBill()
+const { bill, rollCall, span, lobbyVersion, setRollCall, setSpan, setLobbyVersion } = await useBill()
 
 useSeoMeta({
   title: () => (bill.value ? `${bill.value.label}${bill.value.short_title ? `, ${bill.value.short_title}` : ''}` : 'Bill'),
@@ -15,25 +15,53 @@ useSeoMeta({
 <template>
   <div v-if="bill">
     <BillHeader :bill="bill" />
-    <BillOverview
-      :bill="bill"
-      @vote="setRollCall"
-    />
-    <BillFigures :bill="bill" />
-    <BillVotes
-      v-if="rollCall"
-      :bill="bill"
-      :roll-call="rollCall"
-      @vote="setRollCall"
-    />
-    <BillLobbyistMoney
-      v-if="rollCall"
-      :bill="bill"
-      :roll-call="rollCall"
-      :span="span"
-      @span="setSpan"
-    />
-    <BillLobbying :bill="bill" />
-    <BillSources :bill="bill" />
+    <template
+      v-for="key in bill.sections"
+      :key="key"
+    >
+      <BillOverview
+        v-if="key === 'overview'"
+        :bill="bill"
+      />
+      <BillFigures
+        v-else-if="key === 'figures'"
+        :bill="bill"
+      />
+      <BillTimeline
+        v-else-if="key === 'timeline'"
+        :bill="bill"
+        @vote="setRollCall"
+      />
+      <BillVotes
+        v-else-if="key === 'votes' && rollCall"
+        :bill="bill"
+        :roll-call="rollCall"
+        @vote="setRollCall"
+      />
+      <BillLobbyistMoney
+        v-else-if="key === 'lobbyist_money' && rollCall"
+        :bill="bill"
+        :roll-call="rollCall"
+        :span="span"
+        :version="lobbyVersion"
+        @span="setSpan"
+        @version="setLobbyVersion"
+      />
+      <BillVoterPacMoney
+        v-else-if="key === 'voter_pac_money' && rollCall"
+        :bill="bill"
+        :roll-call="rollCall"
+      />
+      <BillLobbying
+        v-else-if="key === 'lobbying'"
+        :bill="bill"
+        :version="lobbyVersion"
+        @version="setLobbyVersion"
+      />
+      <BillSources
+        v-else-if="key === 'sources'"
+        :bill="bill"
+      />
+    </template>
   </div>
 </template>

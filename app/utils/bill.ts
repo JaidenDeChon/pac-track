@@ -1,4 +1,5 @@
-import type { BillChamber, BillPage, RollCall, VotePosition } from '#shared/types/bill'
+import type { BillChamber, BillPage, LobbyingVersion, RollCall, VotePosition } from '#shared/types/bill'
+import type { TimelineEvent, TimelinePhase } from './timeline'
 import { formatDate } from './format'
 
 /** "Senate" or "House" for a federal roll call; state chambers name their own later. */
@@ -95,3 +96,48 @@ export const LDA_ISSUES: Record<string, string> = {
   CPI: 'Computer industry',
   CPT: 'Copyright, patent, trademark'
 }
+
+/* ------------------------------------------------------------- timeline -- */
+
+export interface BillTimelineEvent extends TimelineEvent {
+  rollNumber: number | null
+  rollCallKey: string | null
+}
+
+const PHASE_LABEL: Record<string, string> = { upper: 'In the Senate', lower: 'In the House', law: 'Becoming law' }
+
+/**
+ * The bill's steps as timeline events, with phases taken from the steps themselves: each run of
+ * steps in one chamber is a phase, and signing is the last. Built from stored actions only, so a
+ * rebuilt list of actions rebuilds the timeline with no change here.
+ */
+export function billTimeline(bill: Pick<BillPage, 'actions'>): { events: BillTimelineEvent[], phases: TimelinePhase[] } {
+  const actions = [...bill.actions].sort((a, b) => a.on.localeCompare(b.on))
+  const events: BillTimelineEvent[] = actions.map(a => ({
+    date: a.on,
+    title: a.label,
+    category: a.kind === 'law' ? 'President' : a.chamber ? chamberName(a.chamber) : undefined,
+    significance: a.kind === 'introduced' || a.kind === 'passed' || a.kind === 'law' ? 'major' : a.kind === 'vote' ? 'notable' : 'minor',
+    rollNumber: a.roll_number,
+    rollCallKey: a.roll_call_key
+  }))
+  const phases: TimelinePhase[] = []
+  for (const a of actions) {
+    const key = a.kind === 'law' ? 'law' : a.chamber ?? 'other'
+    const last = phases.at(-1)
+    if (last && last.id.startsWith(`${key}-`)) last.to = a.on
+    else {
+      if (last && !last.to) last.to = last.from
+      phases.push({ id: `${key}-${phases.length + 1}`, label: PHASE_LABEL[key] ?? 'Other steps', from: a.on, to: a.on })
+    }
+  }
+  return { events, phases }
+}
+
+/* ------------------------------------------------------------- lobbying -- */
+
+export const LOBBYING_TABS: { key: LobbyingVersion, label: string, note: string }[] = [
+  { key: 'current', label: 'This bill', note: 'Filings that name this bill\'s number, before it became law.' },
+  { key: 'earlier', label: 'Earlier versions', note: 'Filings that name only an earlier bill under the same name, or that cover a period that ended before this bill was introduced.' },
+  { key: 'after', label: 'After it became law', note: 'Filings for periods after the bill became law, or that name the law, carrying it out or rulemaking under it.' }
+]

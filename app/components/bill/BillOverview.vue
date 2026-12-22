@@ -1,14 +1,11 @@
 <script setup lang="ts">
 /*
- * Overview cards (design draft): the two-line summary, the path to law (each step that was a
- * roll call opens that vote below), positions on the bill (In favor and Opposed boxes, as on
- * race cards), and resources.
+ * Overview cards (design draft): the two-line summary, positions on the bill (In favor and
+ * Opposed boxes, as on race cards), and resources. The path to law is its own timeline section.
  */
 import type { BillPage } from '#shared/types/bill'
-import { formatDate } from '~/utils/format'
 
 const props = defineProps<{ bill: BillPage }>()
-const emit = defineEmits<{ vote: [string] }>()
 
 const summary = computed(() => props.bill.summary)
 const cbo = computed(() => summary.value?.sources.find(s => s.kind === 'cbo_estimate') ?? null)
@@ -30,11 +27,6 @@ const links = computed(() => [
     kind: r.chamber === 'upper' ? 'Senate.gov' : 'House Clerk'
   }))
 ])
-
-function scrollToVotes(key: string) {
-  emit('vote', key)
-  nextTick(() => document.getElementById('h-votes')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
-}
 </script>
 
 <template>
@@ -89,48 +81,6 @@ function scrollToVotes(key: string) {
 
     <section
       class="card"
-      aria-labelledby="h-path"
-    >
-      <h2
-        id="h-path"
-        class="card-title"
-      >
-        <UIcon
-          name="i-lucide-milestone"
-          aria-hidden="true"
-        />Path to law
-      </h2>
-      <ol class="grid gap-0 text-sm">
-        <li
-          v-for="(a, i) in bill.actions"
-          :key="a.on + a.label"
-          class="relative grid grid-cols-[14px_minmax(0,1fr)] gap-x-3 pb-3"
-          :class="i === bill.actions.length - 1 ? '' : 'before:absolute before:top-[18px] before:bottom-0 before:left-1.5 before:w-0.5 before:bg-(--pt-rule)'"
-        >
-          <i
-            class="mt-1 size-3.5 rounded-full border-2 border-(--pt-ink) bg-default"
-            aria-hidden="true"
-          />
-          <div class="min-w-0">
-            <div class="text-xs text-muted tabular-nums">
-              {{ formatDate(a.on) }}
-            </div>
-            <button
-              v-if="a.roll_call_key"
-              type="button"
-              class="cursor-pointer text-left underline"
-              @click="scrollToVotes(a.roll_call_key)"
-            >
-              {{ a.label }}
-            </button>
-            <span v-else>{{ a.label }}</span>
-          </div>
-        </li>
-      </ol>
-    </section>
-
-    <section
-      class="card"
       aria-labelledby="h-positions"
     >
       <h2
@@ -180,7 +130,7 @@ function scrollToVotes(key: string) {
     </section>
 
     <section
-      class="card wide"
+      class="card"
       aria-labelledby="h-links"
     >
       <h2

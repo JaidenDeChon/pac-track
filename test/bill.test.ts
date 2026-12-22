@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { billFixture } from '../server/fixtures/bill-us-119-s-1582'
-import { daysBetween, ldaTypeLabel, ordinal, tally } from '../app/utils/bill'
+import { billTimeline, daysBetween, ldaTypeLabel, ordinal, tally } from '../app/utils/bill'
 
 describe('bill helpers', () => {
   it('names LDA filing types', () => {
@@ -45,8 +45,15 @@ describe('bill fixture (design draft)', () => {
     }
   })
 
-  it('counts lobbying filings from the per-quarter totals', () => {
-    const sum = billFixture.lobbying.by_quarter.reduce((s, q) => s + q.filings, 0)
-    expect(billFixture.lobbying.filings).toBe(sum)
+  it('puts every lobbying filing in one tab', () => {
+    for (const f of billFixture.lobbying.list) expect(['current', 'earlier', 'after']).toContain(f.version)
+  })
+
+  it('builds the timeline from the actions, with phases per chamber run', () => {
+    const t = billTimeline(billFixture)
+    expect(t.events).toHaveLength(billFixture.actions.length)
+    expect(t.phases.map(p => p.label)).toEqual(['In the Senate', 'In the House', 'Becoming law'])
+    expect(t.phases[0]!.from).toBe('2025-05-01')
+    expect(t.phases[0]!.to).toBe('2025-06-17')
   })
 })

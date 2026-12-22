@@ -2,25 +2,37 @@
 /*
  * Money from groups that lobbied on the bill (design draft). Contributions that organizations
  * lobbying on this bill reported on LD-203, to members who voted on the chosen roll call, split
- * by how each member voted. One kind of money only (LD-203 items); never added to FEC money.
+ * by how each member voted. The lobbying tab (`lobby` in the URL: this bill, earlier versions,
+ * after it became law) picks which filings make an organization count; tabs are never added. One kind of money only (LD-203 items); never added to FEC money.
  * The window (`span` in the URL) is the 90 days before the vote, as in the vote timing popover
  * (PLAN.md), or the vote's calendar year. Amounts are shown beside the votes, never as a cause.
  */
-import type { BillMember, BillPage, LobbyistContribution, RollCall } from '#shared/types/bill'
+import type { BillMember, BillPage, LobbyingVersion, LobbyistContribution, RollCall } from '#shared/types/bill'
 import type { ContributionSpan } from '~/composables/useBill'
 import type { DonutItem } from '../record/MoneyDonut.vue'
 import type { Column } from '../record/DataTable.vue'
 import { formatDate, formatUsd } from '~/utils/format'
 import { compactUsd, sumUsd } from '~/utils/money'
-import { daysBetween, POSITION_COLOR, POSITION_LABEL, POSITIONS, rollCallLabel } from '~/utils/bill'
+import { daysBetween, LOBBYING_TABS, POSITION_COLOR, POSITION_LABEL, POSITIONS, rollCallLabel } from '~/utils/bill'
 import { titleCaseName } from '~/utils/record'
 
 const props = defineProps<{
   bill: BillPage
   rollCall: RollCall
   span: ContributionSpan
+  version: LobbyingVersion
 }>()
-const emit = defineEmits<{ span: [ContributionSpan] }>()
+const emit = defineEmits<{ span: [ContributionSpan], version: [LobbyingVersion] }>()
+
+/** Organizations that are clients on filings in effect in each tab. */
+const orgsByTab = computed(() => {
+  const out = Object.fromEntries(LOBBYING_TABS.map(t => [t.key, new Set<string>()])) as Record<LobbyingVersion, Set<string>>
+  for (const f of props.bill.lobbying.list) if (!f.superseded) out[f.version].add(f.client)
+  return out
+})
+const orgs = computed(() => orgsByTab.value[props.version])
+const tabCounts = computed(() => Object.fromEntries(LOBBYING_TABS.map(t => [t.key,
+  new Set(props.bill.contributions.filter(c => orgsByTab.value[t.key].has(c.organization)).map(c => c.organization)).size])) as Record<LobbyingVersion, number>)
 
 const members = computed(() => new Map(props.rollCall.members.map(m => [m.key, m])))
 const year = computed(() => props.rollCall.voted_on.slice(0, 4))
@@ -33,7 +45,7 @@ const inSpan = (c: LobbyistContribution) => {
 
 interface Item extends LobbyistContribution { member: BillMember }
 const items = computed<Item[]>(() => props.bill.contributions
-  .filter(c => members.value.has(c.member_key) && inSpan(c))
+  .filter(c => orgs.value.has(c.organization) && members.value.has(c.member_key) && inSpan(c))
   .map(c => ({ ...c, member: members.value.get(c.member_key)! })))
 const matched = computed(() => props.bill.contributions.some(c => members.value.has(c.member_key)))
 const total = computed(() => sumUsd(items.value.map(i => i.amount)))
@@ -74,7 +86,7 @@ const recipients = computed(() => {
   return [...m.values()].sort((a, b) => b.amount - a.amount || a.member.name.localeCompare(b.member.name))
 })
 
-const stamps = computed(() => props.bill.contribution_reports.map(r => ({ label: `${r.organization}, ${r.period}`, asOf: r.as_of, source: `LDA filing ${r.filing_uuid}` })))
+const stamps = computed(() => props.bill.contribution_reports.filter(r => orgs.value.has(r.organization)).map(r => ({ label: `${r.organization}, ${r.period}`, asOf: r.as_of, source: `LDA filing ${r.filing_uuid}` })))
 const spanLabel = computed(() => props.span === 'year' ? `Any time in ${year.value}` : '90 days before the vote')
 
 const columns: Column<Item>[] = [
@@ -126,8 +138,14 @@ const columns: Column<Item>[] = [
         />
       </UFieldGroup>
     </div>
-    <p class="mt-1 text-sm text-muted">
-      {{ rollCallLabel(rollCall) }} · {{ spanLabel }}
+    <BillLobbyTabs
+      :version="version"
+      :counts="tabCounts"
+      label="Which lobbying groups"
+      @version="emit('version', $event)"
+    />
+    <p class="mt-2 text-sm text-muted">
+      {{ rollCallLabel(rollCall) }} · {{ spanLabel }} · Groups with LD-203 reports: {{ tabCounts[version] }}
     </p>
 
     <div
