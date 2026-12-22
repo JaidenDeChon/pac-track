@@ -35,3 +35,35 @@ and per race, so gaps are visible and shrinking.
 - How suggestions are merged (by an agent, by an admin, or an agent with admin review).
 - How often the research reruns for each candidate, and how it stays inside the monthly AI spend cap in
   docs/PLAN.md.
+
+## One scheduled loop for every outside fetch
+
+Jaiden's addition (voice call): "we should probably just kind of have a dedicated loop. Maybe it's like a daily
+thing, or it's a weekly thing, and it runs all of those jobs that need to be fetched from other sources."
+
+**What exists today.** One loop already does this for the data jobs: the `ingest` GitHub workflow
+(`.github/workflows/ingest.yml`) runs nightly at 07:17 UTC, after the FEC's overnight bulk refresh, and can be
+started by hand for chosen jobs. `ingest/run.ts` runs every job in `ingest/jobs/` in order, every night, then
+checks each source's freshness and opens an issue when a job fails or a source is stale.
+
+**Proposal.** Keep that one workflow as the loop, run it daily, and give each job a cadence: a job that isn't
+due is skipped, judged from its last successful run (already recorded for the freshness check). New outside
+fetches, election results and the issues research included, join as jobs in the same loop rather than as
+separate schedules.
+
+| Job | Source | Proposed cadence | Why |
+|---|---|---|---|
+| `fec-candidates`, `fec-committees`, `fec-summaries`, `fec-contributions` | FEC bulk files | Daily | The FEC refreshes the bulk files nightly |
+| `fec-outside-spending` | FEC 24/48-hour reports, OpenFEC | Daily | New reports arrive every day, most of all before an election |
+| `az-contributions` | See The Money (Arizona) | Daily | Refreshed nightly by the state |
+| `congress-bills`, `congress-votes` | api.congress.gov, senate.gov | Daily | Votes and bill actions happen most days Congress sits |
+| `lda` | lda.gov | Daily | Filings arrive continuously around the quarterly deadlines |
+| `donor-resolution` | The donors loaded above | Daily, after contributions | New donor records each run |
+| `legislators` | congress-legislators | Weekly | Changes rarely (new members, party switches) |
+| `census-zcta-districts` | Census relationship files | Weekly | Changes once per Congress |
+| Election results (new) | To be chosen (see the races notes) | Daily from Election Day until states certify, then weekly | Counts and calls move after election night |
+| Issues research (new) | Agent research with cited sources | Daily, a capped batch per run | Works through "Unavailable" spots first; keeps within the monthly AI spend cap |
+
+The issues research job needs an Anthropic API key as a repository secret (docs/PLAN.md, Operations), and its
+coverage count (positions found out of candidate and topic pairs) goes in the run report beside the freshness
+check, so a stalled loop shows up the same way a stale source does.
