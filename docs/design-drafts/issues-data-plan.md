@@ -50,9 +50,8 @@ scheduled loop. Readers without a key see the same results once the loop reaches
 - The reader can replace or delete it at any time; deleting removes it at once, not at the next cleanup.
 - It is used only for that reader's own research runs, with a per-run and per-day request cap the reader sets,
   so a bug can't spend their money without limit.
-- Reading still needs no sign-in, but a stored key needs some way to tie it to the reader. Two options to
-  decide later: an email-verified contributor account (planned in docs/PLAN.md for after launch), or keeping the
-  key in the server's memory for that one run only and never storing it.
+- Reading still needs no sign-in, so a stored key is tied to the reader's browser ID (see "Where a reader's
+  settings live" below) until reader sign-in exists.
 
 **How the reader's agent posts results: an MCP server.** Jaiden: "the agent that they plug in will need to have
 some kind of control um, over the API so that they can post results... So let's just make sure that it's built in a
@@ -109,6 +108,37 @@ results for that topic instead of their personal results." So:
 - Each personal position still carries its source URL, and the app re-reads the cited source to confirm the
   claim before showing it, so a different model or prompt on the reader's side can't show an unsupported
   position, even to them.
+
+## Where a reader's settings live (no reader accounts yet)
+
+Jaiden (voice call): "They can stay in the browser's local storage for now with the plan that in the future, when we
+add the ability for a user to sign in so that they can take their experience on the go between devices, that the
+local storage and stuff that's powering the app that is currently loaded on the user's browser is ported into the
+real app's storage."
+
+**Now: the browser.** Everything that is only about how one reader sees the app stays in local storage, as the
+existing `/settings` choices already do: chosen issues, their own display names for topics, the My results /
+System results / Both choice per topic, sort and filter defaults.
+
+**Built to move later.** All of it sits under one versioned key with a plain shape (a schema version, then one
+section per feature), read and written only through `useSettings` and its helpers, never ad hoc from components.
+When reader sign-in arrives, the first sign-in uploads that object to the reader's account, the server merges it
+(account wins on conflicts, with the reader asked when the two differ), and from then on the account is the source
+and local storage is a cache.
+
+**What can't live only in the browser.** A reader's own agent posts results from outside their browser, so personal
+results and their access tokens need a server-side owner even before sign-in. Proposal:
+
+- The browser creates a random reader ID the first time a reader turns on personal research, and keeps it in the
+  same local storage object. It carries no name, email or other detail.
+- Access tokens and personal results are stored server-side under that ID. The settings page lists the reader's
+  tokens and results and can revoke or delete them.
+- Tokens expire, so a reader who clears their browser data doesn't leave a working token behind. Personal results
+  tied to an ID no browser has used for a set time are deleted.
+- The settings page offers a one-time recovery code (and a download of the settings object) so a reader can move
+  to a new browser before sign-in exists.
+- When sign-in arrives, the browser's reader ID and everything under it move to the account with the rest of the
+  settings, the same way.
 
 ## Open, for later
 
