@@ -62,8 +62,9 @@ useSeoMeta({
           value-key="value"
           label-key="label"
           size="sm"
-          class="w-48"
-          aria-label="Order of candidates"
+          icon="i-lucide-arrow-down-wide-narrow"
+          class="w-52"
+          aria-label="Sort candidates"
           @update:model-value="v => setSort(v as RaceSort)"
         />
       </div>

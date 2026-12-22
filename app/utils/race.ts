@@ -71,8 +71,8 @@ export function hasMoney(c: RaceCandidate): boolean {
 
 export type RaceSort = 'raised' | 'name' | 'party'
 export const RACE_SORTS: { value: RaceSort, label: string }[] = [
-  { value: 'raised', label: 'Raised, most first' },
-  { value: 'name', label: 'Last name' },
+  { value: 'raised', label: 'Most raised first' },
+  { value: 'name', label: 'Last name, A to Z' },
   { value: 'party', label: 'Party' }
 ]
 

@@ -19,7 +19,8 @@ US map, individual donors, sources, "View as table" on every chart). Top to bott
 3. **Candidates**: race cards as specified in DESIGN.md (Race card): initials tile with the party line, name,
    party chip and status pill (Won, Lost or Withdrew when known), the two figures From PACs and Outside
    spending for (spending against is in that figure's popover), PAC support by issue rows for the reader's
-   issues, and Full record. Order: Raised, most first (default), Last name, or Party, kept in the URL (`sort`).
+   issues, and Full record. A sort dropdown at the top right of the candidates (Most raised first by default,
+   Last name, Party) orders the cards and the rest of the page that follows card order, kept in the URL (`sort`).
    Candidates with no money of any kind on file get no card; they are listed by name under the cards.
    On phones the cards are a sideways swipe row so the candidates stay side by side.
 4. **Money compared**: one kind of money at a time (Raised, Spent, Cash on hand, From PACs, From individuals,
@@ -67,8 +68,8 @@ each row showing the incumbent or "Open seat" and the number of candidates.
 
 ## Open questions for the maintainer
 
-1. Card order: the draft orders candidates by money raised (most first). That puts the best-funded first but
-   can read as a ranking. Keep it, or default to last name or party?
+1. ~~Card order~~ Answered Dec 22 (voice call): keep an intelligent default (most raised first) with a sort
+   dropdown along the right at the top of the content.
 2. The 2026 election is over. Should a race page lead with the general-election finalists and show Won and
    Lost? That needs a results and ballot source we don't load yet (FEC files list everyone who filed, 22 in
    AZ-01).
