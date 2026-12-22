@@ -1,12 +1,138 @@
 <script setup lang="ts">
+/*
+ * Race page (draft for review, docs/design-drafts/races.md): one seat in one election year.
+ * Race header and facts, candidate cards side by side (DESIGN.md, Race card), money compared one
+ * kind at a time, each campaign's receipts, outside spending, committees that gave to more than one
+ * candidate, money from the state, a closer look at one candidate with the officeholder page's own
+ * sections, and sources. Every number carries its data date and filing in its ⓘ.
+ */
+import { DEFAULT_ISSUES } from '~/utils/issues'
+import { parseRaceSort, RACE_SORTS, raceTitle, sortCandidates, splitCandidates, type RaceSort } from '~/utils/race'
+import { partyInfo } from '~/utils/record'
+
 const route = useRoute()
-const title = computed(() => `${String(route.params.office)} · ${String(route.params.year)}`)
-useSeoMeta({ title })
+const { race: record } = await useRace()
+const { settings } = useSettings()
+
+const sort = computed<RaceSort>(() => parseRaceSort(route.query.sort))
+function setSort(value: RaceSort) {
+  navigateTo({ query: { ...route.query, sort: value === 'raised' ? undefined : value } }, { replace: true })
+}
+const picked = computed<string | null>({
+  get: () => (typeof route.query.pick === 'string' ? route.query.pick : null),
+  set: value => navigateTo({ query: { ...route.query, pick: value ?? undefined } }, { replace: true })
+})
+
+const sorted = computed(() => (record.value ? sortCandidates(record.value.candidates, sort.value) : []))
+const split = computed(() => splitCandidates(sorted.value))
+const issues = computed(() => (settings.value.issues.length ? settings.value.issues : DEFAULT_ISSUES))
+
+const spending = useTemplateRef<{ showAll: () => void }>('spending')
+
+useSeoMeta({
+  title: () => (record.value ? `${raceTitle(record.value.race)}, ${record.value.race.year}` : 'Race'),
+  description: () => record.value
+    ? `${raceTitle(record.value.race)}, ${record.value.race.year}: ${record.value.candidates.length} candidates side by side, campaign money by source and outside spending, with FEC filing IDs and data dates.`
+    : undefined
+})
 </script>
 
 <template>
-  <PageHeader
-    :title="title"
-    eyebrow="Race"
-  />
+  <div v-if="record">
+    <RaceHeader :record="record" />
+    <RaceOverview
+      :record="record"
+      @all-spenders="spending?.showAll()"
+    />
+
+    <section
+      class="mt-10"
+      aria-labelledby="h-cands"
+    >
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="h-cands"
+          class="sec-title"
+        >
+          Candidates
+        </h2>
+        <USelect
+          :model-value="sort"
+          :items="RACE_SORTS"
+          value-key="value"
+          label-key="label"
+          size="sm"
+          class="w-48"
+          aria-label="Order of candidates"
+          @update:model-value="v => setSort(v as RaceSort)"
+        />
+      </div>
+      <div
+        v-if="split.withMoney.length"
+        class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-4 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2"
+        role="list"
+        aria-label="Candidates"
+      >
+        <RaceCard
+          v-for="c in split.withMoney"
+          :key="c.slug"
+          role="listitem"
+          class="max-sm:w-[80%] max-sm:shrink-0 max-sm:snap-start"
+          :candidate="c"
+          :jurisdiction="record.race.jurisdiction"
+          :year="record.race.year"
+          :issues="issues"
+        />
+      </div>
+      <p
+        v-else
+        class="card text-sm text-muted"
+      >
+        No money on file for any candidate in {{ record.race.year }}.
+      </p>
+      <div
+        v-if="split.without.length"
+        class="mt-4 text-sm"
+      >
+        <span class="text-muted">No money on file: </span>
+        <template
+          v-for="(c, i) in split.without"
+          :key="c.slug"
+        >
+          <NuxtLink
+            :to="`/officials/${c.slug}`"
+            class="underline"
+          >{{ c.full_name }}</NuxtLink>
+          <span class="text-muted"> ({{ partyInfo(c.party).letter }})</span><span v-if="i < split.without.length - 1">, </span>
+        </template>
+      </div>
+    </section>
+
+    <template v-if="split.withMoney.length">
+      <RaceMoneyCompare
+        :candidates="split.withMoney"
+        :jurisdiction="record.race.jurisdiction"
+        :year="record.race.year"
+      />
+      <RaceReceiptDonuts
+        :candidates="split.withMoney"
+        :year="record.race.year"
+      />
+      <RaceOutsideSpending
+        ref="spending"
+        :record="record"
+      />
+      <RaceSharedPacs :record="record" />
+      <RaceHomeState :record="record" />
+      <RaceCandidateDetail
+        v-model:picked="picked"
+        :candidates="split.withMoney"
+        :year="record.race.year"
+        :jurisdiction="record.race.jurisdiction"
+        :state="record.race.state"
+      />
+    </template>
+
+    <RaceSources :record="record" />
+  </div>
 </template>
