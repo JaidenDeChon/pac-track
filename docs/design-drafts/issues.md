@@ -10,7 +10,8 @@ layout is approved, its sections move there.
 
 1. Title, then one line on what an issue page holds and why the first twelve are in this order (Pew).
 2. **Your issues**: the reader's issues (up to 3, from Settings) as cards, with **Change issues**.
-3. **All issues**: the 12 v1 lenses in Pew rank order. A card shows the rank, the name, and what is on
+3. **All issues**: the 12 v1 lenses in Pew rank order, by official name or the reader's own name
+   (with the official name under it). A card shows the rank, the name, and what is on
    file: bills (and how many had a floor vote), groups with positions, and when positions were last
    checked. With nothing reviewed it says "No positions reviewed yet." The reader's issues carry an
    ink top rule and "Your issue".
@@ -19,8 +20,10 @@ layout is approved, its sections move there.
 ## Issue page (`/issues/[slug]`)
 
 1. **Header**: eyebrow with the Pew rank ("9 of 12 in Pew Research Center's ranking", or "More
-   issues"), the name in the display face, and one line on which bills are filed here and how, with
-   its source. **2026 / Career** switch (written to the URL as `cycle`), **Add to your issues**
+   issues"), the name in the display face, **Rename**, and one line on which bills are filed here and
+   how, with its source. The name is the official Congressional Research Service name ("Firearms and
+   explosives"). A reader can give the issue their own name (saved in the browser); then "Official
+   name: …" shows under it with **Use it**, and the Rename box has **Use the official name**. **2026 / Career** switch (written to the URL as `cycle`), **Add to your issues**
    (saved in the browser; disabled with a tooltip when the reader already follows 3), Share.
 2. **Figures strip**: Bills (with how many had a recorded vote), Groups with positions, and direct
    contributions this cycle from the PACs of groups **in favor of** and **opposed to** the anchor bill,
@@ -53,6 +56,33 @@ The donut, the figures and the top recipients split groups by their stance on on
 recent bill in the issue with a recorded vote (the race card rule in PLAN.md). Groups with no
 position on it go under "No position on this bill".
 
+## Issue names (decided Dec 22, 2026)
+
+Issues use the official CRS names, which also decide which bills go under them. Readers can rename
+any issue for themselves and revert to the official name (Jaiden, Dec 22: "Let's use the official
+name and give the user the ability to give it their own name … As well as revert to the original
+name."). Names are kept in the browser's local storage, not in the URL, so a shared link shows the
+official name.
+
+**Storage and the path to accounts.** Readers have no accounts yet, so names live in local storage
+under `pt-issue-names` as a versioned record: `{ version: 1, names: { [issueSlug]: { name,
+updatedAt } } }` (`IssueNamesRecord` in `app/utils/issues.ts`; read only through `parseIssueNames`,
+written only through `useIssueNames`). Reverting removes the issue's entry. When reader sign-in
+exists, the first sign-in on a device reads this record and posts it to the account, keyed by issue
+slug; where the account already has a name for the same issue, the newer `updatedAt` wins. After a
+successful import the account is the source and local storage becomes a cache of it. A later change
+to the record's shape bumps `version` and adds an upgrade step in `parseIssueNames`, so old records
+still import. Reader settings (`pt-settings`) can move the same way.
+
+Official names set so far: Gun policy → Firearms and explosives (legislative subject); Housing &
+homelessness → Housing and Community Development; Immigration & border → Immigration; Jobs & wages →
+Labor and Employment; Education → Education; Civil rights & LGBTQ equality → Civil Rights and
+Liberties, Minority Issues (policy areas, checked against Congress.gov's list). The others span more
+than one policy area or need a subject term that could not be read from the build sandbox, so they
+keep their working names until mapped: Money in politics, Health care costs, Cost of living,
+Government ethics, Budget & taxes, Drug addiction, Crime & public safety, Climate & energy, Foreign
+policy & defense, Social Security & Medicare, Abortion.
+
 ## Build notes
 
 - **Data.** No tags, `bill_issues` or roll calls are loaded yet, so the page reads a fixture
@@ -76,9 +106,7 @@ position on it go under "No position on this bill".
 
 ## Open questions for the maintainer
 
-1. **How bills are filed under an issue.** The draft says CRS legislative subjects decide it
-   ("Firearms and explosives" for gun policy). Alternatives: a hand-kept list per issue, or both
-   (subjects propose, a reviewer approves).
+1. ~~How bills are filed under an issue.~~ Decided: official CRS names (see Issue names).
 2. **A group's statement and its PACs.** The draft applies an organization's statement (for example
    NRA-ILA's) to the PACs connected to it (NRA Political Victory Fund) and counts their money on that
    side. Should a statement only count for a PAC when the PAC itself, or its FEC-listed connected

@@ -3,11 +3,15 @@
  * Issues index (docs/design-drafts/issues.md): the reader's issues first, then the 12 v1 lenses in
  * Pew rank order, the next tier under "More issues", and a way to suggest another issue.
  */
-import { ISSUES, MORE_ISSUES } from '~/utils/issues'
+import type { Issue } from '~/utils/issues'
+import { ISSUES, MORE_ISSUES, officialName } from '~/utils/issues'
 
 const { settings } = useSettings()
 const mine = computed(() => settings.value.issues.map(s => ISSUES.find(i => i.slug === s)).filter(i => !!i))
 const rankOf = (slug: string) => ISSUES.findIndex(i => i.slug === slug) + 1
+const { ownName, displayName } = useIssueNames()
+/** The official name, shown under the card's name only when the reader renamed the issue. */
+const officialUnder = (i: Issue) => (ownName(i.slug) ? officialName(i) : null)
 
 useSeoMeta({
   title: 'Issues',
@@ -48,7 +52,8 @@ useSeoMeta({
           v-for="i in mine"
           :key="i.slug"
           :slug="i.slug"
-          :name="i.name"
+          :name="displayName(i)"
+          :official="officialUnder(i)"
           :rank="rankOf(i.slug)"
           tracked
         />
@@ -70,7 +75,8 @@ useSeoMeta({
           v-for="(i, n) in ISSUES"
           :key="i.slug"
           :slug="i.slug"
-          :name="i.name"
+          :name="displayName(i)"
+          :official="officialUnder(i)"
           :rank="n + 1"
           :tracked="settings.issues.includes(i.slug)"
         />
@@ -92,7 +98,8 @@ useSeoMeta({
           v-for="i in MORE_ISSUES"
           :key="i.slug"
           :slug="i.slug"
-          :name="i.name"
+          :name="displayName(i)"
+          :official="officialUnder(i)"
         />
         <NuxtLink
           to="/suggest"

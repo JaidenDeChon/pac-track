@@ -6,6 +6,8 @@ import { issueCounts } from '~/utils/issue'
 const props = defineProps<{
   slug: string
   name: string
+  /** The official CRS name, shown under a reader's own name. */
+  official?: string | null
   rank?: number | null
   tracked?: boolean
 }>()
@@ -36,9 +38,17 @@ const counts = computed(() => issueCounts(props.slug))
         Your issue
       </span>
     </div>
-    <h3 class="font-heading text-lg leading-snug">
-      {{ name }}
-    </h3>
+    <div>
+      <h3 class="font-heading text-lg leading-snug">
+        {{ name }}
+      </h3>
+      <p
+        v-if="official"
+        class="text-xs text-muted"
+      >
+        Official name: {{ official }}
+      </p>
+    </div>
     <dl
       v-if="counts"
       class="grid gap-0.5 text-sm"

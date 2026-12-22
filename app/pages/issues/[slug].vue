@@ -10,6 +10,7 @@ import { issuePage } from '~/utils/issue'
 
 const route = useRoute()
 const { settings } = useSettings()
+const { displayName } = useIssueNames()
 const slug = computed(() => String(route.params.slug))
 const issue = computed(() => ALL_ISSUES.find(i => i.slug === slug.value))
 if (!issue.value) throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
@@ -26,16 +27,15 @@ function setCycle(next: number | null) {
 }
 
 useSeoMeta({
-  title: () => issue.value?.name ?? 'Issue',
-  description: () => `${issue.value?.name}: bills, groups with documented positions, and money from their PACs, with sources.`
+  title: () => (issue.value ? displayName(issue.value) : 'Issue'),
+  description: () => `${issue.value ? displayName(issue.value) : ''}: bills, groups with documented positions, and money from their PACs, with sources.`
 })
 </script>
 
 <template>
   <div v-if="issue">
     <IssueHeader
-      :slug="issue.slug"
-      :name="issue.name"
+      :issue="issue"
       :scope="page?.scope"
       :scope-source="page?.scopeSource"
       :cycle="cycle"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { candidateName, committeeName, issueCounts, issuePage, raceOf, sideOf, tagsFor } from '../app/utils/issue'
-import { ALL_ISSUES, issueRank, MORE_ISSUES } from '../app/utils/issues'
+import { ALL_ISSUES, issueRank, MAX_ISSUE_NAME, MORE_ISSUES, officialName, parseIssueNames } from '../app/utils/issues'
 
 const page = issuePage('gun-policy')!
 
@@ -21,6 +21,29 @@ describe('issue helpers', () => {
     expect(issueRank('gun-policy')).toBe(9)
     expect(issueRank(MORE_ISSUES[0]!.slug)).toBeNull()
     expect(new Set(ALL_ISSUES.map(i => i.slug)).size).toBe(ALL_ISSUES.length)
+  })
+
+  it('goes by the official CRS name when there is one', () => {
+    const gun = ALL_ISSUES.find(i => i.slug === 'gun-policy')!
+    expect(officialName(gun)).toBe('Firearms and explosives')
+    expect(officialName({ slug: 'x', name: 'Working name' })).toBe('Working name')
+  })
+
+  it('reads saved names as a versioned record, keeping known issues only', () => {
+    const at = '2026-12-22T17:00:00.000Z'
+    expect(parseIssueNames(null)).toEqual({ version: 1, names: {} })
+    expect(parseIssueNames('not json')).toEqual({ version: 1, names: {} })
+    expect(parseIssueNames(JSON.stringify({ version: 2, names: { 'gun-policy': { name: 'x', updatedAt: at } } }))).toEqual({ version: 1, names: {} })
+    expect(parseIssueNames(JSON.stringify({
+      version: 1,
+      names: {
+        'gun-policy': { name: '  Gun   policy ', updatedAt: at },
+        'nope': { name: 'x', updatedAt: at },
+        'housing': { name: '   ', updatedAt: at },
+        'education': { name: 'Schools', updatedAt: 'yesterday' }
+      }
+    }))).toEqual({ version: 1, names: { 'gun-policy': { name: 'Gun policy', updatedAt: at } } })
+    expect(parseIssueNames(JSON.stringify({ version: 1, names: { abortion: { name: 'a'.repeat(100), updatedAt: at } } })).names.abortion?.name).toHaveLength(MAX_ISSUE_NAME)
   })
 
   it('has no page for issues without reviewed positions', () => {
