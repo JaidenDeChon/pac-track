@@ -8,12 +8,10 @@ Routes: `/donors` (directory, new) and `/donors/[slug]` (one committee). Built o
 
 ### Donors directory (`/donors`)
 
-Laid out like the Officials directory (PR 48), so the two read as one system:
-
 1. Eyebrow "PACs and other committees", title, and the **2026 / Career** switch.
-2. **Filter bar**: name or FEC ID filter, kind chips with counts (PACs, Super PACs and outside spenders, Leadership PACs, Party committees, Campaign committees, Other committees), and the registered state. On phones the bar scrolls sideways.
-3. **Result bar**: count, "Clear filters", sort select (To candidates, Spent supporting, Spent opposing, Number of candidates, Name) and a direction button. Every choice is written to the URL.
-4. **Table**: committee cell (ink initials tile, name, connected organization or FEC type, state), To candidates, Candidates, Recipients by party (party chips with shares of direct gifts), Outside spending (✓ supporting and ✕ opposing as two amounts). Headers sort. 50 rows at a time. On phones each row shows the name and the sorted figure only; Recipients by party hides under 1100px.
+2. **Controls**: a name or FEC ID filter on the left; at the top right of the content, a filter dropdown for the kind of committee (PACs, Super PACs and outside spenders, Leadership PACs, Party committees, Campaign committees, Other committees, each with its count), a registered-state dropdown, and a sort dropdown (Biggest giving first, Spent supporting, Spent opposing, Number of candidates, Name) with a direction button. Opens on every kind, biggest giving first. Every choice is written to the URL. On phones the dropdowns scroll sideways.
+3. **Result line**: count and "Clear filters".
+4. **Table**: committee cell (ink initials tile, name, connected organization or FEC type, state), To candidates, Candidates, Recipients by party (small party chips with shares of direct gifts), Outside spending (✓ supporting and ✕ opposing as two amounts). Headers sort. 50 rows at a time. On phones each row shows the name and the sorted figure only; Recipients by party hides under 900px.
 
 Committees only. Individual donors are not listed (search leaves them out too).
 
@@ -27,7 +25,7 @@ Follows the DESIGN.md "Donor page" spec and `mockups/donor.html`, with the recor
 4. **Giving over time**: bars, monthly for 2026 (all 24 months, gaps as zero) and quarterly for career. To candidates, Spent supporting and Spent opposing are separate measures, never stacked.
 5. **Top recipients**: Candidates is the record page's PAC donut turned around: candidates given $10,000 or more get their own slice (up to 12), the rest in $1,000 ranges, with "See list" and a filterable table. Outside spending lists the 12 largest lines with a ✓ Supporting or ✕ Opposing tag.
 6. **Money by state**: the record page's map, by the state of each candidate's seat, one measure at a time; the registered state is outlined.
-7. **Funded by**: Employers (individuals grouped by reported employer, never named), Organizations (non-individual contributors by name) and Committees (transfers in). See "Fixture" below.
+7. **Funded by**: Individuals (named when they gave the committee $1,000 or more in the cycle, with occupation and employer as filed, amount, contributions, last date and filing; no address, city or ZIP), Employers (everyone who gave less, by reported employer), Organizations (non-individual contributors by name) and Committees (transfers in). See "Fixture" below.
 8. **Sources and notes**.
 
 Every chart and the map has **View as table**. Every figure's ⓘ carries its data date and filing.
@@ -41,19 +39,19 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 
 ### Fixture
 
-`app/fixtures/donor-funded-by.ts` is marked as a fixture. The ingest keeps only money that reaches candidates, so a committee's own receipts are not in the database. The rows were computed once from the real FEC 2026 bulk files (indiv26 and oth26, data as of Dec 20, 2026) for two committees (National Association of Realtors PAC, LCV Victory Fund), and the section shows only for those two, in 2026. To make it live: a rollup in `fec-contributions` of each non-candidate committee's receipts by employer, by organization and by committee, with its own data date and filing.
+`app/fixtures/donor-funded-by.ts` is marked as a fixture. The ingest keeps only money that reaches candidates, so a committee's own receipts are not in the database. The rows were computed once from the real FEC 2026 bulk files (indiv26 and oth26, data as of Dec 20, 2026) for two committees (National Association of Realtors PAC, LCV Victory Fund), and the section shows only for those two, in 2026. To make it live: a rollup in `fec-contributions` of each non-candidate committee's receipts: named individuals at $1,000 or more (name, employer, occupation, amounts, dates, filing only), employers below that, organizations and committees, each with its own data date and filing.
 
 ## Left out, and why
 
 - **Positions** (bills, with how recipients voted): needs approved tags and roll-call votes, as with "Your issues" on the record page.
 - **Lobbying** figure: LDA is not loaded and not linked to a committee's connected organization yet.
-- **Individual donor pages**: see the questions below.
+- **Individual donor pages**: individuals are named on committee pages only; they have no page of their own, and site search still leaves them out.
 
-## Open design questions for the maintainer
+## Maintainer's answers (Dec 22, 2026, voice call)
 
-1. Should individuals be named on donor pages? This draft names nobody: no page per individual donor, and Funded by shows individuals by employer only. For super PACs, where one person can give tens of millions, the employer row stands in for that person.
-2. Should the directory show every kind of committee by default (as built, with kind chips), or open on PACs only and leave campaign, party and leadership committees one chip away?
-3. Is "Recipients by party" as party chips right for the directory, or should the column go and stay on the donor page only?
+1. Naming individuals: "We can name individual donors, but extra care has to be taken to ensure that nothing extra is being sent about them." Built as Funded by, Individuals: $1,000 or more to the committee in the cycle, with only the fields shown.
+2. Directory default: "Start by biggest donation first", with the sort dropdown and a filter dropdown at the top right of the content ("make that sortable using the same pattern of a drop down being present on the top right, as well as a filter drop down"). Built: opens on every kind, biggest giving first.
+3. Recipients by party in the list: kept, as small chips ("we could probably make it look good, and it's not that big").
 
 ## Noticed along the way
 

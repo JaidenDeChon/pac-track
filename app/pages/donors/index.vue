@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /*
  * Donors directory (draft for review; notes in docs/design-drafts/donors.md). Committees that gave
- * to candidates or spent on them, one row each. Built like the Officials directory: title with the
- * period switch, a filter bar, a result bar with sort, and a table that loads 50 rows at a time.
+ * to candidates or spent on them, one row each, biggest giving first. Title with the period switch,
+ * then the name filter on the left and the filter and sort dropdowns at the top right of the content
+ * (the maintainer's pattern for list pages), and a table that loads 50 rows at a time.
  * Every choice lives in the URL (kind, state, q, sort, dir, cycle). Individual donors are not listed.
  */
 import type { DonorDirectoryResult, DonorDirectoryRow, DonorKind } from '#shared/types/donor'
@@ -69,12 +70,13 @@ async function showMore() {
 }
 
 const kindItems = computed(() => [
-  { key: null, label: 'All', count: null as number | null },
-  ...DONOR_KINDS.filter(k => (data.value?.kinds[k] ?? 0) > 0 || q.value.kind === k).map(k => ({ key: k as DonorKind | null, label: DONOR_KIND_LABELS[k], count: data.value?.kinds[k] ?? null }))
+  { label: 'All committees', value: 'all' },
+  ...DONOR_KINDS.filter(k => (data.value?.kinds[k] ?? 0) > 0 || q.value.kind === k)
+    .map(k => ({ label: `${DONOR_KIND_LABELS[k]} (${(data.value?.kinds[k] ?? 0).toLocaleString('en-US')})`, value: k }))
 ])
 const stateItems = [{ label: 'Registered anywhere', value: 'all' }, ...Object.entries(STATE_NAMES).slice(0, 51).map(([code, name]) => ({ label: name, value: code }))]
 const SORT_OPTIONS: { label: string, value: DonorSort }[] = [
-  { label: 'To candidates', value: 'direct' },
+  { label: 'Biggest giving first', value: 'direct' },
   { label: 'Spent supporting', value: 'supports' },
   { label: 'Spent opposing', value: 'opposes' },
   { label: 'Number of candidates', value: 'recipients' },
@@ -131,78 +133,63 @@ const subline = (r: DonorDirectoryRow) => [
       </UFieldGroup>
     </PageHeader>
 
-    <div
-      class="filters flex items-center gap-2 rounded-md border border-default bg-default px-3 py-2.5"
-      role="group"
-      aria-label="Filters"
-    >
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <UInput
         v-model="search"
         icon="i-lucide-search"
         placeholder="Filter by name or FEC ID"
         aria-label="Filter committees by name or FEC ID"
-        class="w-60 shrink-0"
+        class="w-full sm:w-64"
       />
-      <span
-        class="w-px self-stretch bg-accented"
-        aria-hidden="true"
-      />
-      <UButton
-        v-for="k in kindItems"
-        :key="k.label"
-        size="sm"
-        class="shrink-0 rounded-full"
-        :color="q.kind === k.key ? 'primary' : 'neutral'"
-        :variant="q.kind === k.key ? 'solid' : 'outline'"
-        :aria-pressed="q.kind === k.key"
-        @click="update({ kind: k.key })"
+      <div
+        class="controls flex items-center gap-1.5"
+        role="group"
+        aria-label="Filter and sort"
       >
-        {{ k.label }}<span
-          v-if="k.count !== null"
-          class="ml-1 tabular-nums opacity-70"
-        >{{ k.count.toLocaleString('en-US') }}</span>
-      </UButton>
-      <span
-        class="w-px self-stretch bg-accented"
-        aria-hidden="true"
-      />
-      <USelect
-        :model-value="q.state ?? 'all'"
-        :items="stateItems"
-        aria-label="Registered state"
-        class="w-48 shrink-0"
-        @update:model-value="v => update({ state: v === 'all' ? null : String(v) })"
-      />
-    </div>
-
-    <div class="mx-0.5 mt-4 mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm text-muted">
-      <div class="flex items-center gap-2">
-        <span aria-live="polite">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'committee' : 'committees' }}</span>
-        <UButton
-          v-if="hasDonorFilters(q)"
-          label="Clear filters"
-          color="neutral"
-          variant="link"
-          size="sm"
-          @click="clearFilters"
+        <USelect
+          :model-value="q.kind ?? 'all'"
+          :items="kindItems"
+          aria-label="Kind of committee"
+          icon="i-lucide-filter"
+          class="w-56 shrink-0"
+          @update:model-value="v => update({ kind: v === 'all' ? null : v as DonorKind })"
         />
-      </div>
-      <div class="flex items-center gap-1.5">
+        <USelect
+          :model-value="q.state ?? 'all'"
+          :items="stateItems"
+          aria-label="Registered state"
+          class="w-44 shrink-0"
+          @update:model-value="v => update({ state: v === 'all' ? null : String(v) })"
+        />
         <USelect
           :model-value="q.sort"
           :items="SORT_OPTIONS"
           aria-label="Sort by"
-          class="w-52"
+          icon="i-lucide-arrow-down-up"
+          class="w-52 shrink-0"
           @update:model-value="v => update({ sort: v as DonorSort, desc: defaultDonorDesc(v as DonorSort) })"
         />
         <UButton
           :icon="q.desc ? 'i-lucide-arrow-down-wide-narrow' : 'i-lucide-arrow-up-narrow-wide'"
           color="neutral"
           variant="outline"
+          class="shrink-0"
           :aria-label="q.desc ? 'Sorted high to low' : 'Sorted low to high'"
           @click="update({ desc: !q.desc })"
         />
       </div>
+    </div>
+
+    <div class="mx-0.5 mt-3 mb-2.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+      <span aria-live="polite">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'committee' : 'committees' }}</span>
+      <UButton
+        v-if="hasDonorFilters(q)"
+        label="Clear filters"
+        color="neutral"
+        variant="link"
+        size="sm"
+        @click="clearFilters"
+      />
     </div>
 
     <div
@@ -474,14 +461,14 @@ th[aria-sort="ascending"] .sort-icon { transform: rotate(180deg); }
 @media (prefers-reduced-motion: no-preference) {
   .sort-btn { transition: color var(--pt-duration-fade); }
 }
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .dir .th-split, .dir td.split-cell { display: none; }
 }
 
 /* Phones: the bar scrolls sideways; each row shows the name and the sorted figure only. */
 @media (max-width: 760px) {
-  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; border-radius: 0; border-inline: 0; padding-inline: 16px; }
-  .filters::-webkit-scrollbar { display: none; }
+  .controls { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .controls::-webkit-scrollbar { display: none; }
   .dir thead { display: none; }
   .dir, .dir tbody { display: block; }
   .dir tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--pt-rule); }

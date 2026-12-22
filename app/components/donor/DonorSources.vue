@@ -92,7 +92,7 @@ const dates = computed(() => {
           <li>Contributions to candidates, gifts through joint fundraising committees, spending supporting candidates and spending opposing them are separate amounts. None is added to another.</li>
           <li>Amounts are net of refunds. A candidate who refunded more than this committee gave in the period shows a negative amount.</li>
           <li>A campaign committee's transfers to its own candidate are not counted as gifts to candidates.</li>
-          <li>Individuals who gave to this committee are counted by reported employer only and are not named.</li>
+          <li>Individuals who gave this committee $1,000 or more in a cycle are named, with the occupation and employer they reported. Smaller amounts are grouped by reported employer.</li>
           <li>
             FEC contributor data may not be used to solicit contributions or for commercial purposes (52 U.S.C. § 30111(a)(4)). See the <NuxtLink
               to="/methodology"
