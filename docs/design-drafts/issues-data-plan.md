@@ -97,8 +97,13 @@ results for that topic instead of their personal results." So:
 
 - Results from a reader's own key are personal to that reader. They are stored apart from the shared system
   results and shown only to that reader; they never change what anyone else sees.
-- Every topic the reader has researched with their own key has a clear, easy-to-find switch between "My results"
-  and "System results", on the card or page where that topic shows. Their choice is remembered per topic.
+- Every topic the reader has researched with their own key has a clear, easy-to-find switch with three choices,
+  on the card or page where that topic shows: "My results", "System results" and "Both". Their choice is
+  remembered per topic.
+- "Both" (Jaiden: "Let's make it also an option to combine the results and show them on the same UI") shows the
+  reader's results and the system's results together in one view. Each result is marked as theirs or the
+  system's and shows its own source; where the two disagree on a candidate's stance, both are shown, never
+  merged into one answer.
 - Personal results are labeled as theirs wherever they show, with the provider and model that produced them and
   the date of the run, so they're never mistaken for the system's reviewed results.
 - Each personal position still carries its source URL, and the app re-reads the cited source to confirm the
