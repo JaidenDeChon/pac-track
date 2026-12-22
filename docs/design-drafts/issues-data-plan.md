@@ -54,18 +54,24 @@ scheduled loop. Readers without a key see the same results once the loop reaches
   decide later: an email-verified contributor account (planned in docs/PLAN.md for after launch), or keeping the
   key in the server's memory for that one run only and never storing it.
 
-**Keeping the shared data trustworthy.** A reader's run fills in positions faster, but on the same terms as the
-loop's own research:
+**Personal results, kept apart.** Jaiden's follow-up: "if that's going to be the case where a user has their own
+results in there, um, there needs to be an easy to find place in the UI where they can switch back to the system
+results for that topic instead of their personal results." So:
 
-- Each position must carry its source URL and an archived copy, and the source must be one the pipeline accepts
-  (docs/PLAN.md, Tag pipeline and Stated reasons).
-- Results from a reader's run go into the same review queue as the loop's; they show to that reader right away,
-  marked as pending review, and to everyone else only after review.
-- The pipeline's own check re-reads each cited source and confirms the claim before review, so a different
-  model or a prompt change on the reader's side can't add an unsupported position.
-- Which provider and model produced a position, and that it came from a reader's key, is recorded with it.
+- Results from a reader's own key are personal to that reader. They are stored apart from the shared system
+  results and shown only to that reader; they never change what anyone else sees.
+- Every topic the reader has researched with their own key has a clear, easy-to-find switch between "My results"
+  and "System results", on the card or page where that topic shows. Their choice is remembered per topic.
+- Personal results are labeled as theirs wherever they show, with the provider and model that produced them and
+  the date of the run, so they're never mistaken for the system's reviewed results.
+- Each personal position still carries its source URL, and the app re-reads the cited source to confirm the
+  claim before showing it, so a different model or prompt on the reader's side can't show an unsupported
+  position, even to them.
 
 ## Open, for later
+
+- Whether a reader can offer their personal results to the shared review queue, where they would go through the
+  same review as the loop's own research before anyone else sees them.
 
 - How suggestions are merged (by an agent, by an admin, or an agent with admin review).
 - How often the research reruns for each candidate, and how it stays inside the monthly AI spend cap in
