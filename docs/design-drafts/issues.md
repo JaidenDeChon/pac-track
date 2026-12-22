@@ -1,0 +1,88 @@
+# Issues pages — design draft
+
+Draft for review, Dec 22, 2026. Routes `/issues` and `/issues/[slug]` (PLAN.md, Routes). Built in the
+locked officeholder style (DESIGN.md, Official record page) and reusing its components: `StampInfo`,
+`RecordMoneyDonut`, `RecordTableDialog` + `RecordDataTable` ("View as table" on every chart),
+`RecordUsMoneyMap`, `RecordCommitteeAvatar`, `PartyChip`. Nothing here changes DESIGN.md yet; once the
+layout is approved, its sections move there.
+
+## Issues index (`/issues`)
+
+1. Title, then one line on what an issue page holds and why the first twelve are in this order (Pew).
+2. **Your issues**: the reader's issues (up to 3, from Settings) as cards, with **Change issues**.
+3. **All issues**: the 12 v1 lenses in Pew rank order. A card shows the rank, the name, and what is on
+   file: bills (and how many had a floor vote), groups with positions, and when positions were last
+   checked. With nothing reviewed it says "No positions reviewed yet." The reader's issues carry an
+   ink top rule and "Your issue".
+4. **More issues**: the next tier, plus a **Suggest an issue** card that opens `/suggest`.
+
+## Issue page (`/issues/[slug]`)
+
+1. **Header**: eyebrow with the Pew rank ("9 of 12 in Pew Research Center's ranking", or "More
+   issues"), the name in the display face, and one line on which bills are filed here and how, with
+   its source. **2026 / Career** switch (written to the URL as `cycle`), **Add to your issues**
+   (saved in the browser; disabled with a tooltip when the reader already follows 3), Share.
+2. **Figures strip**: Bills (with how many had a recorded vote), Groups with positions, and direct
+   contributions this cycle from the PACs of groups **in favor of** and **opposed to** the anchor bill,
+   as two separate cells. Each cell has its ⓘ with the data date and FEC file.
+3. **Bills**: snapping slides, newest first by anchor rule. Each slide: number, Congress and status;
+   title; the two summary lines (what it does, what it costs, or "No cost estimate on file"); sources;
+   floor votes by chamber with tally, date and roll call link; **✓ In favor** and **✕ Opposed** boxes
+   holding the groups (popover: stance, verbatim excerpt, source and date, date checked, the group's
+   PACs and FEC IDs); and **Money next to votes**: for members serving now who voted, direct
+   contributions this cycle from each side's PACs, by how they voted (Voted for, Voted against, Did
+   not vote), with the number of members each went to. Its table dialog lists every member. A bill
+   with no floor vote shows dashes.
+4. **Money from groups with positions**: a donut of direct contributions by PAC, grouped under each
+   side of the anchor bill; **Top recipients** for one side at a time (In favor / Opposed switch); a
+   map of the same side's money by the recipient's state.
+5. **Outside spending by these groups**: Supporting and Opposing one at a time, by candidate, with the
+   spending committee. Its own section, never added to direct money.
+6. **Positions on file**: every approved tag: group (with FEC IDs), stance on the bill, verbatim
+   excerpt, source with date, archived copy when on file, date checked, and "Matches source" or
+   "Re-checking". **Suggest a position or report an error** opens `/suggest`.
+7. **Sources and notes**, as on the record page.
+
+Empty issue: header, then one line that no positions have been reviewed yet and **Suggest a
+position**. Career with no career money: bills and positions stay; money sections give way to one
+line with a link back to 2026.
+
+## Anchor bill
+
+The donut, the figures and the top recipients split groups by their stance on one bill: the most
+recent bill in the issue with a recorded vote (the race card rule in PLAN.md). Groups with no
+position on it go under "No position on this bill".
+
+## Build notes
+
+- **Data.** No tags, `bill_issues` or roll calls are loaded yet, so the page reads a fixture
+  (`app/utils/issue-fixtures/`, marked FIXTURE in code) for gun policy only. Every other issue shows
+  the empty state. The fixture is drawn from real records: money from the FEC bulk file pas226 (file
+  dated Dec 20, 2026; memo entries left out), the Senate roll call on S. 2938 (65 to 33, June 23,
+  2022), and positions checked against each group's own statement on Dec 22, 2026. How to rebuild
+  it: `docs/design-drafts/issues-fixture/README.md`.
+- **Senate only for money next to votes.** House roll calls were not reachable from the build
+  sandbox, so the fixture covers senators. The layout is the same for the House.
+- **Left out of the fixture.** Gun Owners of America's statement on the Senate package does not name
+  the bill, so it would not pass tag verification as written; it is not shown.
+- **Outside spending** comes from pas2 24E/24A rows in the fixture. The real page reads the
+  deduplicated `outside_spending` table.
+- **Cost line for S. 2938** is CBO's figure for Division A as entered in the Congressional Record;
+  the real page uses the CBO estimate stored as published.
+- **"Add to your issues"** works for the 12 v1 lenses only, because Settings keeps v1 slugs. The next
+  tier has no button until Settings takes them.
+- **Not done in this draft:** the issue picker dialog, RSS and CSV buttons, the timeline, House money
+  next to votes, and the `/suggest` form fields for a new issue.
+
+## Open questions for the maintainer
+
+1. **How bills are filed under an issue.** The draft says CRS legislative subjects decide it
+   ("Firearms and explosives" for gun policy). Alternatives: a hand-kept list per issue, or both
+   (subjects propose, a reviewer approves).
+2. **A group's statement and its PACs.** The draft applies an organization's statement (for example
+   NRA-ILA's) to the PACs connected to it (NRA Political Victory Fund) and counts their money on that
+   side. Should a statement only count for a PAC when the PAC itself, or its FEC-listed connected
+   organization, made it?
+3. **Reader-added issues.** The draft takes new issues (a specific conflict, one group's PACs) only
+   as suggestions an admin reviews. Should readers instead be able to build their own issue from any
+   bills and groups, kept in the browser and shareable by URL?
