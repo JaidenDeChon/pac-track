@@ -30,6 +30,41 @@ and per race, so gaps are visible and shrinking.
 - The project rules still hold: positions are stated with neutral stance words (supports, opposes), each with
   its evidence and an archived copy, and go through review before they show (docs/PLAN.md, Tag pipeline).
 
+## Readers' own API key (optional)
+
+Jaiden's addition (voice call): "Let's make it an option for users of the Pac Tracker app to plug in their own
+API key in order to have their LLM service of choice perform the research on their chosen topics if they don't
+want to wait."
+
+**What it does.** An optional setting where a reader adds an API key for an LLM provider they choose. The app
+then runs the research for that reader's chosen topics right away, with their key, instead of waiting for the
+scheduled loop. Readers without a key see the same results once the loop reaches those topics.
+
+**Keeping the key safe.** A reader's key is a secret, so:
+
+- It is sent once, over HTTPS, to the server and never stored in the browser (not in local storage or cookies).
+- It is stored encrypted at rest, with the encryption key held outside the database (for example in the
+  hosting provider's secret store), and only the server can decrypt it when it starts a run.
+- It is never logged, never put in error reports or the run report, and never returned to the browser. The
+  settings page shows only that a key is on file, the provider, and its last four characters.
+- The reader can replace or delete it at any time; deleting removes it at once, not at the next cleanup.
+- It is used only for that reader's own research runs, with a per-run and per-day request cap the reader sets,
+  so a bug can't spend their money without limit.
+- Reading still needs no sign-in, but a stored key needs some way to tie it to the reader. Two options to
+  decide later: an email-verified contributor account (planned in docs/PLAN.md for after launch), or keeping the
+  key in the server's memory for that one run only and never storing it.
+
+**Keeping the shared data trustworthy.** A reader's run fills in positions faster, but on the same terms as the
+loop's own research:
+
+- Each position must carry its source URL and an archived copy, and the source must be one the pipeline accepts
+  (docs/PLAN.md, Tag pipeline and Stated reasons).
+- Results from a reader's run go into the same review queue as the loop's; they show to that reader right away,
+  marked as pending review, and to everyone else only after review.
+- The pipeline's own check re-reads each cited source and confirms the claim before review, so a different
+  model or a prompt change on the reader's side can't add an unsupported position.
+- Which provider and model produced a position, and that it came from a reader's key, is recorded with it.
+
 ## Open, for later
 
 - How suggestions are merged (by an agent, by an admin, or an agent with admin review).
