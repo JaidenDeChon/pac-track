@@ -45,7 +45,7 @@ Delete the fixture once the API reads `bills`, `bill_summaries`, `bill_documents
 
 ## Open questions for the maintainer
 
-1. Beside the votes, the draft shows only LD-203 money from groups that lobbied on the bill. Should it also show each voter's FEC "From PACs" total by how they voted (not tied to this bill), or stay with money that is?
+1. ~~Beside the votes, should the page also show each voter's FEC "From PACs" total by how they voted?~~ Answered Dec 22, 2026: no. The bill page shows only money from groups that lobbied on the bill; each member's overall PAC totals stay on their own record page.
 2. Which lobbying filings count for a bill: any filing that names it or an earlier bill under the same name (S. 394, S. 919), or only filings that name this bill number, and should filings about carrying out the law after it passed count too?
 3. Which vote should the page open on: the passage vote in the chamber where the bill started (this draft), or the most recent vote?
 
