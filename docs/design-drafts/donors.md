@@ -32,7 +32,7 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 
 ## Data
 
-- `supabase/migrations/20261222010000_donor_pages.sql`: `public.donor_profile(slug, cycle)` and `public.donor_directory(...)`, both security invoker, granted to anon. Each kind of money comes back in its own field with its own data date and filing; career adds one kind across cycles only. An FEC committee ID redirects to the slug.
+- `supabase/migrations/20261223224500_donor_pages.sql`: `public.donor_profile(slug, cycle)` and `public.donor_directory(...)`, both security invoker, granted to anon. Each kind of money comes back in its own field with its own data date and filing; career adds one kind across cycles only. An FEC committee ID redirects to the slug.
 - A campaign committee's transfers to its own candidate are left out of "To candidates" (they move money inside one campaign).
 - Committees only, so the functions read `recipient_donor_totals` directly: donor matching (`donor_canonical`) merges individual records only, and a committee's donor record is always its own canonical record.
 - Timing on the full 2026 load (local Postgres): profile about 50 ms, directory about 0.5 s. The NAR PAC profile payload is about 220 kB (517 recipients); trimming unused recipient fields would cut it.
@@ -57,3 +57,7 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 
 - Record pages count a campaign's transfers to its own candidate as PAC money: on the 2026 load, 63 candidates, about $3.9M (for example, $3.11M of Colin Allred's $3.23M "From PACs" is from his own House committee). The donor pages leave these out. Worth a fix in the ingest or `official_record`.
 - Employer names are as filed, so one employer can appear under several spellings ("EXP REALTY", "EXP REALTY, LLC"). The same is true on record pages.
+
+## Migration order
+
+`supabase db push` refuses a migration dated earlier than the newest one already in production. The donor pages migration was re-dated to `20261223224500` so it lands after `20261222031500_race_record.sql` (races page) and `20261223010000_own_committee_transfers.sql` (own-campaign transfers fix). If another migration dated later than this one reaches production first, this file gets re-dated again before merge.

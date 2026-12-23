@@ -1,6 +1,6 @@
 /**
  * Shapes returned by public.donor_profile and public.donor_directory
- * (supabase/migrations/20261222010000_donor_pages.sql). Committees only: individual donors
+ * (supabase/migrations/20261223224500_donor_pages.sql). Committees only: individual donors
  * appear on recipients' pages, not here. Every amount keeps its own data date and filing;
  * none of them is a sum of two kinds of money.
  */
