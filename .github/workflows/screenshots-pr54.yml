@@ -1,0 +1,79 @@
+# Temporary: before and after screenshots of the donor pages for PR 54, on committee-level
+# FEC 2026 data kept on the ui-screenshots-pr-54-data branch. Removed again before merge;
+# the repo-wide UI screenshots check (PR 55) replaces it.
+name: PR 54 screenshots
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    if: github.head_ref == 'claude/donors-page-draft'
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Database
+        run: |
+          git fetch -q origin ui-screenshots-pr-54-data
+          psql -h localhost -U postgres -qc 'create database shots_after'
+          { cat test/db/supabase-stub.sql; for f in $(ls supabase/migrations/*.sql | sort); do cat "$f"; echo; done; git show FETCH_HEAD:seed-real.sql.gz | gunzip; } \
+            | psql -h localhost -U postgres -d shots_after -q -v ON_ERROR_STOP=1
+      - name: Build the PR
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          mv .output /tmp/after
+          cp .github/screenshots-pr54/*.mjs /tmp/
+      - name: Build main
+        run: |
+          git worktree add /tmp/main origin/main
+          cd /tmp/main
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Serve both
+        run: |
+          cd /tmp && npm init -y >/dev/null && npm i --no-save pg@8 playwright@1.57.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          PORT=54321 DB_URL=postgres://postgres:postgres@localhost:5432/shots_after nohup node /tmp/rpc-stub.mjs > /tmp/stub-after.log 2>&1 &
+          NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local PORT=3300 nohup node /tmp/after/server/index.mjs > /tmp/after.log 2>&1 &
+          NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local PORT=3301 nohup node /tmp/main/.output/server/index.mjs > /tmp/before.log 2>&1 &
+          sleep 5
+          curl -sf localhost:3300/donors >/dev/null && curl -s -o /dev/null localhost:3301/
+      - name: Screenshots
+        run: cd /tmp && node /tmp/shoot.mjs /tmp/shots
+      - name: Push images
+        run: |
+          cd /tmp/shots
+          git init -q -b ui-screenshots-pr-54
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          mkdir -p pr-54 && mv *.png pr-54/
+          git add . && git commit -qm "PR 54 screenshots for ${{ github.event.pull_request.head.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ui-screenshots-pr-54
+      - if: failure()
+        run: tail -50 /tmp/*.log || true
