@@ -1,0 +1,22 @@
+{
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 },
+    { "name": "phone", "width": 390, "height": 844, "mobile": true }
+  ],
+  "themes": [
+    { "name": "light", "color_scheme": "light", "local_storage": { "nuxt-color-mode": "light" } },
+    { "name": "dark", "color_scheme": "dark", "local_storage": { "nuxt-color-mode": "dark" } }
+  ],
+  "wait_ms": 1200,
+  "routes": [
+    { "name": "Home", "path": "/" },
+    { "name": "Officials", "path": "/officials" },
+    { "name": "Officeholder record", "path": "/officials/ruben-gallego" },
+    { "name": "Officeholder PAC money", "path": "/officials/ruben-gallego/pac-money" },
+    { "name": "Races", "path": "/races" },
+    { "name": "Issues", "path": "/issues" },
+    { "name": "Bills", "path": "/bills" },
+    { "name": "Donors", "path": "/donors" },
+    { "name": "Methodology", "path": "/methodology" }
+  ]
+}
