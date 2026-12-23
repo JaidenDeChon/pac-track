@@ -1,5 +1,5 @@
 /**
- * Shapes returned by public.officials_directory (supabase/migrations/20261220040000_officials_directory.sql).
+ * Shapes returned by public.officials_directory (supabase/migrations/20261223020000_officials_directory.sql).
  * Each figure keeps its own data date and filing; none is a sum of two kinds of money.
  * A null figure means that kind of money has not been loaded for the person.
  */

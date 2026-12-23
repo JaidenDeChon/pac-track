@@ -108,7 +108,7 @@ describe('directory display', () => {
 
 describe('states', () => {
   it('match the names the database sorts by, in the same order', () => {
-    const sql = readFileSync(join(import.meta.dirname, '../supabase/migrations/20261220040000_officials_directory.sql'), 'utf8')
+    const sql = readFileSync(join(import.meta.dirname, '../supabase/migrations/20261223020000_officials_directory.sql'), 'utf8')
     const pairs = [...sql.matchAll(/\('([a-z]{2})', '([^']+)'\)/g)].map(m => ({ code: m[1], name: m[2] }))
     expect(pairs).toEqual([...STATES])
     expect([...STATES].sort((a, b) => a.name.localeCompare(b.name, 'en'))).toEqual([...STATES])
