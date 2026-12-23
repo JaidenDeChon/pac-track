@@ -11,6 +11,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - **Tags are positions with evidence, never labels.** Example: "Supports [bill/policy]. Source: group's 2025 legislative scorecard, item 4."
 - **No sign-in to read.** Email-verified identity only for contributors (proposing tags, voting) and email digests.
 - **Open source, AGPL-3.0.**
+- **Site text is CC BY 4.0** (decided Dec 23, 2026): methodology, coverage, corrections, terms, privacy and summaries written for the site. Government data (FEC, Arizona Secretary of State, Congress, lda.gov) is public record and not covered. Stated on Terms, Methodology and in the footer.
 
 ## Roadmap
 
