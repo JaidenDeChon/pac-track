@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /*
  * PAC money to the members who voted (design draft, maintainer's call Dec 22, 2026): each voter's
- * campaign money from PACs in the current cycle, the record page's "From PACs" figure, split by
- * how they voted on the chosen roll call. It is all PAC money, not tied to this bill, so it is
+ * contributions from PACs and other committees in the current cycle, as the campaign reported
+ * them (FEC candidate summary, the "reported receipts" line on record pages), split by how they
+ * voted on the chosen roll call. It is all PAC money, not tied to this bill, so it is
  * labeled that way and kept apart from the lobbying groups' LD-203 money; the two are never added.
- * Each member's figure keeps its own data date and FEC filing in the table.
+ * Each member's figure keeps its own data date and FEC source in the table.
  */
 import type { BillMember, BillPage, MemberPacMoney, RollCall, VotePosition } from '#shared/types/bill'
 import type { Column } from '../record/DataTable.vue'
@@ -12,7 +13,7 @@ import { CURRENT_CYCLE } from '#shared/utils/period'
 import { formatDate, formatUsd } from '~/utils/format'
 import { compactUsd, sumUsd } from '~/utils/money'
 import { POSITION_COLOR, POSITION_LABEL, POSITIONS, rollCallLabel } from '~/utils/bill'
-import { filingSource, partyInfo } from '~/utils/record'
+import { partyInfo } from '~/utils/record'
 
 const props = defineProps<{
   bill: BillPage
@@ -44,7 +45,7 @@ const columns: Column<Row>[] = [
   { key: 'party', label: 'Party', sort: r => r.party ?? 'ZZZ', text: r => r.party ? partyInfo(r.party).name : '—', wide: true },
   { key: 'position', label: 'Vote', sort: r => POSITIONS.indexOf(r.position), text: r => POSITION_LABEL[r.position] },
   { key: 'from_pacs', label: `From PACs, ${CURRENT_CYCLE}`, numeric: true, sort: r => r.pac_money.from_pacs, text: r => formatUsd(r.pac_money.from_pacs) },
-  { key: 'stamp', label: 'Data', wide: true, sort: r => r.pac_money.as_of, text: r => `${formatDate(r.pac_money.as_of)} · ${filingSource('us', r.pac_money.filing_id)}` }
+  { key: 'stamp', label: 'Data', wide: true, sort: r => r.pac_money.as_of, text: r => `Through ${formatDate(r.pac_money.as_of)} · ${r.pac_money.source}` }
 ]
 const dot = (p: VotePosition) => POSITION_COLOR[p]
 </script>
@@ -61,8 +62,8 @@ const dot = (p: VotePosition) => POSITION_COLOR[p]
       All PAC money to the members who voted
       <StampInfo
         label="About all PAC money to the members who voted"
-        :note="`Each member's direct contributions from PACs in ${cycle}, net of refunds, as on their record page. This is all PAC money to their campaign, not tied to this bill, and a separate figure from the lobbying groups' money above; the two are never added. Each member's data date and FEC filing are in the table.`"
-        :stamps="latest ? [{ label: 'Latest', asOf: latest, source: 'FEC filings, one per member (see table)' }] : []"
+        :note="`Contributions from PACs and other committees to each member's campaign in ${cycle}, as the campaign reported them to the FEC (the same line as the reported receipts on their record page). This is all PAC money to the campaign, not tied to this bill, and a separate figure from the lobbying groups' money; the two are never added. Each member's report date and FEC source are in the table.`"
+        :stamps="latest ? [{ label: 'Latest report', asOf: latest, source: withMoney[0]?.pac_money.source.split(',')[0] ?? null }] : []"
       />
     </h2>
     <p class="mt-1 text-sm text-muted">

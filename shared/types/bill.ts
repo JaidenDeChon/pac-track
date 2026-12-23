@@ -24,19 +24,21 @@ export interface BillMember {
   /** Record page slug, when the member is matched to a person. */
   slug: string | null
   position: VotePosition
-  /**
-   * The member's campaign money from PACs for the current cycle (record page "From PACs"):
-   * all PAC contributions, not tied to this bill. Null when not loaded.
-   */
+  /** The member's campaign money from PACs this cycle: all PAC money, not tied to this bill. Null when not loaded. */
   pac_money: MemberPacMoney | null
 }
 
-/** Direct PAC contributions to a member's campaign in one cycle, net of refunds (FEC). */
+/**
+ * Contributions from PACs and other committees to a member's campaign in one cycle, as the
+ * campaign reported them (FEC candidate summary, the "reported receipts" line on record pages).
+ */
 export interface MemberPacMoney {
   cycle: number
   from_pacs: number
+  /** Coverage end date of the campaign's latest report. */
   as_of: string
-  filing_id: string
+  /** e.g. "FEC file weball26, candidate S4AZ00139" */
+  source: string
 }
 
 export interface RollCall {

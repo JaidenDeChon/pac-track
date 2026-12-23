@@ -13,8 +13,9 @@
  *  - actions: the bill status file (BILLSTATUS-119s1582.xml, govinfo), main steps only; roll calls
  *    262, 263 and 312 are on the timeline but their member votes are not in the fixture
  *  - summary lines: drafted from the CRS Insight and the CBO estimate, not reviewed
- *  - members' FEC "From PACs" totals (pac_money) are null: the FEC files could not be fetched from
- *    the drafting session
+ *  - senators' PAC money (pac_money): OTHER_POL_CMTE_CONTRIB from the FEC candidate summary file
+ *    weball26 (downloaded Dec 23, 2026), matched by last name and state; House members are null
+ *    because they are not joined to people in this fixture
  * Delete this file once the page reads from the database (bills, roll_calls, votes, lda_*).
  */
 import type { BillPage } from '#shared/types/bill'
@@ -4116,7 +4117,12 @@ export const billFixture: BillPage = {
           state: 'MD',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 519750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MD00327'
+          }
         },
         {
           key: 'baldwin-wi',
@@ -4125,7 +4131,12 @@ export const billFixture: BillPage = {
           state: 'WI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 230658.4,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2WI00219'
+          }
         },
         {
           key: 'banks-in',
@@ -4134,7 +4145,12 @@ export const billFixture: BillPage = {
           state: 'IN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 593769.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4IN00196'
+          }
         },
         {
           key: 'barrasso-wy',
@@ -4143,7 +4159,12 @@ export const billFixture: BillPage = {
           state: 'WY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 427749.33,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6WY00068'
+          }
         },
         {
           key: 'bennet-co',
@@ -4152,7 +4173,12 @@ export const billFixture: BillPage = {
           state: 'CO',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 24500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0CO00211'
+          }
         },
         {
           key: 'blackburn-tn',
@@ -4161,7 +4187,12 @@ export const billFixture: BillPage = {
           state: 'TN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 132500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8TN00337'
+          }
         },
         {
           key: 'blumenthal-ct',
@@ -4170,7 +4201,12 @@ export const billFixture: BillPage = {
           state: 'CT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 112000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0CT00177'
+          }
         },
         {
           key: 'blunt-rochester-de',
@@ -4179,7 +4215,12 @@ export const billFixture: BillPage = {
           state: 'DE',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 354000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4DE00060'
+          }
         },
         {
           key: 'booker-nj',
@@ -4188,7 +4229,12 @@ export const billFixture: BillPage = {
           state: 'NJ',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 518516.47,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4NJ00185'
+          }
         },
         {
           key: 'boozman-ar',
@@ -4197,7 +4243,12 @@ export const billFixture: BillPage = {
           state: 'AR',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 302200.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0AR00150'
+          }
         },
         {
           key: 'britt-al',
@@ -4206,7 +4257,12 @@ export const billFixture: BillPage = {
           state: 'AL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 490500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2AL00145'
+          }
         },
         {
           key: 'budd-nc',
@@ -4215,7 +4271,12 @@ export const billFixture: BillPage = {
           state: 'NC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 338750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2NC00505'
+          }
         },
         {
           key: 'cantwell-wa',
@@ -4224,7 +4285,12 @@ export const billFixture: BillPage = {
           state: 'WA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 0.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8WA00194'
+          }
         },
         {
           key: 'capito-wv',
@@ -4233,7 +4299,12 @@ export const billFixture: BillPage = {
           state: 'WV',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2114437.02,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4WV00159'
+          }
         },
         {
           key: 'cassidy-la',
@@ -4242,7 +4313,12 @@ export const billFixture: BillPage = {
           state: 'LA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1739509.52,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4LA00107'
+          }
         },
         {
           key: 'collins-me',
@@ -4251,7 +4327,12 @@ export const billFixture: BillPage = {
           state: 'ME',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1728203.75,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6ME00159'
+          }
         },
         {
           key: 'coons-de',
@@ -4260,7 +4341,12 @@ export const billFixture: BillPage = {
           state: 'DE',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1724186.74,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0DE00092'
+          }
         },
         {
           key: 'cornyn-tx',
@@ -4269,7 +4355,12 @@ export const billFixture: BillPage = {
           state: 'TX',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1479731.99,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S2TX00106'
+          }
         },
         {
           key: 'cortez-masto-nv',
@@ -4278,7 +4369,12 @@ export const billFixture: BillPage = {
           state: 'NV',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 321135.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6NV00200'
+          }
         },
         {
           key: 'cotton-ar',
@@ -4287,7 +4383,12 @@ export const billFixture: BillPage = {
           state: 'AR',
           slug: null,
           position: 'not_voting',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1412350.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4AR00103'
+          }
         },
         {
           key: 'cramer-nd',
@@ -4296,7 +4397,12 @@ export const billFixture: BillPage = {
           state: 'ND',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 234000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8ND00120'
+          }
         },
         {
           key: 'crapo-id',
@@ -4305,7 +4411,12 @@ export const billFixture: BillPage = {
           state: 'ID',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 417000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8ID00027'
+          }
         },
         {
           key: 'cruz-tx',
@@ -4314,7 +4425,12 @@ export const billFixture: BillPage = {
           state: 'TX',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 538050.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2TX00312'
+          }
         },
         {
           key: 'curtis-ut',
@@ -4323,7 +4439,12 @@ export const billFixture: BillPage = {
           state: 'UT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 454500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4UT00282'
+          }
         },
         {
           key: 'daines-mt',
@@ -4332,7 +4453,12 @@ export const billFixture: BillPage = {
           state: 'MT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1352050.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2MT00096'
+          }
         },
         {
           key: 'duckworth-il',
@@ -4341,7 +4467,12 @@ export const billFixture: BillPage = {
           state: 'IL',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 170300.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6IL00292'
+          }
         },
         {
           key: 'durbin-il',
@@ -4350,7 +4481,12 @@ export const billFixture: BillPage = {
           state: 'IL',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 7000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6IL00151'
+          }
         },
         {
           key: 'ernst-ia',
@@ -4359,7 +4495,12 @@ export const billFixture: BillPage = {
           state: 'IA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 637250.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4IA00129'
+          }
         },
         {
           key: 'fetterman-pa',
@@ -4368,7 +4509,12 @@ export const billFixture: BillPage = {
           state: 'PA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 40500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6PA00274'
+          }
         },
         {
           key: 'fischer-ne',
@@ -4377,7 +4523,12 @@ export const billFixture: BillPage = {
           state: 'NE',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 399154.16,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2NE00094'
+          }
         },
         {
           key: 'gallego-az',
@@ -4386,7 +4537,12 @@ export const billFixture: BillPage = {
           state: 'AZ',
           slug: 'ruben-gallego',
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 503162.83,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4AZ00139'
+          }
         },
         {
           key: 'gillibrand-ny',
@@ -4395,7 +4551,12 @@ export const billFixture: BillPage = {
           state: 'NY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 198193.49,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0NY00410'
+          }
         },
         {
           key: 'graham-sc',
@@ -4404,7 +4565,12 @@ export const billFixture: BillPage = {
           state: 'SC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 739473.68,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0SC00149'
+          }
         },
         {
           key: 'grassley-ia',
@@ -4413,7 +4579,12 @@ export const billFixture: BillPage = {
           state: 'IA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 71500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0IA00028'
+          }
         },
         {
           key: 'hagerty-tn',
@@ -4422,7 +4593,12 @@ export const billFixture: BillPage = {
           state: 'TN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1883000.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0TN00169'
+          }
         },
         {
           key: 'hassan-nh',
@@ -4431,7 +4607,12 @@ export const billFixture: BillPage = {
           state: 'NH',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 654880.77,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6NH00091'
+          }
         },
         {
           key: 'hawley-mo',
@@ -4440,7 +4621,12 @@ export const billFixture: BillPage = {
           state: 'MO',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 31450.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8MO00160'
+          }
         },
         {
           key: 'heinrich-nm',
@@ -4449,7 +4635,12 @@ export const billFixture: BillPage = {
           state: 'NM',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 506421.39,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2NM00088'
+          }
         },
         {
           key: 'hickenlooper-co',
@@ -4458,7 +4649,12 @@ export const billFixture: BillPage = {
           state: 'CO',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1124795.77,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0CO00575'
+          }
         },
         {
           key: 'hirono-hi',
@@ -4467,7 +4663,12 @@ export const billFixture: BillPage = {
           state: 'HI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 54500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2HI00106'
+          }
         },
         {
           key: 'hoeven-nd',
@@ -4476,7 +4677,12 @@ export const billFixture: BillPage = {
           state: 'ND',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 207050.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0ND00093'
+          }
         },
         {
           key: 'husted-oh',
@@ -4485,7 +4691,12 @@ export const billFixture: BillPage = {
           state: 'OH',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2870860.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6OH00304'
+          }
         },
         {
           key: 'hyde-smith-ms',
@@ -4494,7 +4705,12 @@ export const billFixture: BillPage = {
           state: 'MS',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1386155.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8MS00261'
+          }
         },
         {
           key: 'johnson-wi',
@@ -4503,7 +4719,12 @@ export const billFixture: BillPage = {
           state: 'WI',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 40000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0WI00197'
+          }
         },
         {
           key: 'justice-wv',
@@ -4512,7 +4733,12 @@ export const billFixture: BillPage = {
           state: 'WV',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 38750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4WV00332'
+          }
         },
         {
           key: 'kaine-va',
@@ -4521,7 +4747,12 @@ export const billFixture: BillPage = {
           state: 'VA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 151504.02,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2VA00142'
+          }
         },
         {
           key: 'kelly-az',
@@ -4530,7 +4761,12 @@ export const billFixture: BillPage = {
           state: 'AZ',
           slug: null,
           position: 'not_voting',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 35750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0AZ00350'
+          }
         },
         {
           key: 'kennedy-la',
@@ -4539,7 +4775,12 @@ export const billFixture: BillPage = {
           state: 'LA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 120100.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4LA00065'
+          }
         },
         {
           key: 'kim-nj',
@@ -4548,7 +4789,12 @@ export const billFixture: BillPage = {
           state: 'NJ',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 77505.01,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4NJ00466'
+          }
         },
         {
           key: 'king-me',
@@ -4557,7 +4803,12 @@ export const billFixture: BillPage = {
           state: 'ME',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 34500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2ME00109'
+          }
         },
         {
           key: 'klobuchar-mn',
@@ -4566,7 +4817,12 @@ export const billFixture: BillPage = {
           state: 'MN',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 159000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6MN00267'
+          }
         },
         {
           key: 'lankford-ok',
@@ -4575,7 +4831,12 @@ export const billFixture: BillPage = {
           state: 'OK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 397750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4OK00232'
+          }
         },
         {
           key: 'lee-ut',
@@ -4584,7 +4845,12 @@ export const billFixture: BillPage = {
           state: 'UT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 264974.61,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0UT00165'
+          }
         },
         {
           key: 'lujan-nm',
@@ -4593,7 +4859,12 @@ export const billFixture: BillPage = {
           state: 'NM',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2196046.09,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0NM00058'
+          }
         },
         {
           key: 'lummis-wy',
@@ -4602,7 +4873,12 @@ export const billFixture: BillPage = {
           state: 'WY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 697132.24,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0WY00137'
+          }
         },
         {
           key: 'markey-ma',
@@ -4611,7 +4887,12 @@ export const billFixture: BillPage = {
           state: 'MA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 733540.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4MA00028'
+          }
         },
         {
           key: 'marshall-ks',
@@ -4620,7 +4901,12 @@ export const billFixture: BillPage = {
           state: 'KS',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2032775.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0KS00315'
+          }
         },
         {
           key: 'mcconnell-ky',
@@ -4629,7 +4915,12 @@ export const billFixture: BillPage = {
           state: 'KY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 15000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2KY00012'
+          }
         },
         {
           key: 'mccormick-pa',
@@ -4638,7 +4929,12 @@ export const billFixture: BillPage = {
           state: 'PA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 779750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2PA00661'
+          }
         },
         {
           key: 'merkley-or',
@@ -4647,7 +4943,12 @@ export const billFixture: BillPage = {
           state: 'OR',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 612645.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8OR00207'
+          }
         },
         {
           key: 'moody-fl',
@@ -4656,7 +4957,12 @@ export const billFixture: BillPage = {
           state: 'FL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2575500.0,
+            as_of: '2026-12-03',
+            source: 'FEC file weball26, candidate S6FL00640'
+          }
         },
         {
           key: 'moran-ks',
@@ -4665,7 +4971,12 @@ export const billFixture: BillPage = {
           state: 'KS',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 404450.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0KS00091'
+          }
         },
         {
           key: 'moreno-oh',
@@ -4674,7 +4985,12 @@ export const billFixture: BillPage = {
           state: 'OH',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 307871.32,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4OH00192'
+          }
         },
         {
           key: 'mullin-ok',
@@ -4683,7 +4999,12 @@ export const billFixture: BillPage = {
           state: 'OK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1098238.12,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2OK00186'
+          }
         },
         {
           key: 'murkowski-ak',
@@ -4692,7 +5013,12 @@ export const billFixture: BillPage = {
           state: 'AK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 376800.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4AK00099'
+          }
         },
         {
           key: 'murphy-ct',
@@ -4701,7 +5027,12 @@ export const billFixture: BillPage = {
           state: 'CT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 0.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2CT00132'
+          }
         },
         {
           key: 'murray-wa',
@@ -4710,7 +5041,12 @@ export const billFixture: BillPage = {
           state: 'WA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 338200.01,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2WA00189'
+          }
         },
         {
           key: 'ossoff-ga',
@@ -4719,7 +5055,12 @@ export const billFixture: BillPage = {
           state: 'GA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1131217.12,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8GA00180'
+          }
         },
         {
           key: 'padilla-ca',
@@ -4728,7 +5069,12 @@ export const billFixture: BillPage = {
           state: 'CA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 196005.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2CA00955'
+          }
         },
         {
           key: 'paul-ky',
@@ -4737,7 +5083,12 @@ export const billFixture: BillPage = {
           state: 'KY',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 100546.15,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0KY00156'
+          }
         },
         {
           key: 'peters-mi',
@@ -4746,7 +5097,12 @@ export const billFixture: BillPage = {
           state: 'MI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 9500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MI00355'
+          }
         },
         {
           key: 'reed-ri',
@@ -4755,7 +5111,12 @@ export const billFixture: BillPage = {
           state: 'RI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1449350.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6RI00163'
+          }
         },
         {
           key: 'ricketts-ne',
@@ -4764,7 +5125,12 @@ export const billFixture: BillPage = {
           state: 'NE',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2032380.93,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6NE00129'
+          }
         },
         {
           key: 'risch-id',
@@ -4773,7 +5139,12 @@ export const billFixture: BillPage = {
           state: 'ID',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1179530.6,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8ID00092'
+          }
         },
         {
           key: 'rosen-nv',
@@ -4782,7 +5153,12 @@ export const billFixture: BillPage = {
           state: 'NV',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 263500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8NV00156'
+          }
         },
         {
           key: 'rounds-sd',
@@ -4791,7 +5167,12 @@ export const billFixture: BillPage = {
           state: 'SD',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1756700.01,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4SD00049'
+          }
         },
         {
           key: 'sanders-vt',
@@ -4800,7 +5181,12 @@ export const billFixture: BillPage = {
           state: 'VT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 27.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4VT00033'
+          }
         },
         {
           key: 'schatz-hi',
@@ -4809,7 +5195,12 @@ export const billFixture: BillPage = {
           state: 'HI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 454947.21,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4HI00136'
+          }
         },
         {
           key: 'schiff-ca',
@@ -4818,7 +5209,12 @@ export const billFixture: BillPage = {
           state: 'CA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 79401.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4CA00555'
+          }
         },
         {
           key: 'schmitt-mo',
@@ -4827,7 +5223,12 @@ export const billFixture: BillPage = {
           state: 'MO',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 270000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2MO00544'
+          }
         },
         {
           key: 'schumer-ny',
@@ -4836,7 +5237,12 @@ export const billFixture: BillPage = {
           state: 'NY',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 162875.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8NY00082'
+          }
         },
         {
           key: 'scott-fl',
@@ -4845,7 +5251,12 @@ export const billFixture: BillPage = {
           state: 'FL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 108687.18,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8FL00273'
+          }
         },
         {
           key: 'scott-sc',
@@ -4854,7 +5265,12 @@ export const billFixture: BillPage = {
           state: 'SC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 241800.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4SC00240'
+          }
         },
         {
           key: 'shaheen-nh',
@@ -4863,7 +5279,12 @@ export const billFixture: BillPage = {
           state: 'NH',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 54526.58,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0NH00219'
+          }
         },
         {
           key: 'sheehy-mt',
@@ -4872,7 +5293,12 @@ export const billFixture: BillPage = {
           state: 'MT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 502125.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MT00183'
+          }
         },
         {
           key: 'slotkin-mi',
@@ -4881,7 +5307,12 @@ export const billFixture: BillPage = {
           state: 'MI',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 37500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MI00470'
+          }
         },
         {
           key: 'smith-mn',
@@ -4890,7 +5321,12 @@ export const billFixture: BillPage = {
           state: 'MN',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 23000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8MN00578'
+          }
         },
         {
           key: 'sullivan-ak',
@@ -4899,7 +5335,12 @@ export const billFixture: BillPage = {
           state: 'AK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2412538.81,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4AK00214'
+          }
         },
         {
           key: 'thune-sd',
@@ -4908,7 +5349,12 @@ export const billFixture: BillPage = {
           state: 'SD',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 849000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2SD00068'
+          }
         },
         {
           key: 'tillis-nc',
@@ -4917,7 +5363,12 @@ export const billFixture: BillPage = {
           state: 'NC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1483500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4NC00162'
+          }
         },
         {
           key: 'tuberville-al',
@@ -4926,7 +5377,12 @@ export const billFixture: BillPage = {
           state: 'AL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 127500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0AL00230'
+          }
         },
         {
           key: 'van-hollen-md',
@@ -4935,7 +5391,12 @@ export const billFixture: BillPage = {
           state: 'MD',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 84240.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6MD03441'
+          }
         },
         {
           key: 'warner-va',
@@ -4944,7 +5405,12 @@ export const billFixture: BillPage = {
           state: 'VA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2619240.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6VA00093'
+          }
         },
         {
           key: 'warnock-ga',
@@ -4953,7 +5419,12 @@ export const billFixture: BillPage = {
           state: 'GA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 91500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0GA00559'
+          }
         },
         {
           key: 'warren-ma',
@@ -4962,7 +5433,12 @@ export const billFixture: BillPage = {
           state: 'MA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 25000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2MA00170'
+          }
         },
         {
           key: 'welch-vt',
@@ -4971,7 +5447,12 @@ export const billFixture: BillPage = {
           state: 'VT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 45000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2VT00235'
+          }
         },
         {
           key: 'whitehouse-ri',
@@ -4980,7 +5461,12 @@ export const billFixture: BillPage = {
           state: 'RI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 60440.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6RI00221'
+          }
         },
         {
           key: 'wicker-ms',
@@ -4989,7 +5475,12 @@ export const billFixture: BillPage = {
           state: 'MS',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 138500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8MS00196'
+          }
         },
         {
           key: 'wyden-or',
@@ -4998,7 +5489,12 @@ export const billFixture: BillPage = {
           state: 'OR',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 372500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6OR00110'
+          }
         },
         {
           key: 'young-in',
@@ -5007,7 +5503,12 @@ export const billFixture: BillPage = {
           state: 'IN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 748785.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6IN00191'
+          }
         }
       ],
       source_url: 'https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00318.htm',
@@ -5057,7 +5558,12 @@ export const billFixture: BillPage = {
           state: 'MD',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 519750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MD00327'
+          }
         },
         {
           key: 'baldwin-wi',
@@ -5066,7 +5572,12 @@ export const billFixture: BillPage = {
           state: 'WI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 230658.4,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2WI00219'
+          }
         },
         {
           key: 'banks-in',
@@ -5075,7 +5586,12 @@ export const billFixture: BillPage = {
           state: 'IN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 593769.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4IN00196'
+          }
         },
         {
           key: 'barrasso-wy',
@@ -5084,7 +5600,12 @@ export const billFixture: BillPage = {
           state: 'WY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 427749.33,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6WY00068'
+          }
         },
         {
           key: 'bennet-co',
@@ -5093,7 +5614,12 @@ export const billFixture: BillPage = {
           state: 'CO',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 24500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0CO00211'
+          }
         },
         {
           key: 'blackburn-tn',
@@ -5102,7 +5628,12 @@ export const billFixture: BillPage = {
           state: 'TN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 132500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8TN00337'
+          }
         },
         {
           key: 'blumenthal-ct',
@@ -5111,7 +5642,12 @@ export const billFixture: BillPage = {
           state: 'CT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 112000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0CT00177'
+          }
         },
         {
           key: 'blunt-rochester-de',
@@ -5120,7 +5656,12 @@ export const billFixture: BillPage = {
           state: 'DE',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 354000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4DE00060'
+          }
         },
         {
           key: 'booker-nj',
@@ -5129,7 +5670,12 @@ export const billFixture: BillPage = {
           state: 'NJ',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 518516.47,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4NJ00185'
+          }
         },
         {
           key: 'boozman-ar',
@@ -5138,7 +5684,12 @@ export const billFixture: BillPage = {
           state: 'AR',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 302200.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0AR00150'
+          }
         },
         {
           key: 'britt-al',
@@ -5147,7 +5698,12 @@ export const billFixture: BillPage = {
           state: 'AL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 490500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2AL00145'
+          }
         },
         {
           key: 'budd-nc',
@@ -5156,7 +5712,12 @@ export const billFixture: BillPage = {
           state: 'NC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 338750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2NC00505'
+          }
         },
         {
           key: 'cantwell-wa',
@@ -5165,7 +5726,12 @@ export const billFixture: BillPage = {
           state: 'WA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 0.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8WA00194'
+          }
         },
         {
           key: 'capito-wv',
@@ -5174,7 +5740,12 @@ export const billFixture: BillPage = {
           state: 'WV',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2114437.02,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4WV00159'
+          }
         },
         {
           key: 'cassidy-la',
@@ -5183,7 +5754,12 @@ export const billFixture: BillPage = {
           state: 'LA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1739509.52,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4LA00107'
+          }
         },
         {
           key: 'collins-me',
@@ -5192,7 +5768,12 @@ export const billFixture: BillPage = {
           state: 'ME',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1728203.75,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6ME00159'
+          }
         },
         {
           key: 'coons-de',
@@ -5201,7 +5782,12 @@ export const billFixture: BillPage = {
           state: 'DE',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1724186.74,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0DE00092'
+          }
         },
         {
           key: 'cornyn-tx',
@@ -5210,7 +5796,12 @@ export const billFixture: BillPage = {
           state: 'TX',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1479731.99,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S2TX00106'
+          }
         },
         {
           key: 'cortez-masto-nv',
@@ -5219,7 +5810,12 @@ export const billFixture: BillPage = {
           state: 'NV',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 321135.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6NV00200'
+          }
         },
         {
           key: 'cotton-ar',
@@ -5228,7 +5824,12 @@ export const billFixture: BillPage = {
           state: 'AR',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1412350.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4AR00103'
+          }
         },
         {
           key: 'cramer-nd',
@@ -5237,7 +5838,12 @@ export const billFixture: BillPage = {
           state: 'ND',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 234000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8ND00120'
+          }
         },
         {
           key: 'crapo-id',
@@ -5246,7 +5852,12 @@ export const billFixture: BillPage = {
           state: 'ID',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 417000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8ID00027'
+          }
         },
         {
           key: 'cruz-tx',
@@ -5255,7 +5866,12 @@ export const billFixture: BillPage = {
           state: 'TX',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 538050.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2TX00312'
+          }
         },
         {
           key: 'curtis-ut',
@@ -5264,7 +5880,12 @@ export const billFixture: BillPage = {
           state: 'UT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 454500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4UT00282'
+          }
         },
         {
           key: 'daines-mt',
@@ -5273,7 +5894,12 @@ export const billFixture: BillPage = {
           state: 'MT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1352050.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2MT00096'
+          }
         },
         {
           key: 'duckworth-il',
@@ -5282,7 +5908,12 @@ export const billFixture: BillPage = {
           state: 'IL',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 170300.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6IL00292'
+          }
         },
         {
           key: 'durbin-il',
@@ -5291,7 +5922,12 @@ export const billFixture: BillPage = {
           state: 'IL',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 7000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6IL00151'
+          }
         },
         {
           key: 'ernst-ia',
@@ -5300,7 +5936,12 @@ export const billFixture: BillPage = {
           state: 'IA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 637250.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4IA00129'
+          }
         },
         {
           key: 'fetterman-pa',
@@ -5309,7 +5950,12 @@ export const billFixture: BillPage = {
           state: 'PA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 40500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6PA00274'
+          }
         },
         {
           key: 'fischer-ne',
@@ -5318,7 +5964,12 @@ export const billFixture: BillPage = {
           state: 'NE',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 399154.16,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2NE00094'
+          }
         },
         {
           key: 'gallego-az',
@@ -5327,7 +5978,12 @@ export const billFixture: BillPage = {
           state: 'AZ',
           slug: 'ruben-gallego',
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 503162.83,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4AZ00139'
+          }
         },
         {
           key: 'gillibrand-ny',
@@ -5336,7 +5992,12 @@ export const billFixture: BillPage = {
           state: 'NY',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 198193.49,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0NY00410'
+          }
         },
         {
           key: 'graham-sc',
@@ -5345,7 +6006,12 @@ export const billFixture: BillPage = {
           state: 'SC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 739473.68,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0SC00149'
+          }
         },
         {
           key: 'grassley-ia',
@@ -5354,7 +6020,12 @@ export const billFixture: BillPage = {
           state: 'IA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 71500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0IA00028'
+          }
         },
         {
           key: 'hagerty-tn',
@@ -5363,7 +6034,12 @@ export const billFixture: BillPage = {
           state: 'TN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1883000.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0TN00169'
+          }
         },
         {
           key: 'hassan-nh',
@@ -5372,7 +6048,12 @@ export const billFixture: BillPage = {
           state: 'NH',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 654880.77,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6NH00091'
+          }
         },
         {
           key: 'hawley-mo',
@@ -5381,7 +6062,12 @@ export const billFixture: BillPage = {
           state: 'MO',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 31450.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8MO00160'
+          }
         },
         {
           key: 'heinrich-nm',
@@ -5390,7 +6076,12 @@ export const billFixture: BillPage = {
           state: 'NM',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 506421.39,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2NM00088'
+          }
         },
         {
           key: 'hickenlooper-co',
@@ -5399,7 +6090,12 @@ export const billFixture: BillPage = {
           state: 'CO',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1124795.77,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0CO00575'
+          }
         },
         {
           key: 'hirono-hi',
@@ -5408,7 +6104,12 @@ export const billFixture: BillPage = {
           state: 'HI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 54500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2HI00106'
+          }
         },
         {
           key: 'hoeven-nd',
@@ -5417,7 +6118,12 @@ export const billFixture: BillPage = {
           state: 'ND',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 207050.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0ND00093'
+          }
         },
         {
           key: 'husted-oh',
@@ -5426,7 +6132,12 @@ export const billFixture: BillPage = {
           state: 'OH',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2870860.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6OH00304'
+          }
         },
         {
           key: 'hyde-smith-ms',
@@ -5435,7 +6146,12 @@ export const billFixture: BillPage = {
           state: 'MS',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1386155.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8MS00261'
+          }
         },
         {
           key: 'johnson-wi',
@@ -5444,7 +6160,12 @@ export const billFixture: BillPage = {
           state: 'WI',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 40000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0WI00197'
+          }
         },
         {
           key: 'justice-wv',
@@ -5453,7 +6174,12 @@ export const billFixture: BillPage = {
           state: 'WV',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 38750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4WV00332'
+          }
         },
         {
           key: 'kaine-va',
@@ -5462,7 +6188,12 @@ export const billFixture: BillPage = {
           state: 'VA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 151504.02,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2VA00142'
+          }
         },
         {
           key: 'kelly-az',
@@ -5471,7 +6202,12 @@ export const billFixture: BillPage = {
           state: 'AZ',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 35750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0AZ00350'
+          }
         },
         {
           key: 'kennedy-la',
@@ -5480,7 +6216,12 @@ export const billFixture: BillPage = {
           state: 'LA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 120100.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4LA00065'
+          }
         },
         {
           key: 'kim-nj',
@@ -5489,7 +6230,12 @@ export const billFixture: BillPage = {
           state: 'NJ',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 77505.01,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4NJ00466'
+          }
         },
         {
           key: 'king-me',
@@ -5498,7 +6244,12 @@ export const billFixture: BillPage = {
           state: 'ME',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 34500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2ME00109'
+          }
         },
         {
           key: 'klobuchar-mn',
@@ -5507,7 +6258,12 @@ export const billFixture: BillPage = {
           state: 'MN',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 159000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6MN00267'
+          }
         },
         {
           key: 'lankford-ok',
@@ -5516,7 +6272,12 @@ export const billFixture: BillPage = {
           state: 'OK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 397750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4OK00232'
+          }
         },
         {
           key: 'lee-ut',
@@ -5525,7 +6286,12 @@ export const billFixture: BillPage = {
           state: 'UT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 264974.61,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0UT00165'
+          }
         },
         {
           key: 'lujan-nm',
@@ -5534,7 +6300,12 @@ export const billFixture: BillPage = {
           state: 'NM',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2196046.09,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0NM00058'
+          }
         },
         {
           key: 'lummis-wy',
@@ -5543,7 +6314,12 @@ export const billFixture: BillPage = {
           state: 'WY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 697132.24,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0WY00137'
+          }
         },
         {
           key: 'markey-ma',
@@ -5552,7 +6328,12 @@ export const billFixture: BillPage = {
           state: 'MA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 733540.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4MA00028'
+          }
         },
         {
           key: 'marshall-ks',
@@ -5561,7 +6342,12 @@ export const billFixture: BillPage = {
           state: 'KS',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2032775.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S0KS00315'
+          }
         },
         {
           key: 'mcconnell-ky',
@@ -5570,7 +6356,12 @@ export const billFixture: BillPage = {
           state: 'KY',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 15000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2KY00012'
+          }
         },
         {
           key: 'mccormick-pa',
@@ -5579,7 +6370,12 @@ export const billFixture: BillPage = {
           state: 'PA',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 779750.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2PA00661'
+          }
         },
         {
           key: 'merkley-or',
@@ -5588,7 +6384,12 @@ export const billFixture: BillPage = {
           state: 'OR',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 612645.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8OR00207'
+          }
         },
         {
           key: 'moody-fl',
@@ -5597,7 +6398,12 @@ export const billFixture: BillPage = {
           state: 'FL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2575500.0,
+            as_of: '2026-12-03',
+            source: 'FEC file weball26, candidate S6FL00640'
+          }
         },
         {
           key: 'moran-ks',
@@ -5606,7 +6412,12 @@ export const billFixture: BillPage = {
           state: 'KS',
           slug: null,
           position: 'not_voting',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 404450.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0KS00091'
+          }
         },
         {
           key: 'moreno-oh',
@@ -5615,7 +6426,12 @@ export const billFixture: BillPage = {
           state: 'OH',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 307871.32,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4OH00192'
+          }
         },
         {
           key: 'mullin-ok',
@@ -5624,7 +6440,12 @@ export const billFixture: BillPage = {
           state: 'OK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1098238.12,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2OK00186'
+          }
         },
         {
           key: 'murkowski-ak',
@@ -5633,7 +6454,12 @@ export const billFixture: BillPage = {
           state: 'AK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 376800.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4AK00099'
+          }
         },
         {
           key: 'murphy-ct',
@@ -5642,7 +6468,12 @@ export const billFixture: BillPage = {
           state: 'CT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 0.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2CT00132'
+          }
         },
         {
           key: 'murray-wa',
@@ -5651,7 +6482,12 @@ export const billFixture: BillPage = {
           state: 'WA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 338200.01,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2WA00189'
+          }
         },
         {
           key: 'ossoff-ga',
@@ -5660,7 +6496,12 @@ export const billFixture: BillPage = {
           state: 'GA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1131217.12,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8GA00180'
+          }
         },
         {
           key: 'padilla-ca',
@@ -5669,7 +6510,12 @@ export const billFixture: BillPage = {
           state: 'CA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 196005.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2CA00955'
+          }
         },
         {
           key: 'paul-ky',
@@ -5678,7 +6524,12 @@ export const billFixture: BillPage = {
           state: 'KY',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 100546.15,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0KY00156'
+          }
         },
         {
           key: 'peters-mi',
@@ -5687,7 +6538,12 @@ export const billFixture: BillPage = {
           state: 'MI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 9500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MI00355'
+          }
         },
         {
           key: 'reed-ri',
@@ -5696,7 +6552,12 @@ export const billFixture: BillPage = {
           state: 'RI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1449350.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6RI00163'
+          }
         },
         {
           key: 'ricketts-ne',
@@ -5705,7 +6566,12 @@ export const billFixture: BillPage = {
           state: 'NE',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2032380.93,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6NE00129'
+          }
         },
         {
           key: 'risch-id',
@@ -5714,7 +6580,12 @@ export const billFixture: BillPage = {
           state: 'ID',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1179530.6,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S8ID00092'
+          }
         },
         {
           key: 'rosen-nv',
@@ -5723,7 +6594,12 @@ export const billFixture: BillPage = {
           state: 'NV',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 263500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8NV00156'
+          }
         },
         {
           key: 'rounds-sd',
@@ -5732,7 +6608,12 @@ export const billFixture: BillPage = {
           state: 'SD',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1756700.01,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4SD00049'
+          }
         },
         {
           key: 'sanders-vt',
@@ -5741,7 +6622,12 @@ export const billFixture: BillPage = {
           state: 'VT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 27.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4VT00033'
+          }
         },
         {
           key: 'schatz-hi',
@@ -5750,7 +6636,12 @@ export const billFixture: BillPage = {
           state: 'HI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 454947.21,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4HI00136'
+          }
         },
         {
           key: 'schiff-ca',
@@ -5759,7 +6650,12 @@ export const billFixture: BillPage = {
           state: 'CA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 79401.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4CA00555'
+          }
         },
         {
           key: 'schmitt-mo',
@@ -5768,7 +6664,12 @@ export const billFixture: BillPage = {
           state: 'MO',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 270000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2MO00544'
+          }
         },
         {
           key: 'schumer-ny',
@@ -5777,7 +6678,12 @@ export const billFixture: BillPage = {
           state: 'NY',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 162875.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8NY00082'
+          }
         },
         {
           key: 'scott-fl',
@@ -5786,7 +6692,12 @@ export const billFixture: BillPage = {
           state: 'FL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 108687.18,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8FL00273'
+          }
         },
         {
           key: 'scott-sc',
@@ -5795,7 +6706,12 @@ export const billFixture: BillPage = {
           state: 'SC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 241800.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4SC00240'
+          }
         },
         {
           key: 'shaheen-nh',
@@ -5804,7 +6720,12 @@ export const billFixture: BillPage = {
           state: 'NH',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 54526.58,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0NH00219'
+          }
         },
         {
           key: 'sheehy-mt',
@@ -5813,7 +6734,12 @@ export const billFixture: BillPage = {
           state: 'MT',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 502125.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MT00183'
+          }
         },
         {
           key: 'slotkin-mi',
@@ -5822,7 +6748,12 @@ export const billFixture: BillPage = {
           state: 'MI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 37500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4MI00470'
+          }
         },
         {
           key: 'smith-mn',
@@ -5831,7 +6762,12 @@ export const billFixture: BillPage = {
           state: 'MN',
           slug: null,
           position: 'not_voting',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 23000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8MN00578'
+          }
         },
         {
           key: 'sullivan-ak',
@@ -5840,7 +6776,12 @@ export const billFixture: BillPage = {
           state: 'AK',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2412538.81,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S4AK00214'
+          }
         },
         {
           key: 'thune-sd',
@@ -5849,7 +6790,12 @@ export const billFixture: BillPage = {
           state: 'SD',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 849000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2SD00068'
+          }
         },
         {
           key: 'tillis-nc',
@@ -5858,7 +6804,12 @@ export const billFixture: BillPage = {
           state: 'NC',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 1483500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S4NC00162'
+          }
         },
         {
           key: 'tuberville-al',
@@ -5867,7 +6818,12 @@ export const billFixture: BillPage = {
           state: 'AL',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 127500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0AL00230'
+          }
         },
         {
           key: 'van-hollen-md',
@@ -5876,7 +6832,12 @@ export const billFixture: BillPage = {
           state: 'MD',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 84240.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6MD03441'
+          }
         },
         {
           key: 'warner-va',
@@ -5885,7 +6846,12 @@ export const billFixture: BillPage = {
           state: 'VA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 2619240.0,
+            as_of: '2026-11-23',
+            source: 'FEC file weball26, candidate S6VA00093'
+          }
         },
         {
           key: 'warnock-ga',
@@ -5894,7 +6860,12 @@ export const billFixture: BillPage = {
           state: 'GA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 91500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S0GA00559'
+          }
         },
         {
           key: 'warren-ma',
@@ -5903,7 +6874,12 @@ export const billFixture: BillPage = {
           state: 'MA',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 25000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2MA00170'
+          }
         },
         {
           key: 'welch-vt',
@@ -5912,7 +6888,12 @@ export const billFixture: BillPage = {
           state: 'VT',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 45000.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S2VT00235'
+          }
         },
         {
           key: 'whitehouse-ri',
@@ -5921,7 +6902,12 @@ export const billFixture: BillPage = {
           state: 'RI',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 60440.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6RI00221'
+          }
         },
         {
           key: 'wicker-ms',
@@ -5930,7 +6916,12 @@ export const billFixture: BillPage = {
           state: 'MS',
           slug: null,
           position: 'not_voting',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 138500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S8MS00196'
+          }
         },
         {
           key: 'wyden-or',
@@ -5939,7 +6930,12 @@ export const billFixture: BillPage = {
           state: 'OR',
           slug: null,
           position: 'nay',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 372500.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6OR00110'
+          }
         },
         {
           key: 'young-in',
@@ -5948,7 +6944,12 @@ export const billFixture: BillPage = {
           state: 'IN',
           slug: null,
           position: 'yea',
-          pac_money: null
+          pac_money: {
+            cycle: 2026,
+            from_pacs: 748785.0,
+            as_of: '2026-09-30',
+            source: 'FEC file weball26, candidate S6IN00191'
+          }
         }
       ],
       source_url: 'https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00240.htm',
