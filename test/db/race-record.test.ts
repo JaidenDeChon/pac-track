@@ -1,5 +1,7 @@
 import type pg from 'pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { run as runElectionResults } from '../../ingest/jobs/election-results.ts'
+import { withRun } from '../../ingest/lib/db.ts'
 import { createTestDb } from './harness'
 
 // One made-up House race with three candidates: an incumbent with every kind of
@@ -21,7 +23,7 @@ async function call(sql: string, params: unknown[]) {
     await db.query('rollback')
   }
 }
-const race = (state: string, office: string, year: number) =>
+const race_ = (state: string, office: string, year: number) =>
   call('select public.race_record($1, $2, $3::smallint) as r', [state, office, year])
 const list = (year: number, state: string | null) =>
   call('select public.race_list($1::smallint, $2) as r', [year, state])
@@ -94,12 +96,12 @@ afterAll(async () => {
 
 describe('race_record', () => {
   it('returns null for an unknown race', async () => {
-    expect(await race('az', 'house-09', 2026)).toBeNull()
-    expect(await race('az', 'house-01', 2022)).toBeNull()
+    expect(await race_('az', 'house-09', 2026)).toBeNull()
+    expect(await race_('az', 'house-01', 2022)).toBeNull()
   })
 
   it('returns the race, its years and who holds the seat', async () => {
-    const r = await race('AZ', 'HOUSE-01', 2026)
+    const r = await race_('AZ', 'HOUSE-01', 2026)
     expect(r.race).toMatchObject({ jurisdiction: 'us', state: 'az', chamber: 'lower', district: '01', year: 2026, office_slug: 'house-01' })
     expect(r.years).toEqual([2026, 2024])
     expect(r.holders).toEqual([expect.objectContaining({ slug: 'avery-lane', party: 'REP', since: '2025-01-03' })])
@@ -109,7 +111,7 @@ describe('race_record', () => {
   })
 
   it('gives each candidate per-kind figures for the race year only, with no cross-kind totals', async () => {
-    const [a, b, c] = (await race('az', 'house-01', 2026)).candidates
+    const [a, b, c] = (await race_('az', 'house-01', 2026)).candidates
     expect(a.totals).toMatchObject({
       direct_individual: 4000, direct_pac: 10000, direct_as_of: '2026-12-13', direct_filing_id: '1200',
       earmarked: 2000, earmarked_filing_id: '1201', outside_support: 7000, outside_filing_id: '1300'
@@ -125,12 +127,12 @@ describe('race_record', () => {
   })
 
   it('splits itemized individual money into the race state and the whole, per kind', async () => {
-    const a = (await race('az', 'house-01', 2026)).candidates[0]
+    const a = (await race_('az', 'house-01', 2026)).candidates[0]
     expect(a.in_state).toMatchObject({ direct: 3000, earmarked: 500, all_direct: 4000, all_earmarked: 2000, unknown_direct: 0, filing_id: '1200' })
   })
 
   it('lists outside spenders with support and opposition per candidate, kept apart', async () => {
-    const { spenders } = await race('az', 'house-01', 2026)
+    const { spenders } = await race_('az', 'house-01', 2026)
     expect(spenders).toHaveLength(1)
     expect(spenders[0]).toMatchObject({ slug: 'outside-group', fec_id: 'C00000004' })
     expect(spenders[0].rows).toEqual([
@@ -140,7 +142,7 @@ describe('race_record', () => {
   })
 
   it('lists committees that gave directly to more than one candidate, and no individuals', async () => {
-    const { shared_pacs } = await race('az', 'house-01', 2026)
+    const { shared_pacs } = await race_('az', 'house-01', 2026)
     expect(shared_pacs.map((p: { slug: string }) => p.slug)).toEqual(['widget-pac'])
     expect(shared_pacs[0].rows).toEqual([
       expect.objectContaining({ slug: 'avery-lane', direct: 5000 }),
@@ -157,5 +159,60 @@ describe('race_list', () => {
     expect(all[1]).toMatchObject({ candidates: 3, incumbents: [{ slug: 'avery-lane', full_name: 'Avery Lane', party: 'REP' }] })
     expect(await list(2026, 'ca')).toEqual([])
     expect((await list(2024, 'AZ')).map((r: { office_slug: string }) => r.office_slug)).toEqual(['house-01'])
+  })
+})
+
+describe('election-results job and race_record calls', () => {
+  const race = (over: Record<string, unknown> = {}) => ({
+    id: 77, election_name: 'U.S. House Arizona District 1', election_type: 'U.S. House', election_scope: 'Federal',
+    election_date: '2026-11-03T00:00:00Z', province: 'AZ', district: null, is_disputed: false, test_data: false,
+    percent_reporting: 99, last_updated: '2026-11-20T18:00:00Z', round: 1,
+    candidates: [
+      { name: 'Avery Lane', party: 'Republican', winner: true, votes: 200, percent: 52.6 },
+      { name: 'Blake Moss', party: 'Democratic', winner: false, votes: 180, percent: 47.4 },
+      { name: 'Someone Else', party: 'Green', winner: false, votes: 5, percent: 0.5 }
+    ],
+    ...over
+  })
+  const csv = (leader: string) => [
+    'state,level,county,contest,candidate,party,votes,pct,contestTotalVotes,precinctsReporting,precinctsTotal,source,sourceUrl,sourceUpdatedAt,fetchedAt',
+    `AZ,state,,U.S. Representative - District 1,${leader},REP,200,52,380,1,1,Arizona Secretary of State,https://example.gov/az,2026-11-07T04:01:47Z,2026-11-07T04:32:08+00:00`,
+    'AZ,state,,U.S. Representative - District 1,Other Person,DEM,100,48,380,1,1,Arizona Secretary of State,https://example.gov/az,2026-11-07T04:01:47Z,2026-11-07T04:32:08+00:00'
+  ].join('\n')
+
+  function stubSources(civic: unknown, stateCsv: string) {
+    vi.stubEnv('ELECTION_YEARS', '2026')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('/race/search')
+        ? (url.includes('province=AZ') ? JSON.stringify([{ id: 77 }]) : '[]')
+        : url.includes('/race/77')
+          ? JSON.stringify(civic)
+          : url.endsWith('/az.csv') ? stateCsv : null
+      return body === null ? new Response('missing', { status: 404 }) : new Response(body, { status: 200 })
+    }))
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('stores unofficial results and confirms a call that matches the state\'s own leader', async () => {
+    stubSources(race(), csv('Avery Lane'))
+    const res = await withRun(db, 'election-results', runElectionResults)
+    expect(res).toEqual({ rows: 2, asOf: '2026-11-20' })
+    const [a, b, c] = (await race_('az', 'house-01', 2026)).candidates
+    expect(a.call).toMatchObject({ source: 'civicapi', source_race_id: '77', votes: 200, winner: true, confirmed: true, result: 'won', as_of: '2026-11-20', unofficial: true, confirm_as_of: '2026-11-07' })
+    expect(a.call.confirm_source_url).toContain('/az.csv')
+    expect(b.call).toMatchObject({ winner: false, confirmed: true, result: 'lost' })
+    // Not matched to anyone in the race: no row, no call.
+    expect(c.call).toBeNull()
+  })
+
+  it('stores but does not confirm a call the state\'s results disagree with, replacing the earlier rows', async () => {
+    stubSources(race(), csv('Blake Moss'))
+    await withRun(db, 'election-results', runElectionResults)
+    const [a, b] = (await race_('az', 'house-01', 2026)).candidates
+    expect(a.call).toMatchObject({ winner: true, confirmed: false, result: null, confirm_source_url: null })
+    expect(b.call).toMatchObject({ confirmed: false, result: null })
   })
 })

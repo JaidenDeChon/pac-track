@@ -33,6 +33,22 @@ export interface InStateMoney {
   filing_id: string | null
 }
 
+/** Unofficial general-election result (public.race_results). result is set only for a confirmed call. */
+export interface RaceCall {
+  source: 'civicapi'
+  source_race_id: string
+  votes: number | null
+  pct: number | null
+  percent_reporting: number | null
+  winner: boolean
+  confirmed: boolean
+  result: 'won' | 'lost' | null
+  confirm_source_url: string | null
+  confirm_as_of: string | null
+  as_of: string
+  unofficial: boolean
+}
+
 export interface RaceCandidate {
   slug: string
   full_name: string
@@ -52,6 +68,8 @@ export interface RaceCandidate {
   totals: MoneyTotals | null
   summaries: CampaignSummary[]
   in_state: InStateMoney | null
+  /** Null when no result is on file. */
+  call: RaceCall | null
 }
 
 export interface SeatHolder {

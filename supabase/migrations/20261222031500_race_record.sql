@@ -17,6 +17,42 @@
 -- security invoker: readers see the rows the tables' row-level security gives
 -- them (public read). Called by the app through PostgREST as /rest/v1/rpc/race_record.
 
+-- General-election results (ingest job election-results): civicAPI's vote counts
+-- and winner calls, one row per race, candidate and source. confirmed is true
+-- only when the call agrees with the state's own results (see the job); the race
+-- page shows Won or Lost only for confirmed rows. All rows are unofficial until
+-- the states certify.
+create table public.race_results (
+  race_id uuid not null references public.races (id) on delete cascade,
+  person_id uuid not null references public.people (id) on delete cascade,
+  source text not null check (source in ('civicapi')),
+  -- The source's own race ID, e.g. civicAPI's /api/v2/race/{id}.
+  source_race_id text not null,
+  votes bigint check (votes >= 0),
+  pct numeric(7, 4),
+  percent_reporting numeric(7, 4),
+  winner boolean not null default false,
+  confirmed boolean not null default false,
+  -- The state results file that confirmed the call, and its date.
+  confirm_source_url text,
+  confirm_as_of date,
+  -- The source's last update for the race.
+  as_of date not null,
+  fetched_at timestamptz not null default now(),
+  unofficial boolean not null default true,
+  primary key (race_id, person_id, source),
+  check (not confirmed or confirm_source_url is not null)
+);
+create index race_results_person_idx on public.race_results (person_id);
+
+alter table public.race_results enable row level security;
+revoke all on public.race_results from anon, authenticated;
+grant select on public.race_results to anon, authenticated;
+create policy "public read" on public.race_results for select to anon, authenticated using (true);
+
+comment on table public.race_results is
+  'Unofficial general-election results by race and candidate (ingest job election-results). Won or Lost is shown only where confirmed.';
+
 create function public.race_record(p_state text, p_office text, p_year smallint)
 returns jsonb
 language plpgsql stable security invoker set search_path = '' as $$
@@ -79,6 +115,21 @@ begin
       'party', c.party, 'status', c.status, 'on_ballot', c.on_ballot,
       'withdrew_on', c.withdrew_on, 'result', c.result,
       'holds_seat', exists (select 1 from seat_terms st where st.person_id = c.person_id),
+      -- Unofficial result. result is won or lost only for a confirmed call.
+      'call', (
+        select jsonb_build_object(
+          'source', rr.source, 'source_race_id', rr.source_race_id,
+          'votes', rr.votes, 'pct', rr.pct, 'percent_reporting', rr.percent_reporting,
+          'winner', rr.winner, 'confirmed', rr.confirmed,
+          'result', case when rr.confirmed then case when rr.winner then 'won' else 'lost' end end,
+          'confirm_source_url', rr.confirm_source_url, 'confirm_as_of', rr.confirm_as_of,
+          'as_of', rr.as_of, 'unofficial', rr.unofficial
+        )
+        from public.race_results rr
+        where rr.race_id = v_race.id and rr.person_id = c.person_id
+        order by rr.confirmed desc, rr.as_of desc
+        limit 1
+      ),
       'totals', (
         select to_jsonb(t) - 'person_id' - 'cycle' - 'jurisdiction'
         from public.recipient_cycle_totals t

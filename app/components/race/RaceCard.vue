@@ -9,6 +9,7 @@ import { formatDate, formatUsd } from '~/utils/format'
 import { ISSUES } from '~/utils/issues'
 import { compactUsd } from '~/utils/money'
 import { filingSource, partyInfo, personInitials } from '~/utils/record'
+import { candidateResult } from '~/utils/race'
 
 const props = defineProps<{
   candidate: RaceCandidate
@@ -23,10 +24,23 @@ const party = computed(() => partyInfo(c.value.party))
 const t = computed(() => c.value.totals)
 
 const status = computed(() => {
-  if (c.value.result === 'won') return 'Won'
-  if (c.value.result === 'lost') return 'Lost'
   if (c.value.withdrew_on) return 'Withdrew'
   return c.value.status === 'incumbent' ? 'Incumbent' : 'Challenger'
+})
+const result = computed(() => candidateResult(c.value))
+
+/** Vote share from an unofficial result, with its sources for the ⓘ. */
+const vote = computed(() => {
+  const call = c.value.call
+  if (!call || call.pct === null) return null
+  const stamps: { label: string, asOf: string | null, source: string }[] = [{ label: 'Votes', asOf: call.as_of, source: `civicAPI race ${call.source_race_id}` }]
+  if (call.confirmed && call.confirm_source_url) stamps.push({ label: 'Call checked against', asOf: call.confirm_as_of, source: 'state results file (pushbuild/us-2026-election-results)' })
+  return {
+    text: `${Number(call.pct).toFixed(1)}% of the vote`,
+    title: call.votes !== null ? `${call.votes.toLocaleString('en-US')} votes, ${Number(call.pct).toFixed(1)}%` : `${Number(call.pct).toFixed(1)}%`,
+    note: `Unofficial until the state certifies. Results from civicAPI${call.percent_reporting !== null ? `, ${Number(call.percent_reporting).toFixed(0)}% reporting` : ''}.${call.confirmed ? ' Won or Lost is shown because the call matches the state\'s own results.' : ' Not yet checked against the state\'s own results, so no Won or Lost is shown.'}`,
+    stamps
+  }
 })
 
 const pac = computed(() => ({
@@ -68,11 +82,28 @@ const issueRows = computed(() => props.issues.map(slug => ISSUES.find(i => i.slu
         </h3>
         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
           <PartyChip :party="c.party" />
+          <span
+            v-if="result"
+            class="status-pill font-semibold"
+            :class="result === 'won' ? 'border-(--pt-ink)! bg-(--pt-ink) text-(--pt-surface)!' : ''"
+          >{{ result === 'won' ? 'Won' : 'Lost' }}</span>
           <span class="status-pill">{{ status }}</span>
           <span
             v-if="c.withdrew_on"
             class="text-xs text-muted"
           >{{ formatDate(c.withdrew_on) }}</span>
+        </div>
+        <div
+          v-if="vote"
+          class="mt-1 flex items-center gap-0.5 text-sm text-toned"
+        >
+          {{ vote.text }} <span class="text-xs text-muted">· Unofficial</span>
+          <StampInfo
+            :label="`About the vote for ${c.full_name}`"
+            :title="vote.title"
+            :note="vote.note"
+            :stamps="vote.stamps"
+          />
         </div>
       </div>
 

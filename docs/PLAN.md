@@ -88,6 +88,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Ingest downloads and converts with no database transaction open; only loading runs in a transaction. Parquet files go to a private Supabase Storage bucket. Each source has an expected freshness; a stale source or failed job raises an alert (an issue on the repository, and a webhook when set).
 - Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting.
 - Candidacy ballot status is blank when unknown.
+- Race pages lead with the general-election finalists. Results come from civicAPI (attribution required) and are unofficial until states certify; Won or Lost shows only where civicAPI's winner call matches the leader in the state's own results (pushbuild/us-2026-election-results, CC0). Other results are kept but show no call (`public.race_results`, job `election-results`).
 - Arizona money (See The Money) is its own jurisdiction in every table and never added to federal money. Kinds come from the transaction type name: individual, PAC and party contributions count, refunds count as minus their amount in the same kind, "$100 or less" lump sums are unitemized and not counted, and every other type is skipped and logged.
 - Arizona donors follow the federal rules: individuals keyed on normalized name and ZIP code and named at $1,000 or more to one recipient in a cycle, employer totals below that, state totals for all itemized individual money. PACs and parties named in candidates' reports are always named, keyed by normalized name.
 - Arizona transactions carry no ID, so each gets a synthetic one (cycle, committee, a hash of its fields, its ordinal among identical rows), and each run replaces a cycle's Arizona rows.
@@ -191,6 +192,7 @@ Merge donor records across sources ("John Smith, Acme" ≈ "J. Smith, ACME Inc")
 | State disclosure agencies | Other states' money |
 | Census Bureau relationship files (ZCTA to congressional district) | ZIP code lookup |
 | Census Geocoder | Address lookup |
+| civicAPI + pushbuild/us-2026-election-results | Unofficial general-election results and winner calls |
 
 Not available: OpenSecrets API (registrations closed April 2025), ProPublica Congress API (shut down), FollowTheMoney (state data not updated after 2024).
 

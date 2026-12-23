@@ -18,7 +18,8 @@ const dates = computed(() => {
     { label: 'Direct contributions', asOf: latest(t.map(x => x?.direct_as_of)) },
     { label: 'Contributions via conduits', asOf: latest(t.map(x => x?.earmarked_as_of)) },
     { label: 'Outside spending', asOf: latest(t.map(x => x?.outside_as_of)) },
-    { label: 'Campaign report totals', asOf: latest(props.record.candidates.flatMap(c => c.summaries.map(s => s.as_of))) }
+    { label: 'Campaign report totals', asOf: latest(props.record.candidates.flatMap(c => c.summaries.map(s => s.as_of))) },
+    { label: 'Election results (unofficial)', asOf: latest(props.record.candidates.map(c => c.call?.as_of)) }
   ].filter(d => d.asOf)
 })
 </script>
@@ -73,6 +74,19 @@ const dates = computed(() => {
           <li v-else>
             {{ stateName(record.race.jurisdiction) }} campaign finance filings
           </li>
+          <li v-if="record.candidates.some(c => c.call)">
+            Election results (unofficial): <a
+              href="https://civicapi.org"
+              target="_blank"
+              rel="noopener"
+              class="underline"
+            >civicAPI</a>, with calls checked against each state's own results as collected in <a
+              href="https://github.com/pushbuild/us-2026-election-results"
+              target="_blank"
+              rel="noopener"
+              class="underline"
+            >pushbuild/us-2026-election-results</a> (CC0)
+          </li>
           <li>
             Map shapes: <a
               href="https://github.com/topojson/us-atlas"
@@ -107,6 +121,7 @@ const dates = computed(() => {
         <ul class="mt-2 list-disc space-y-1.5 pl-5 text-toned">
           <li>Each candidate's money is shown on its own. Nothing on this page adds candidates together.</li>
           <li>Direct contributions, contributions via conduits, the candidate's own money, loans and outside spending are separate amounts. None is added to another.</li>
+          <li>Election results are unofficial until each state certifies. Won and Lost are shown only where civicAPI's call matches the leader in the state's own results.</li>
           <li>Candidates are listed from the FEC candidate file. Candidates with no money of any kind on file for the year are listed by name only.</li>
           <li>Figures cover the whole two-year period ending in the election year, including money raised for a primary.</li>
           <li>The campaigns' reported receipts are their own totals and include unitemized gifts; they are shown beside the itemized figures, not combined with them.</li>

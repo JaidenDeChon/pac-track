@@ -3,7 +3,7 @@ import type { CampaignSummary, MoneyTotals } from '../shared/types/official'
 import type { Race, RaceCandidate } from '../shared/types/race'
 import {
   COMPARE_KINDS, fecRaceUrl, hasMoney, inStateShare, parseRaceSort, raceEyebrow, raceTitle,
-  reportedReceipts, sortCandidates, splitCandidates, splitFinalists
+  candidateResult, reportedReceipts, sortCandidates, splitCandidates, splitFinalists
 } from '../app/utils/race'
 
 const race = (over: Partial<Race> = {}): Race => ({
@@ -31,7 +31,7 @@ const summary = (receipts: number, over: Partial<CampaignSummary> = {}): Campaig
 const cand = (slug: string, over: Partial<RaceCandidate> = {}): RaceCandidate => ({
   slug, full_name: slug, first_name: slug.split('-')[0]!, last_name: slug.split('-')[1]!, suffix: null, photo_path: null,
   party: 'DEM', status: 'challenger', on_ballot: null, withdrew_on: null, result: null, holds_seat: false,
-  totals: null, summaries: [], in_state: null, ...over
+  totals: null, summaries: [], in_state: null, call: null, ...over
 })
 
 describe('race labels', () => {
@@ -128,5 +128,26 @@ describe('splitFinalists', () => {
     const d = cand('max-dunn')
     const e = cand('ned-eve', { on_ballot: true })
     expect(splitFinalists([a, b, c, d, e])).toEqual({ finalists: [b, a, e], others: [c, d] })
+  })
+})
+
+describe('candidateResult', () => {
+  const call = (over: Partial<NonNullable<RaceCandidate['call']>>) => ({
+    source: 'civicapi' as const, source_race_id: '1', votes: 10, pct: 50, percent_reporting: 99, winner: true,
+    confirmed: true, result: 'won' as const, confirm_source_url: 'x', confirm_as_of: '2026-11-07', as_of: '2026-11-20', unofficial: true, ...over
+  })
+
+  it('shows Won or Lost only for a confirmed call', () => {
+    expect(candidateResult(cand('jo-adams', { call: call({}) }))).toBe('won')
+    expect(candidateResult(cand('jo-adams', { call: call({ confirmed: false, result: null }) }))).toBeNull()
+    expect(candidateResult(cand('jo-adams', { result: 'won' }))).toBe('won')
+  })
+
+  it('counts anyone with a general-election result on file as a finalist, the confirmed winner first', () => {
+    const a = cand('jo-adams', { call: call({ winner: false, result: 'lost' }) })
+    const b = cand('kim-baker', { call: call({}) })
+    const c = cand('lee-cole', { call: call({ confirmed: false, result: null, winner: false }) })
+    const d = cand('max-dunn')
+    expect(splitFinalists([a, b, c, d])).toEqual({ finalists: [b, a, c], others: [d] })
   })
 })

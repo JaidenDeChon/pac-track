@@ -26,14 +26,18 @@ const picked = computed<string | null>({
 const sorted = computed(() => (record.value ? sortCandidates(record.value.candidates, sort.value) : []))
 const split = computed(() => splitCandidates(sorted.value))
 /** Finalists lead when results or ballot data are on file; otherwise one group. */
+const finalists = computed(() => splitFinalists(sorted.value).finalists)
 const groups = computed(() => {
-  const f = splitFinalists(split.value.withMoney)
-  if (!f.finalists.length) return [{ key: 'all', label: null as string | null, list: f.others }]
+  // Finalists get a card whether or not money is on file; everyone else needs money on file for a card.
+  const others = split.value.withMoney.filter(c => !finalists.value.includes(c))
+  if (!finalists.value.length) return [{ key: 'all', label: null as string | null, list: others }]
   return [
-    { key: 'finalists', label: 'General election', list: f.finalists },
-    ...(f.others.length ? [{ key: 'others', label: 'Also ran', list: f.others }] : [])
+    { key: 'finalists', label: 'General election', list: finalists.value },
+    ...(others.length ? [{ key: 'others', label: 'Also ran', list: others }] : [])
   ]
 })
+/** Listed by name under the cards: no money on file and not a finalist. */
+const nameOnly = computed(() => split.value.without.filter(c => !finalists.value.includes(c)))
 /** Candidates with money, finalists first, in the chosen order: the order the rest of the page follows. */
 const ordered = computed(() => groups.value.flatMap(g => g.list))
 const issues = computed(() => (settings.value.issues.length ? settings.value.issues : DEFAULT_ISSUES))
@@ -79,7 +83,7 @@ useSeoMeta({
           @update:model-value="v => setSort(v as RaceSort)"
         />
       </div>
-      <template v-if="split.withMoney.length">
+      <template v-if="ordered.length">
         <div
           v-for="g in groups"
           :key="g.key"
@@ -116,24 +120,24 @@ useSeoMeta({
         No money on file for any candidate in {{ record.race.year }}.
       </p>
       <div
-        v-if="split.without.length"
+        v-if="nameOnly.length"
         class="mt-4 text-sm"
       >
         <span class="text-muted">No money on file: </span>
         <template
-          v-for="(c, i) in split.without"
+          v-for="(c, i) in nameOnly"
           :key="c.slug"
         >
           <NuxtLink
             :to="`/officials/${c.slug}`"
             class="underline"
           >{{ c.full_name }}</NuxtLink>
-          <span class="text-muted"> ({{ partyInfo(c.party).letter }})</span><span v-if="i < split.without.length - 1">, </span>
+          <span class="text-muted"> ({{ partyInfo(c.party).letter }})</span><span v-if="i < nameOnly.length - 1">, </span>
         </template>
       </div>
     </section>
 
-    <template v-if="split.withMoney.length">
+    <template v-if="ordered.length">
       <RaceMoneyCompare
         :candidates="ordered"
         :jurisdiction="record.race.jurisdiction"

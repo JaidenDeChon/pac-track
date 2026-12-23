@@ -74,8 +74,8 @@ each row showing the incumbent or "Open seat" and the number of candidates.
 1. ~~Card order~~ Answered Dec 22 (voice call): keep an intelligent default (most raised first) with a sort
    dropdown along the right at the top of the content.
 2. ~~Finalists~~ Answered Dec 22 (voice call): yes, lead with the general-election finalists and show Won and
-   Lost, from results data, using "both the GitHub repo and the API". The page side is built (see Candidates);
-   no results source is loaded yet. See "Results sources checked" below.
+   Lost, from results data, using "both the GitHub repo and the API". Built: ingest job `election-results` and
+   `public.race_results` (see "Election results" below).
 3. ~~Issue rows~~ Answered Dec 22 (voice call): no empty table rows; keep each issue as text in the card, with
    the value after the colon reading "Unavailable" in a muted color and italics until there is data.
 
@@ -96,3 +96,22 @@ Two sources were named on the call by the voice assistant. Checked before buildi
   says it has winner calls for every 2026 Senate, House and governor race, unofficial until certified. Not
   verified: who runs it, where its data comes from, and the race endpoints (the docs page didn't show them),
   because civicapi.org is not reachable from this workspace's network, so no call could be tested.
+
+## Election results (built Dec 23, 2026; untested against the live services)
+
+- Job `ingest/jobs/election-results.ts` (order 25, runs in the nightly ingest). For each state with federal races
+  that year it searches civicAPI for races on the general election date (`/api/v2/race/search`), reads each race
+  (`/api/v2/race/{id}`), keeps U.S. House and Senate races, maps them to our races, and matches candidates by last
+  name, then first initial, refusing when unsure.
+- A call is confirmed only when civicAPI names exactly one winner, the race is not test data or disputed, and the
+  same person leads the statewide count for that office in the state's file in pushbuild/us-2026-election-results
+  (election office feeds only; Wikipedia candidate lists, county rows and write-ins are skipped).
+- Stored in `public.race_results` per race, candidate and source: votes, share, percent reporting, civicAPI's race ID
+  and update date, the winner flag, whether it was confirmed and by which file and date, always marked unofficial.
+- The race page: anyone with a result on file counts as a finalist; Won or Lost shows only for a confirmed call; the
+  card shows the vote share marked Unofficial, with civicAPI's race ID and date (and the confirming file) in its ⓘ.
+  Sources credit civicAPI, as its terms ask.
+- Untested from the build sandbox, which can't reach civicapi.org. Request and response shapes follow civicAPI's
+  documentation and a sample race; responses that don't match are skipped and counted in the run log, never guessed.
+  The first nightly run after merge is the first real test. Until then no Won or Lost shows anywhere.
+- No freshness expectation added for this source yet (results stop changing after certification); add one if wanted.
