@@ -63,4 +63,4 @@ To fold into `docs/design/DESIGN.md` once this draft is approved: party colors n
 
 ## Screenshots
 
-Not taken yet: there is no browser in the drafting container, and installing a headless Chromium there was refused by the platform's permission check (Dec 22 and Dec 23).
+The repo's UI screenshots check takes them and puts them inline in the PR description. This branch adds two routes to `.github/ui-screenshots.json`: `/bills/119/s-1582` (opens on the most recent vote, House roll call 200) and `/bills/119/s-1582?vote=senate-119-1-318`. The check runs on this PR once pac-track PR 55 and PR-audits-and-workflows PR 7 are merged and main is merged into this branch. No screenshots are committed here.
