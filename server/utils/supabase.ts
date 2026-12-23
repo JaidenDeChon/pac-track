@@ -35,7 +35,9 @@ export async function rpc<T>(event: H3Event, name: string, args: Record<string, 
 }
 
 async function rpcOverPostgres<T>(url: string, name: string, args: Record<string, unknown>): Promise<T> {
-  const { default: pg } = await import('pg')
+  // Imported by name at run time so the production build does not bundle pg (a dev dependency).
+  const pgModule = 'pg'
+  const { default: pg } = await import(/* @vite-ignore */ pgModule) as typeof import('pg')
   const client = new pg.Client({ connectionString: url })
   await client.connect()
   try {
