@@ -14,7 +14,13 @@ for (const [side, base] of Object.entries(sides)) {
     for (const [size, vp] of Object.entries(sizes)) {
       for (const theme of ['light', 'dark']) {
         const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, deviceScaleFactor: vp.deviceScaleFactor ?? 1, colorScheme: theme })
-        await ctx.addInitScript(t => { try { localStorage.setItem('pt-theme', t) } catch {} }, theme)
+        await ctx.addInitScript((t) => {
+          try {
+            localStorage.setItem('pt-theme', t)
+          } catch {
+          // Storage blocked: the color scheme still sets the theme.
+          }
+        }, theme)
         const page = await ctx.newPage()
         await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
         await page.waitForTimeout(SETTLE_MS)
