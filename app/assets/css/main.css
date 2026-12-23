@@ -35,6 +35,17 @@
   --color-critical-tint: var(--pt-critical-tint);
   --color-success-tint: var(--pt-success-tint);
   --color-warning-tint: var(--pt-warning-tint);
+  --color-chart-1: var(--pt-chart-1);
+  --color-chart-2: var(--pt-chart-2);
+  --color-chart-3: var(--pt-chart-3);
+  --color-chart-4: var(--pt-chart-4);
+  --color-chart-5: var(--pt-chart-5);
+  --color-seq-0: var(--pt-seq-0);
+  --color-seq-1: var(--pt-seq-1);
+  --color-seq-2: var(--pt-seq-2);
+  --color-seq-3: var(--pt-seq-3);
+  --color-seq-4: var(--pt-seq-4);
+  --color-seq-5: var(--pt-seq-5);
 
   /* Motion: DESIGN.md, Motion */
   --default-transition-duration: var(--pt-duration-fade);
@@ -66,6 +77,19 @@
 
   --pt-shadow: 0 8px 28px rgba(20, 24, 32, 0.14);
 
+  /* Charts (DESIGN.md, Charts): categorical slices, and a light-to-strong ramp for amounts. */
+  --pt-chart-1: #00a08c;
+  --pt-chart-2: #f47230;
+  --pt-chart-3: #6a4ce2;
+  --pt-chart-4: #f2a600;
+  --pt-chart-5: #ee7fac;
+  --pt-seq-0: #eceeed;
+  --pt-seq-1: #5cc0ad;
+  --pt-seq-2: #22a28c;
+  --pt-seq-3: #0a8270;
+  --pt-seq-4: #086556;
+  --pt-seq-5: #06463c;
+
   --pt-duration-motion: 0.3s;
   --pt-duration-fade: 0.2s;
 }
@@ -95,6 +119,18 @@
   --pt-success-tint: oklch(0.27 0.04 168);
 
   --pt-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+
+  --pt-chart-1: #2fb3a5;
+  --pt-chart-2: #e76624;
+  --pt-chart-3: #9887ef;
+  --pt-chart-4: #d28e05;
+  --pt-chart-5: #e24d8b;
+  --pt-seq-0: #22282b;
+  --pt-seq-1: #0f5249;
+  --pt-seq-2: #0d7a6b;
+  --pt-seq-3: #11a08c;
+  --pt-seq-4: #3fc7b2;
+  --pt-seq-5: #93e9da;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -163,3 +199,33 @@
 .p-dem { --party: var(--pt-dem); --party-tint: var(--pt-dem-tint); }
 .p-rep { --party: var(--pt-rep); --party-tint: var(--pt-rep-tint); }
 .p-oth { --party: var(--pt-oth); --party-tint: var(--pt-oth-tint); }
+
+/* Record pages: cards and section headings (DESIGN.md, Official record page). */
+@utility card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--pt-rule);
+  border-radius: 10px;
+  background: var(--pt-surface);
+  container-type: inline-size;
+}
+
+@utility card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@utility sec-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}

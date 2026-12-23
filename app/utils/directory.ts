@@ -23,7 +23,7 @@ export function directoryOffice(row: Pick<DirectoryRow, 'chamber' | 'state' | 'd
   return row.district ? `U.S. House · ${st}-${row.district}` : `U.S. House · ${st}`
 }
 
-export const STATUS_LABELS: Record<DirectoryRow['status'], string> = {
+export const DIRECTORY_STATUS_LABELS: Record<DirectoryRow['status'], string> = {
   incumbent: 'Incumbent',
   challenger: 'Challenger',
   former: 'Former'

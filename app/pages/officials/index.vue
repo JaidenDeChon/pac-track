@@ -117,7 +117,7 @@ const votesStamp = (r: DirectoryRow) => r.votes_as_of
 const caucusNote = (r: DirectoryRow) => `Votes with ${partyLabel(r.votes_compared_party).name} caucus`
 const statusText = (r: DirectoryRow) => q.value.sort === 'years' && r.first_term_on
   ? `Since ${r.first_term_on.slice(0, 4)}`
-  : STATUS_LABELS[r.status]
+  : DIRECTORY_STATUS_LABELS[r.status]
 const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 1]!.state !== rows.value[i]!.state)
 </script>
 
