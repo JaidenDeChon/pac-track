@@ -63,4 +63,4 @@ To fold into `docs/design/DESIGN.md` once this draft is approved: party colors n
 
 ## Screenshots
 
-The repo's UI screenshots check takes them and puts them inline in the PR description. This branch adds two routes to `.github/ui-screenshots.json`: `/bills/119/s-1582` (opens on the most recent vote, House roll call 200) and `/bills/119/s-1582?vote=senate-119-1-318`. The check runs on this PR once pac-track PR 55 and PR-audits-and-workflows PR 7 are merged and main is merged into this branch. No screenshots are committed here.
+Before and after screenshots are in the PR description, taken on GitHub's runner by a temporary workflow (removed again) and stored on the `ui-screenshots-pr-53` branch. Before is main's placeholder at `/bills/119/s-1582`; after is this branch at the same address (opens on the most recent vote, House roll call 200), plus `?vote=senate-119-1-318`. The two bill routes are also in `.github/ui-screenshots.json` for the repo's UI screenshots check (PR 55).
