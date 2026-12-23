@@ -574,7 +574,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
 .dir th { padding: 10px 16px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pt-ink-3); border-bottom: 1px solid var(--pt-rule); white-space: nowrap; }
 .dir td { padding: 10px 16px; text-align: right; vertical-align: middle; border-top: 1px solid var(--pt-rule); }
 .dir tbody tr:first-child td { border-top: 0; }
-.dir td.c-name { text-align: left; }
+.dir th:first-child, .dir td.c-name { text-align: left; }
 .dir tr.grp th { padding: 7px 16px; text-align: left; background: var(--pt-surface-2); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pt-ink-2); border-bottom: 0; }
 .dir tr.grp th span { margin-left: 6px; color: var(--pt-ink-3); font-weight: 600; }
 .dir tr.grp + tr td { border-top: 0; }
