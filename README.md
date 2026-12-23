@@ -21,7 +21,7 @@ pnpm build
 
 Database: migrations live in `supabase/migrations`. `pnpm test:db` applies them to a fresh database and checks the access rules; it needs a Postgres server in `TEST_DATABASE_URL` (e.g. `postgres://postgres@localhost:5432/postgres`). Deploy with `npx supabase link` and `npx supabase db push`. Sign-ups are off: add admins in the Supabase dashboard, then a row in `public.admins`.
 
-The app reads the database on the server, through Postgres functions called over Supabase's REST API. Set `NUXT_SUPABASE_URL` and `NUXT_SUPABASE_ANON_KEY` (the project's public anon key) in the hosting environment. For local work without the Supabase stack, set `NUXT_DATABASE_URL` to a Postgres database with the migrations applied (for example one loaded by `pnpm ingest`); in `pnpm dev` the functions then run over that connection as the anon role.
+The app reads the database on the server, through Postgres functions called over Supabase's REST API. Set `NUXT_SUPABASE_URL` and `NUXT_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`, or its legacy anon key) in the hosting environment. For local work without the Supabase stack, set `NUXT_DATABASE_URL` to a Postgres database with the migrations applied (for example one loaded by `pnpm ingest`); in `pnpm dev` the functions then run over that connection as the anon role.
 
 Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in `app/assets/css/main.css`, built from `docs/design/tokens.css`.
 
