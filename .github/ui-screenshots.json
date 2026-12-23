@@ -11,6 +11,8 @@
   "routes": [
     { "name": "Home", "path": "/" },
     { "name": "Officials", "path": "/officials" },
+    { "name": "Officeholder record", "path": "/officials/ruben-gallego" },
+    { "name": "Officeholder PAC money", "path": "/officials/ruben-gallego/pac-money" },
     { "name": "Races", "path": "/races" },
     { "name": "Issues", "path": "/issues" },
     { "name": "Bills", "path": "/bills" },
