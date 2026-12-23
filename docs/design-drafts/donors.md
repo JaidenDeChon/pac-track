@@ -60,4 +60,4 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 
 ## Migration order
 
-`supabase db push` refuses a migration dated earlier than the newest one already in production. The donor pages migration was re-dated to `20261223224500` so it lands after `20261222031500_race_record.sql` (races page) and `20261223010000_own_committee_transfers.sql` (own-campaign transfers fix). If another migration dated later than this one reaches production first, this file gets re-dated again before merge.
+`supabase db push --remote` (run from main after `git pull`; a plain `db push` goes to the local database) refuses a migration dated earlier than the newest one already in production. The donor pages migration is dated `20261223224500`, after `20261222031500_race_record.sql` (races page), `20261223020000_officials_directory.sql` (officials directory) and `20261223030000_own_committee_transfers.sql` (own-campaign transfers fix). If another migration dated later than this one reaches production first, this file gets re-dated again before merge.
