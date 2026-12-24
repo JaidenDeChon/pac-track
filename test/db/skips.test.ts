@@ -1,11 +1,13 @@
 import type pg from 'pg'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { syncBills } from '../../ingest/jobs/congress-bills.ts'
 import { senateMenuUrl, syncVotes } from '../../ingest/jobs/congress-votes.ts'
 import { prepare as electionResults } from '../../ingest/jobs/election-results.ts'
 import { CongressApi } from '../../ingest/lib/congress.ts'
+import { inTransaction, withRun, type JobResult } from '../../ingest/lib/db.ts'
 import { recordedSkips, recordedWarnings } from '../../ingest/lib/report.ts'
-import { BILL_ITEMS, BILL_LIST, fakeCongressFetch, SENATE_FILES, SUMMARIES } from '../ingest/congress.fixtures'
+import { BILL_ITEMS, BILL_LIST, fakeCongressFetch, HOUSE_MEMBER_VOTES, HOUSE_VOTES, SENATE_FILES, SUMMARIES } from '../ingest/congress.fixtures'
+import { cutOffResponse } from '../ingest/fixtures'
 import { createTestDb } from './harness'
 
 // Loads that get nowhere must fail the run (test/ingest/skips.test.ts has the rest).
@@ -92,6 +94,45 @@ describe('Senate votes the Senate site refuses', () => {
 
     expect(await skipsFrom(() => syncVotes(db, refusingAfter(Infinity).votes))).toEqual([])
     expect(await senateVotes()).toBe(2)
+  })
+})
+
+describe('House votes that cannot be read', () => {
+  const clear = () => db.query(`truncate public.roll_calls, public.votes, public.congress_sync cascade`)
+  const rollCalls = async (chamber: string) => (await db.query<{ n: number }>(`select count(*)::int as n from public.roll_calls where chamber = $1`, [chamber])).rows[0]!.n
+  /** The job as ingest/run.ts runs it, with `houseFetch` in place of Congress.gov. */
+  const runVotes = (houseFetch: ReturnType<typeof fakeCongressFetch>['fetch']) => withRun(db, 'congress-votes', {
+    prepare: d => syncVotes(d, {
+      api: new CongressApi({ fetch: houseFetch, sleep: async () => {} }),
+      getText: async url => SENATE_FILES[url] ?? null,
+      congresses: [CONGRESS],
+      now: NOW,
+      write: work => inTransaction(d, work)
+    }),
+    load: async (_db, stored: JobResult) => stored
+  })
+  const fake = fakeCongressFetch({ ...BILL_ITEMS, ...HOUSE_MEMBER_VOTES }, { 'house-vote/119': { key: 'houseRollCallVotes', items: HOUSE_VOTES } })
+
+  beforeEach(clear)
+
+  it('leave the votes already saved, and the Senate\'s, in place when the job fails', async () => {
+    const listCutOff = async (url: string, init: { headers: Record<string, string> }) =>
+      new URL(url).pathname.includes('house-vote') ? cutOffResponse() : fake.fetch(url, init)
+    await expect(runVotes(listCutOff)).rejects.toThrow('terminated')
+    expect(await rollCalls('upper')).toBe(2)
+    const { rows } = await db.query(`select status, error from public.ingest_runs order by id desc limit 1`)
+    expect(rows).toEqual([{ status: 'failed', error: 'terminated' }])
+  })
+
+  it('do not stop the others, and are read by the next run', async () => {
+    const oneCutOff = async (url: string, init: { headers: Record<string, string> }) =>
+      new URL(url).pathname.endsWith('/11/members') ? cutOffResponse() : fake.fetch(url, init)
+    expect(await skipsFrom(() => runVotes(oneCutOff))).toEqual([])
+    expect(await rollCalls('lower')).toBe(1)
+    expect(recordedWarnings().at(-1)?.message).toBe('1 House votes could not be read; they are left for the next run')
+
+    await runVotes(fake.fetch)
+    expect(await rollCalls('lower')).toBe(2)
   })
 })
 

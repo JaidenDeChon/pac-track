@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { coveredPosition, day, FILING_TYPE, maxReadingMs, money, toFilingBatch, toReportBatch, years } from '../../ingest/jobs/lda.ts'
 import { ldaClient, listUrl, paginate, retryAfterMs, type ApiFiling } from '../../ingest/lib/lda.ts'
+import { cutOffResponse } from './fixtures'
 import {
   CONTRIBUTIONS_PAGE, FILINGS_PAGE_1, FILINGS_PAGE_2, fixtureApi, LIVE_CONTRIBUTIONS_PAGE, LIVE_FILINGS_PAGE
 } from './lda.fixtures'
@@ -95,6 +96,12 @@ describe('LDA client', () => {
 
     const notFound = ldaClient({ intervalMs: 0, fetch: (async () => response(404)) as unknown as typeof fetch })
     await expect(notFound('https://lda.gov/api/v1/nope/')).rejects.toThrow(/HTTP 404/)
+  })
+
+  it('asks again when the connection closes partway through a response', async () => {
+    const responses = [cutOffResponse(), response(200, { done: true })]
+    const get = ldaClient({ intervalMs: 0, sleep: async () => {}, fetch: (async () => responses.shift()!) as unknown as typeof fetch })
+    await expect(get('https://lda.gov/api/v1/filings/')).resolves.toEqual({ done: true })
   })
 
   it('follows next links', async () => {

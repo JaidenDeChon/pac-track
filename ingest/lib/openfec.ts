@@ -129,7 +129,10 @@ export class OpenFecApi {
     return u.toString()
   }
 
-  /** GET one API path. Retries network errors and 5xx, and waits out 429 (Retry-After, else a minute). */
+  /**
+   * GET one API path. Retries network errors, a connection that closes partway
+   * through a response, and 5xx; waits out 429 (Retry-After, else a minute).
+   */
   async get<T>(path: string, params: Record<string, Param> = {}): Promise<T> {
     const url = this.url(path, params)
     let lastError: unknown
@@ -140,12 +143,13 @@ export class OpenFecApi {
       let res: Response
       try {
         res = await this.fetch(url, { headers: this.headers() })
+        // Read here, not after the catch: the connection can close mid-body.
+        if (res.ok) return await res.json() as T
       } catch (error) {
         lastError = error
         if (attempt < this.tries) await this.sleep(2 ** attempt * 1000)
         continue
       }
-      if (res.ok) return await res.json() as T
       if (res.status === 429) {
         lastError = new OpenFecBudgetExhausted('OpenFEC kept answering that its request limit is reached (HTTP 429)')
         if (attempt < this.tries) await this.sleep(retryAfterMs(res.headers.get('retry-after')))
