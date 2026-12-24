@@ -8,8 +8,8 @@ export interface LinkDoubt {
   as_of: string
 }
 
-/** Doubts a person's page shows, in a stable order: the open ones, and filings found to be someone else's until they are separated. */
-export function shownDoubts(doubts: LinkDoubt[]): LinkDoubt[] {
+/** Doubts a person's page shows, in a stable order: those not settled, and filings found to be someone else's until they are separated. */
+export function openDoubts(doubts: LinkDoubt[]): LinkDoubt[] {
   return doubts.filter(d => d.status !== 'confirmed')
     .sort((a, b) => a.value.localeCompare(b.value) || a.reason.localeCompare(b.reason))
 }

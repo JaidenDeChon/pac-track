@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { formatDate } from '~/utils/format'
-import { doubtSourceUrl, shownDoubts, type LinkDoubt } from '~/utils/linkDoubts'
+import { doubtSourceUrl, openDoubts, type LinkDoubt } from '~/utils/linkDoubts'
 
 const props = defineProps<{
   doubts: LinkDoubt[]
 }>()
 
-const shown = computed(() => shownDoubts(props.doubts))
+const shown = computed(() => openDoubts(props.doubts))
 </script>
 
 <template>
