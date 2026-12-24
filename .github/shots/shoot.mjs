@@ -103,7 +103,7 @@ await check('typed text that is not a record is kept, and a changed pick drops t
   await holder.click()
   await holder.pressSequentially('example hou', { delay: 30 })
   await page.getByRole('option', { name: /Example Housing PAC/ }).click()
-  await holder.press('End')
+  await page.waitForTimeout(200)
   await holder.pressSequentially(' of Ohio')
   await page.getByRole('radio', { name: 'Opposes', exact: true }).click()
   await page.getByLabel('Bill or policy', { exact: true }).fill('A national sales tax')
