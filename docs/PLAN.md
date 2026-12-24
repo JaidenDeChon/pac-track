@@ -59,6 +59,8 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
 - Race card bill per issue: the most recent bill in that issue with a recorded vote. Readers can choose another rule on `/settings`.
 - Sign-in: admins only at launch. Anyone can suggest a tag or report an error through a public form with a source URL; admins review it. Contributor accounts and review-order voting come later if the project grows.
+- Suggestion form (`/suggest`): no account. A position needs its holder, a stance, the bill or policy and a source link; the holder and bill can be picked from search, which links the record, or typed. A report needs only a description. An issue not in the list is typed and reviewed; similar topics are merged, and people are not topics. Email is optional and never public.
+- The form writes through one database function (`public.submit_suggestion`) with the public key; readers have no access to the table. Limits against repeated sending are counted there, by a one-way code made from the IP address and deleted with its salt when each window ends; the address is not stored. The limits, and how long contact emails are kept after review (not decided, so none is deleted), are one row in `public.suggestion_settings`.
 - Vote timing popover: totals and contribution counts from PACs on each side in the 90 days before a vote. No days-before gap.
 - Record page: an "All issues" row under the reader's issues expands the rest.
 - PAC logos: shown when one is on file, taken from the PAC's own site to identify it, with a takedown process on request. Initials otherwise.
@@ -141,7 +143,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/disclosures` | Disclosures & Trades (Phase 4) |
 | `/compare?a=…&b=…` | Compare two officials or two donors |
 | `/settings` | Reader settings, saved in the browser |
-| `/suggest` | Public form to suggest a tag or report an error |
+| `/suggest` | Public form to suggest a position or report an error. Query: `kind` (`error`, `bad_merge`, `wrong_person`, `logo`, `response`; none is a position), `page` |
 | `/methodology`, `/coverage`, `/corrections`, `/terms`, `/privacy` | Footer pages |
 | `/admin` | Admin sign-in |
 
@@ -163,7 +165,7 @@ Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue 
 ## Core systems
 
 ### Tag pipeline
-1. Anyone proposes or flags a tag through the public form, with a source URL (contributor accounts later).
+1. Anyone proposes or flags a tag through the public form, with a source URL (contributor accounts later). Built: `/suggest`, saved to `public.suggestions`.
 2. Agent fetches the source, confirms the claim against it, archives a copy, writes a short neutral summary.
 3. Maintainer or approved reviewer approves.
 4. Each applied tag shows its full history (proposer, agent findings, approval date).

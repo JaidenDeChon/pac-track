@@ -103,7 +103,7 @@ useSeoMeta({
       <p class="mt-3">
         Committee logos, where shown, are taken from the committee's own site to identify it. A committee can ask for its logo to be removed through the
         <NuxtLink
-          to="/suggest"
+          to="/suggest?kind=logo"
           class="underline"
         >suggestion form</NuxtLink>.
       </p>
