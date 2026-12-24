@@ -2,7 +2,7 @@
 /*
  * Profile header shared by the Record and PAC money pages (DESIGN.md, Official record page):
  * portrait or initials with the party line, office, name, party and status, the period switch,
- * the two tabs, and the "Records under review" box.
+ * the two tabs, and the "Records in doubt" box.
  */
 import type { OfficialRecord } from '#shared/types/official'
 import { CURRENT_CYCLE } from '#shared/utils/period'

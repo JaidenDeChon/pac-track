@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
-  confirmCall, contestMatches, electionYears, generalElectionDate, matchCandidate, nameTokens, officeOf,
-  isoDate, parseCsv, repoLeader, searchIds, toCivicRace, type CivicRace
+  confirmCall, contestMatches, electionYears, fetchYear, generalElectionDate, matchCandidate, NATIONAL_RACES, nameTokens,
+  isoDate, nationalSeats, parseCsv, raceFor, repoLeader, toCivicRace, type CivicRace
 } from '../../ingest/jobs/election-results.ts'
+import type { download } from '../../ingest/lib/fetch.ts'
+import { recordedSkips } from '../../ingest/lib/report.ts'
 
 const civic = (over: Record<string, unknown> = {}) => ({
-  election_name: 'U.S. House Arizona District 6', election_type: 'U.S. House', election_scope: 'Federal',
-  election_date: '2026-11-03T00:00:00Z', country: 'US', province: 'AZ', district: null, is_disputed: false,
+  election_name: 'Arizona\'s 6th Congressional District', election_type: 'House of Representatives', election_scope: 'General',
+  election_date: '2026-11-03T05:00:00.000Z', country: 'US', province: 'AZ', district: null, is_disputed: false,
   percent_reporting: 99.5, test_data: false, last_updated: '2026-11-20T18:00:00Z', round: 1,
   candidates: [
     { name: 'Jo Adams', party: 'Democratic', winner: true, votes: 200, percent: 52.6 },
@@ -42,23 +44,102 @@ describe('civicAPI responses', () => {
     expect(toCivicRace({ ...civic(), last_updated: null }, '1')).toBeNull()
     expect(toCivicRace(null)).toBeNull()
   })
+})
 
-  it('reads race IDs from a search response in any of its documented shapes', () => {
-    expect(searchIds([{ id: 1 }, { race_id: '2' }, 3])).toEqual(['1', '2', '3'])
-    expect(searchIds({ races: [{ raceid: 4 }] })).toEqual(['4'])
-    expect(searchIds({ results: [{ id: '5' }] })).toEqual(['5'])
-    expect(searchIds({ error: 'x' })).toEqual([])
+// Shape and IDs as civicAPI served them in October 2026, cut to a few entries.
+const DATE = '2026-11-03'
+const region = (name: string, type: string, id: number) => ({ name, type, election_id: id, percent_reporting: 0, candidates: [] })
+const HOUSE = {
+  election_name: 'United States House of Representatives', election_type: 'House of Representatives', election_scope: 'General',
+  election_date: '2026-11-03T05:00:00.000Z', country: 'US', province: 'US', district: null, test_data: false,
+  region_results: {
+    'az-06': region('Arizona\'s 6th Congressional District', 'Congressional District', 86922),
+    'ak-al': region('Alaska\'s At-large Congressional District', 'Congressional District', 86915)
+  }
+}
+const SENATE = {
+  ...HOUSE, election_name: 'United States Senate', election_type: 'US Senate', region_results: { oh: region('Ohio', 'State', 87527) }
+}
+
+describe('national races', () => {
+  it('names every seat by district or state, with its own race ID', () => {
+    expect(nationalSeats(HOUSE, 'lower', DATE)).toEqual([
+      { id: '86922', chamber: 'lower', state: 'az', officeSlug: 'house-06' },
+      { id: '86915', chamber: 'lower', state: 'ak', officeSlug: 'house-at-large' }
+    ])
+    expect(nationalSeats(SENATE, 'upper', DATE)).toEqual([{ id: '87527', chamber: 'upper', state: 'oh', officeSlug: null }])
   })
 
-  it('maps House and Senate races to our office slugs, and nothing else', () => {
-    expect(officeOf({ name: 'U.S. House Arizona District 6', type: 'U.S. House', scope: 'Federal', district: null })).toEqual({ chamber: 'lower', officeSlug: 'house-06' })
-    expect(officeOf({ name: 'U.S. Representative', type: 'House', scope: 'Federal', district: '12' })).toEqual({ chamber: 'lower', officeSlug: 'house-12' })
-    expect(officeOf({ name: 'U.S. House Alaska At-Large', type: 'U.S. House', scope: 'Federal', district: null })).toEqual({ chamber: 'lower', officeSlug: 'house-at-large' })
-    expect(officeOf({ name: 'U.S. Senate Ohio Special', type: 'U.S. Senate', scope: 'Federal', district: null })).toEqual({ chamber: 'upper', officeSlug: 'senate-special' })
-    expect(officeOf({ name: 'U.S. Senate', type: 'Senate', scope: 'Federal', district: null })).toEqual({ chamber: 'upper', officeSlug: 'senate' })
-    expect(officeOf({ name: 'Governor', type: 'Governor', scope: 'State', district: null })).toBeNull()
-    expect(officeOf({ name: 'State Senate District 4', type: 'State Senate', scope: 'State', district: null })).toBeNull()
-    expect(officeOf({ name: 'U.S. House', type: 'U.S. House', scope: 'Federal', district: null })).toBeNull()
+  it('refuses another election, another chamber or an entry it cannot read', () => {
+    expect(() => nationalSeats({ ...HOUSE, election_date: '2024-11-05T05:00:00.000Z' }, 'lower', DATE)).toThrow(/national House race/)
+    expect(() => nationalSeats({ ...HOUSE, country: 'CA' }, 'lower', DATE)).toThrow()
+    expect(() => nationalSeats(HOUSE, 'upper', DATE)).toThrow(/national Senate race/)
+    expect(() => nationalSeats(null, 'lower', DATE)).toThrow()
+    expect(() => nationalSeats({ ...HOUSE, region_results: { arizona: region('Arizona', 'State', 1) } }, 'lower', DATE)).toThrow(/"arizona"/)
+    expect(() => nationalSeats({ ...HOUSE, region_results: { 'az-06': null } }, 'lower', DATE)).toThrow(/"az-06"/)
+  })
+
+  const onFile = (state: string, chamber: 'upper' | 'lower', office_slug: string) => ({ race_id: `${state}-${office_slug}`, state, chamber, office_slug })
+
+  it('picks our race for a seat', () => {
+    const senateSeat = { id: '1', chamber: 'upper' as const, state: 'oh', officeSlug: null }
+    const named = (name: string) => toCivicRace(civic({ election_name: name }), '1')!
+    const special = onFile('oh', 'upper', 'senate-special')
+    const regular = onFile('oh', 'upper', 'senate')
+    // One Senate race in the state: that is the seat, whatever its name says.
+    expect(raceFor(senateSeat, named('Ohio'), [special])).toBe(special)
+    expect(raceFor(senateSeat, named('Ohio Senate Special Election'), [regular, special])).toBe(special)
+    expect(raceFor(senateSeat, named('Ohio Senate'), [regular, special])).toBe(regular)
+    const house = { id: '2', chamber: 'lower' as const, state: 'az', officeSlug: 'house-06' }
+    expect(raceFor(house, named('x'), [onFile('az', 'lower', 'house-06-special'), onFile('az', 'lower', 'house-06')])?.office_slug).toBe('house-06')
+    expect(raceFor(house, named('x'), [onFile('az', 'lower', 'house-05')])).toBeNull()
+  })
+
+  /** Serves JSON by URL ending; anything else is a 404. */
+  const server = (files: Record<string, unknown>) => (async (url: string) => {
+    const path = Object.keys(files).find(end => url.endsWith(end))
+    if (!path) throw new Error(`GET ${url}: HTTP 404`)
+    return { body: Buffer.from(JSON.stringify(files[path])), asOf: DATE }
+  }) as typeof download
+  const LISTS = { [`/race/${NATIONAL_RACES[2026]!.lower}`]: HOUSE, [`/race/${NATIONAL_RACES[2026]!.upper}`]: SENATE }
+  const SEATS = {
+    '/race/86922?light=true': civic(),
+    '/race/86915?light=true': civic({ province: 'AK' }),
+    '/race/87527?light=true': civic({ province: 'OH' })
+  }
+  const RACES = [onFile('az', 'lower', 'house-06'), onFile('ak', 'lower', 'house-at-large'), onFile('oh', 'upper', 'senate-special')]
+  const skipsFrom = async (fn: () => Promise<unknown>) => {
+    const before = recordedSkips().length
+    await fn()
+    return recordedSkips().slice(before).map(s => s.reason)
+  }
+
+  it('reads numbered districts, at-large seats and Senate seats, one race each', async () => {
+    let ids: string[] = []
+    expect(await skipsFrom(async () => {
+      ids = (await fetchYear(2026, RACES, server({ ...LISTS, ...SEATS }))).map(r => r.raceId)
+    })).toEqual([])
+    expect(ids.sort()).toEqual(['ak-house-at-large', 'az-house-06', 'oh-senate-special'])
+  })
+
+  it('records every race it could not load as a skip', async () => {
+    const broken = {
+      ...LISTS,
+      '/race/86915?light=true': civic({ province: 'AK', last_updated: null }),
+      '/race/87527?light=true': civic({ province: 'PA' })
+    }
+    expect(await skipsFrom(() => fetchYear(2026, RACES, server(broken)))).toEqual([
+      '2026: 3 of 3 races not loaded: missing fields 1, not readable 1, another date or state 1'
+    ])
+    expect(await skipsFrom(() => fetchYear(2026, RACES.slice(0, 1), server({ ...LISTS, ...SEATS })))).toEqual([
+      '2026: 2 of 3 races not loaded: no matching race on file 2'
+    ])
+  })
+
+  it('records a national list that cannot be read, and a year with no known list', async () => {
+    const [house] = await skipsFrom(() => fetchYear(2026, RACES, server({ [`/race/${NATIONAL_RACES[2026]!.upper}`]: SENATE, ...SEATS })))
+    expect(house).toContain('2026 House list could not be read')
+    expect(await skipsFrom(() => fetchYear(2024, RACES, server({})))).toEqual([expect.stringContaining('no civicAPI national race IDs for 2024')])
   })
 })
 

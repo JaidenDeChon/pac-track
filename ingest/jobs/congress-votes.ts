@@ -1,4 +1,7 @@
 import { json, type Db, type JobResult } from '../lib/db.ts'
+import { refusedBy } from '../lib/fetch.ts'
+import { recordSkip, warn } from '../lib/report.ts'
+import { selected } from '../lib/selection.ts'
 import {
   billType, BudgetExhausted, child, childrenNamed, CongressApi, congressNumbers, dateOf, mapLimit, parseXml,
   partyCode, position, sessionsOf, textAt, type BillType, type Position
@@ -13,7 +16,10 @@ import { billItem, ensureBills, markLoaded, markSeen, pendingItems } from './con
 // Senate: www.senate.gov XML. The session's vote menu lists vote numbers; each
 // vote not loaded yet is fetched, and votes from the last SENATE_RECHECK_DAYS
 // days are fetched again, since the Senate keeps editing a vote file after the
-// vote (its modify_date moves, sometimes days later).
+// vote (its modify_date moves, sometimes days later). www.senate.gov answered
+// HTTP 403 after several hundred files read without a pause (2026-12-24), so
+// files are read SENATE_INTERVAL_MS apart, and when one cannot be read the job
+// stops asking, keeps what it has, and leaves the rest to the next run.
 // A vote is marked loaded only when its bill (if any) and every member resolve
 // to rows here; otherwise it is retried next run.
 
@@ -21,6 +27,10 @@ const CONCURRENCY = Number(process.env.CONGRESS_CONCURRENCY) || 4
 const SENATE = 'https://www.senate.gov/legislative/LIS'
 /** Days after a Senate vote during which its file is fetched again each run. */
 export const SENATE_RECHECK_DAYS = 7
+/** Least time between two requests to www.senate.gov, ms. */
+const SENATE_INTERVAL_MS = 1000
+/** Votes read before each write. */
+const SENATE_BATCH = 50
 
 export interface RollCallRecord {
   item: string
@@ -113,6 +123,7 @@ export function toHouseRollCall(v: ApiHouseMemberVotes): RollCallRecord {
 /** Reads the House vote list for each Congress and loads new or changed votes within the budget. */
 export async function syncHouseVotes(db: Db, api: CongressApi, congresses: number[], people: PeopleIndex): Promise<{ written: number, pending: number }> {
   let written = 0
+  let cutShort = false
   try {
     for (const c of congresses) {
       for await (const page of api.pages<ApiHouseVote>(`house-vote/${c}`, 'houseRollCallVotes')) {
@@ -127,13 +138,20 @@ export async function syncHouseVotes(db: Db, api: CongressApi, congresses: numbe
       })
       await ensureRollCallBills(db, api, results, people)
       written += await writeRollCalls(db, results, people)
-      if (exhausted) break
+      if (exhausted) {
+        cutShort = true
+        break
+      }
     }
   } catch (error) {
     if (!(error instanceof BudgetExhausted)) throw error
+    cutShort = true
     console.warn(`congress-votes: ${error.message}; the rest waits for the next run`)
   }
-  return { written, pending: (await pendingItems(db, congresses.map(c => `house-vote/${c}/`))).length }
+  const pending = (await pendingItems(db, congresses.map(c => `house-vote/${c}/`))).length
+  // A backlog the next run continues is normal; a run that got nowhere is not.
+  if (!written && (cutShort || (api.exhausted && pending > 0))) recordSkip('congress-votes', 'the Congress.gov request budget or hourly limit ran out before any House vote loaded')
+  return { written, pending }
 }
 
 // Senate ----------------------------------------------------------------------------
@@ -251,7 +269,7 @@ export async function getText(url: string, tries = 4, doFetch: typeof fetch = fe
       const res = await doFetch(url, { headers: { 'user-agent': 'pac-track-ingest' } })
       if (res.status === 404) return null
       if (res.ok) return await res.text()
-      lastError = new Error(`GET ${url}: HTTP ${res.status}`)
+      lastError = new Error(`GET ${url}: HTTP ${res.status}${refusedBy(res)}`)
       if (res.status === 429) {
         const seconds = Number(res.headers.get('retry-after'))
         delay = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 60_000
@@ -266,17 +284,41 @@ export async function getText(url: string, tries = 4, doFetch: typeof fetch = fe
   throw lastError
 }
 
+/** `get` with its requests started at least `intervalMs` apart. */
+export function paced(get: GetText, intervalMs: number, sleep = wait): GetText {
+  let next = 0
+  return async (url) => {
+    const start = Math.max(Date.now(), next)
+    next = start + intervalMs
+    const gap = start - Date.now()
+    if (gap > 0) await sleep(gap)
+    return get(url)
+  }
+}
+
 /**
  * Reads each session's vote menu and loads votes not loaded yet, plus votes
  * from the last SENATE_RECHECK_DAYS days (marked as seen now, so they are
- * pending again).
+ * pending again). When a file cannot be read it stops there and keeps the votes
+ * read so far: a warning, or a skip when there are none.
  */
 export async function syncSenateVotes(db: Db, get: GetText, api: CongressApi, congresses: number[], people: PeopleIndex, now = new Date()): Promise<{ written: number, pending: number }> {
   let written = 0
+  let failure: unknown
+  /** Reads a file, or records why it could not be read. */
+  const read = async (url: string): Promise<string | null> => {
+    try {
+      return await get(url)
+    } catch (error) {
+      failure = error
+      return null
+    }
+  }
   const recheckFrom = new Date(now.getTime() - SENATE_RECHECK_DAYS * 86_400_000).toISOString().slice(0, 10)
   for (const c of congresses) {
     for (const s of sessionsOf(c, now)) {
-      const menu = await get(senateMenuUrl(c, s))
+      if (failure) break
+      const menu = await read(senateMenuUrl(c, s))
       if (!menu) continue
       const { votes } = parseSenateMenu(menu)
       await markSeen(db, votes.map(v => ({
@@ -285,19 +327,27 @@ export async function syncSenateVotes(db: Db, get: GetText, api: CongressApi, co
       })))
     }
     const pending = await pendingItems(db, [`senate-vote/${c}/`])
-    for (let start = 0; start < pending.length; start += 50) {
+    for (let start = 0; start < pending.length && !failure; start += SENATE_BATCH) {
       const records: RollCallRecord[] = []
-      for (const p of pending.slice(start, start + 50)) {
+      for (const p of pending.slice(start, start + SENATE_BATCH)) {
         const [, , session, number] = p.item.split('/')
         const url = senateVoteUrl(c, Number(session), Number(number))
-        const xml = await get(url)
+        const xml = await read(url)
+        if (failure) break
         if (xml) records.push(parseSenateVote(xml, url))
       }
       await ensureRollCallBills(db, api, records, people)
       written += await writeRollCalls(db, records, people)
     }
   }
-  return { written, pending: (await pendingItems(db, congresses.map(c => `senate-vote/${c}/`))).length }
+  const pending = (await pendingItems(db, congresses.map(c => `senate-vote/${c}/`))).length
+  if (failure) {
+    const reason = `could not read every Senate vote (${failure instanceof Error ? failure.message : String(failure)})`
+    // A backlog the next run continues is normal; a run that got nowhere is not.
+    if (written) warn('congress-votes', `${reason}; ${pending} are left for the next run`)
+    else recordSkip('congress-votes', `${reason}, and none loaded`)
+  }
+  return { written, pending }
 }
 
 // Database ---------------------------------------------------------------------------
@@ -449,8 +499,9 @@ export async function computeVoteStats(db: Db): Promise<number> {
 
 /** Chambers to load: CONGRESS_VOTE_CHAMBERS (comma-separated 'house', 'senate'), default both. */
 export function voteChambers(env = process.env.CONGRESS_VOTE_CHAMBERS): Set<'house' | 'senate'> {
-  const list = (env ?? 'house,senate').split(',').map(s => s.trim().toLowerCase())
-  return new Set(list.filter((s): s is 'house' | 'senate' => s === 'house' || s === 'senate'))
+  const value = env || 'house,senate'
+  const list = value.split(',').map(s => s.trim().toLowerCase())
+  return new Set(selected('CONGRESS_VOTE_CHAMBERS', value, list.filter((s): s is 'house' | 'senate' => s === 'house' || s === 'senate')))
 }
 
 export async function syncVotes(db: Db, opts: {
@@ -483,5 +534,5 @@ export async function syncVotes(db: Db, opts: {
 export const order = 51
 
 export async function run(db: Db): Promise<JobResult> {
-  return syncVotes(db, { api: CongressApi.fromEnv(), getText, congresses: congressNumbers(), chambers: voteChambers() })
+  return syncVotes(db, { api: CongressApi.fromEnv(), getText: paced(getText, SENATE_INTERVAL_MS), congresses: congressNumbers(), chambers: voteChambers() })
 }

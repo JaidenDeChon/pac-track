@@ -4,14 +4,7 @@ export interface LinkDoubt {
   value: string
   reason: 'party_differs' | 'listed_on_thin_evidence'
   note: string
-  status: 'open' | 'confirmed' | 'wrong'
   as_of: string
-}
-
-/** Doubts still open, the ones a person's page shows, in a stable order. */
-export function openDoubts(doubts: LinkDoubt[]): LinkDoubt[] {
-  return doubts.filter(d => d.status === 'open')
-    .sort((a, b) => a.value.localeCompare(b.value) || a.reason.localeCompare(b.reason))
 }
 
 /** Where a reader can see the record the doubt is about, or null when there is no public page for it. */

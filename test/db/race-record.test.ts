@@ -1,6 +1,6 @@
 import type pg from 'pg'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { run as runElectionResults } from '../../ingest/jobs/election-results.ts'
+import * as electionResults from '../../ingest/jobs/election-results.ts'
 import { withRun } from '../../ingest/lib/db.ts'
 import { createTestDb } from './harness'
 
@@ -164,8 +164,8 @@ describe('race_list', () => {
 
 describe('election-results job and race_record calls', () => {
   const race = (over: Record<string, unknown> = {}) => ({
-    id: 77, election_name: 'U.S. House Arizona District 1', election_type: 'U.S. House', election_scope: 'Federal',
-    election_date: '2026-11-03T00:00:00Z', province: 'AZ', district: null, is_disputed: false, test_data: false,
+    election_name: 'Arizona\'s 1st Congressional District', election_type: 'House of Representatives', election_scope: 'General',
+    election_date: '2026-11-03T05:00:00.000Z', province: 'AZ', district: null, is_disputed: false, test_data: false,
     percent_reporting: 99, last_updated: '2026-11-20T18:00:00Z', round: 1,
     candidates: [
       { name: 'Avery Lane', party: 'Republican', winner: true, votes: 200, percent: 52.6 },
@@ -183,11 +183,17 @@ describe('election-results job and race_record calls', () => {
   function stubSources(civic: unknown, stateCsv: string) {
     vi.stubEnv('ELECTION_YEARS', '2026')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('/race/search')
-        ? (url.includes('province=AZ') ? JSON.stringify([{ id: 77 }]) : '[]')
-        : url.includes('/race/77')
-          ? JSON.stringify(civic)
-          : url.endsWith('/az.csv') ? stateCsv : null
+      const national = electionResults.NATIONAL_RACES[2026]!
+      const list = (election_type: string, region_results: unknown) => JSON.stringify({
+        election_type, region_results, election_date: '2026-11-03T05:00:00.000Z', country: 'US'
+      })
+      const body = url.endsWith(`/race/${national.lower}`)
+        ? list('House of Representatives', { 'az-01': { election_id: 77 } })
+        : url.endsWith(`/race/${national.upper}`)
+          ? list('US Senate', {})
+          : url.includes('/race/77?')
+            ? JSON.stringify(civic)
+            : url.endsWith('/az.csv') ? stateCsv : null
       return body === null ? new Response('missing', { status: 404 }) : new Response(body, { status: 200 })
     }))
   }
@@ -198,7 +204,7 @@ describe('election-results job and race_record calls', () => {
 
   it('stores unofficial results and confirms a call that matches the state\'s own leader', async () => {
     stubSources(race(), csv('Avery Lane'))
-    const res = await withRun(db, 'election-results', runElectionResults)
+    const res = await withRun(db, 'election-results', { prepare: electionResults.prepare, load: electionResults.load })
     expect(res).toEqual({ rows: 2, asOf: '2026-11-20' })
     const [a, b, c] = (await race_('az', 'house-01', 2026)).candidates
     expect(a.call).toMatchObject({ source: 'civicapi', source_race_id: '77', votes: 200, winner: true, confirmed: true, result: 'won', as_of: '2026-11-20', unofficial: true, confirm_as_of: '2026-11-07' })
@@ -210,7 +216,7 @@ describe('election-results job and race_record calls', () => {
 
   it('stores but does not confirm a call the state\'s results disagree with, replacing the earlier rows', async () => {
     stubSources(race(), csv('Blake Moss'))
-    await withRun(db, 'election-results', runElectionResults)
+    await withRun(db, 'election-results', { prepare: electionResults.prepare, load: electionResults.load })
     const [a, b] = (await race_('az', 'house-01', 2026)).candidates
     expect(a.call).toMatchObject({ winner: true, confirmed: false, result: null, confirm_source_url: null })
     expect(b.call).toMatchObject({ confirmed: false, result: null })

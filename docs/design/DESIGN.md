@@ -68,7 +68,6 @@ Mockup: [`mockups/app-shell.html`](mockups/app-shell.html).
 - **Search results** drop down from the field, grouped as People, Donors, Committees and Bills. People show a party-colored initial and their office. A 5-digit zip or a street address adds a "Races for…" result at the top.
 - **Sidebar**: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades. Icons and labels; the current page is an ink pill. The bottom of the sidebar holds the theme buttons (system, light, dark) and, on desktop, the collapse button. Collapsed, it shows icons only and the theme buttons stack (the choice is saved in the browser). Under 960px it becomes a slide-out drawer opened from a menu button. The drawer has its own header with a close button and the logo, in the same place as in the page header. The drawer slides in and the backdrop behind it fades in together, over 0.3s. With Reduce Motion on, both appear instantly. Both directions use `ease-in-out`. The closed drawer stays rendered just off screen (inert), so the slide starts on the first frame, and focus moves into it only after the slide ends.
 - **Footer**: Methodology · Coverage · Corrections · Terms · Privacy, the license, and the FEC no-solicitation notice (`FecNotice`) on its own line.
-- **Admin**: no sign-in link anywhere for readers. Admins go to `/admin` directly.
 
 ## Race card
 
@@ -87,14 +86,14 @@ Used on race pages, side by side. Order from top to bottom:
    - Two boxes: **✓ In favor** (faint success tint) and **✕ Opposed** (faint error tint), each holding an avatar group of PACs that took that side of the bill. An empty side shows a dash.
 5. **Full record** link.
 
-**PAC avatars:** inverse of the page theme (ink circle, paper initials) for contrast against the tints. Up to 4, then `+N`. Hover or tap opens a popover with the PAC's name, its documented position and source, its direct contribution, and its outside spending for or against the candidate. Each amount has its own data date and filing ID. A brass ring marks the open or hovered avatar. Shows the PAC's logo when one is on file, taken from the PAC's own site, with a takedown process on request; initials otherwise.
+**PAC avatars:** inverse of the page theme (ink circle, paper initials) for contrast against the tints. Up to 4, then `+N`. Hover or tap opens a popover with the PAC's name, its documented position and source, its direct contribution, and its outside spending for or against the candidate. Each amount has its own data date and filing ID. A brass ring marks the open or hovered avatar.
 
 ## Official record page
 
 Mockup: [`mockups/official-record.html`](mockups/official-record.html). Layout locked by the maintainer on Dec 18, 2026 from the officeholder prototype. Route `/officials/[slug]`; an FEC candidate ID or Bioguide ID in place of the slug redirects to it. Opened from "Full record" on a race card. Top to bottom:
 
 1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills (Incumbent, Challenger or Former; "Since" year; "On 2026 ballot"). Below: a **2026 / Career** switch that applies to the whole page and is written to the URL (`cycle`), and a Share button. Compare, Download CSV and RSS buttons join it when those features exist. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
-   **Records under review**: when one of the person's linked records has an open doubt (`public.link_doubts`), a warning-tint box sits under the header (`LinkDoubts`). Each doubt is one line: its note, a "View filing" link to the record, and its data date. A "Report a problem" link goes to the suggestion form. Settled doubts are not shown.
+   **Records in doubt**: when one of the person's linked records has a doubt (`public.link_doubts`), a warning-tint box sits under the header (`LinkDoubts`). Each doubt is one line: its note, a "View filing" link to the record, and its data date. A "Report a problem" link goes to the error report form with the page filled in.
 2. **Overview cards**: Quick facts (office, in office since, term end, races running in, campaign committees), Top PAC contributors (top five, with "See all" opening the PAC table), and Resources (official site, FEC pages, and reference sites from the person's IDs).
 3. **Figures strip**, five separate amounts, never added together: From PACs, From individuals, Via conduits, Outside spending for, Outside spending against. Each has an ⓘ popover with its definition and data stamp. Other figures that are not zero (from party committees, the candidate's own money and loans, joint fundraising transfers, coordinated party spending) follow in a smaller row, each with its own ⓘ. When a person has both federal and state filings, a switch picks whose filings the page shows; they are never combined.
 4. **Money at a glance**: one donut per kind of money, never one donut across kinds. The campaign's reported receipts by report line (its own totals), individual money split into named donors ($1,000 or more) and the rest (Direct and Via conduits shown one at a time), and outside spending by spender (Supporting and Opposing shown one at a time).
@@ -105,7 +104,7 @@ Mockup: [`mockups/official-record.html`](mockups/official-record.html). Layout l
 
 Every chart and the map has a **View as table** dialog with a sortable table. Pointing at or focusing a slice shows its share in the donut's middle.
 
-**Your issues** (bills per chosen issue as snapping slides, with In favor and Opposed boxes) and the **Timeline** (PAC contributions over the official's actions) are part of the design and are added once approved tags and roll-call votes are loaded. Issues with no recorded actions are left out.
+**Your issues** (bills per chosen issue as snapping slides, with In favor and Opposed boxes) and the **Timeline** (PAC contributions over the official's actions) are part of the design and are added once confirmed tags and roll-call votes are loaded. Issues with no recorded actions are left out.
 
 ## Donor page
 
@@ -136,6 +135,14 @@ Mockup: [`mockups/pac-money.html`](mockups/pac-money.html). Route `/officials/[s
 3. **Your issues**: one card per chosen issue, with two bars: from PACs on the same side as the official's votes and from PACs on the other side, each with a PAC count. "Bills" links to that issue on the record page.
 4. **Where PACs are based** and **Contribution size**, side by side on desktop.
 5. **All PACs**: name filter, type select, and a table (PAC, type, state, gifts, last gift, amount) sorted by any header. Shows 12 rows, then "Show all". Each amount opens its contributions with filing IDs.
+
+## Error report form
+
+Route `/report`. One card, one column.
+
+1. **Fields**: the page (filled in when a page links to the form with `page`), what is wrong, a link to a source, and an email address. Only "What is wrong" is required; the others say "Optional".
+2. **Errors** sit under their field after the first attempt to send, and focus moves to the first one. A request that fails keeps everything typed.
+3. **Sent**: the form is replaced by "Report sent", with "Send another" and, when the reader came from a page, "Back to the page".
 
 ## Issue picker
 

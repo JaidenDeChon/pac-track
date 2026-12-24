@@ -1,4 +1,5 @@
 import { json, type Db, type JobResult } from '../lib/db.ts'
+import { recordSkip } from '../lib/report.ts'
 import {
   billPageUrl, billSlug, billType, BudgetExhausted, citation, CongressApi, congressNumbers, congressStartYear,
   dateOf, later, mapLimit, type BillType
@@ -403,10 +404,11 @@ export async function fetchBillDetail(api: CongressApi, item: string, storedTitl
 }
 
 /** Loads pending bill details within the budget. */
-export async function loadBillDetails(db: Db, api: CongressApi, congresses: number[]): Promise<{ written: number, pending: number, failed: number }> {
+export async function loadBillDetails(db: Db, api: CongressApi, congresses: number[]): Promise<{ written: number, pending: number, failed: number, cutShort: boolean }> {
   const pending = await pendingItems(db, congresses.map(c => `bill/${c}/`))
   let written = 0
   let failed = 0
+  let cutShort = false
   for (let start = 0; start < pending.length && !api.exhausted; start += 100) {
     const chunk = pending.slice(start, start + 100)
     const { results, exhausted } = await mapLimit(chunk, CONCURRENCY, async (p) => {
@@ -421,16 +423,20 @@ export async function loadBillDetails(db: Db, api: CongressApi, congresses: numb
       }
     })
     written += await writeBillDetails(db, results.filter(d => d !== null))
-    if (exhausted) break
+    if (exhausted) {
+      cutShort = true
+      break
+    }
   }
   const left = (await pendingItems(db, congresses.map(c => `bill/${c}/`))).length
-  return { written, pending: left, failed }
+  return { written, pending: left, failed, cutShort: cutShort || (api.exhausted && left > 0) }
 }
 
 /** The whole bills sync. Stops cleanly when the request budget runs out; the rest waits for the next run. */
 export async function syncBills(db: Db, api: CongressApi, congresses: number[], now = new Date()): Promise<JobResult> {
   let rows = 0
   const listed = new Set<number>()
+  let cutShort = false
   try {
     for (const c of congresses) {
       rows += await listBills(db, api, c, now)
@@ -444,11 +450,14 @@ export async function syncBills(db: Db, api: CongressApi, congresses: number[], 
     }
   } catch (error) {
     if (!(error instanceof BudgetExhausted)) throw error
+    cutShort = true
     console.warn(`congress-bills: ${error.message} while reading lists; the rest waits for the next run`)
   }
   const details = await loadBillDetails(db, api, congresses)
   rows += details.written
   console.log(`congress-bills: ${api.requests} API requests, ${details.pending} bills awaiting detail, ${details.failed} failed`)
+  // A backlog the next run continues is normal; a run that got nowhere is not.
+  if (!rows && (cutShort || details.cutShort)) recordSkip('congress-bills', 'the Congress.gov request budget or hourly limit ran out before anything loaded')
 
   const { rows: [latest] } = await db.query<{ as_of: string | null }>(
     `select max(as_of)::text as as_of from public.bills where jurisdiction = 'us' and session = any($1::text[])`,
