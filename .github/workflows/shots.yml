@@ -1,0 +1,73 @@
+# Temporary, on this side branch only: screenshots and a browser walk-through of /suggest.
+name: Suggestion form screenshots
+on:
+  push:
+    branches: [shots/suggestion-form]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      DB_URL: postgres://postgres:postgres@localhost:5432/shots
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Database
+        run: |
+          psql -h localhost -U postgres -qc 'create database shots'
+          { cat test/db/supabase-stub.sql; for f in supabase/migrations/*.sql; do cat "$f"; echo; done; cat .github/shots/seed.sql; } \
+            | psql -h localhost -U postgres -d shots -q -v ON_ERROR_STOP=1
+      - name: Build the branch and main
+        run: |
+          cp .github/shots/*.mjs /tmp/
+          git worktree add /tmp/main origin/main
+          (pnpm install --frozen-lockfile && pnpm run build) > /tmp/build-after.log 2>&1 &
+          a=$!
+          (cd /tmp/main && pnpm install --frozen-lockfile && pnpm run build) > /tmp/build-before.log 2>&1 &
+          b=$!
+          (cd /tmp && npm init -y && npm i --no-save pg@8 playwright@1.57.0 && npx playwright install --with-deps chromium) > /tmp/build-browser.log 2>&1 &
+          c=$!
+          wait $a && wait $b && wait $c
+      - name: Serve both
+        run: |
+          cd /tmp
+          PORT=54321 nohup node /tmp/rpc-stub.mjs > /tmp/stub.log 2>&1 &
+          NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local PORT=3300 nohup node "$GITHUB_WORKSPACE/.output/server/index.mjs" > /tmp/after.log 2>&1 &
+          NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local PORT=3301 nohup node /tmp/main/.output/server/index.mjs > /tmp/before.log 2>&1 &
+          sleep 5
+          curl -sf localhost:3300/suggest > /dev/null && curl -sf localhost:3301/suggest > /dev/null
+      - name: Walk through and shoot
+        run: |
+          cd /tmp && node shoot.mjs /tmp/shots | tee /tmp/walk.txt
+          cat /tmp/after.log
+      - name: Push images
+        if: always()
+        run: |
+          mkdir -p /tmp/push/suggestion-form && cd /tmp/push
+          cp /tmp/shots/*.png suggestion-form/ && cp /tmp/walk.txt .
+          git init -q -b ui-screenshots-suggestion-form
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Suggestion form screenshots for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ui-screenshots-suggestion-form
+      - if: failure()
+        run: tail -50 /tmp/*.log || true
