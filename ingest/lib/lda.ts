@@ -173,13 +173,13 @@ export function retryAfterMs(value: string | null, now = Date.now()): number {
   return Number.isNaN(date) ? 60_000 : Math.max(0, date - now)
 }
 
-/** Every result of a list endpoint, following `next` links. */
-export async function* paginate<T>(get: GetJson, url: string): AsyncGenerator<T[]> {
+/** Every page of a list endpoint, following `next` links. */
+export async function* paginate<T>(get: GetJson, url: string): AsyncGenerator<Page<T>> {
   let next: string | null = url
   while (next) {
     const page = await get(next) as Page<T>
     if (!page || !Array.isArray(page.results)) throw new Error(`GET ${next}: not a page of results`)
-    yield page.results
+    yield page
     next = page.next
   }
 }

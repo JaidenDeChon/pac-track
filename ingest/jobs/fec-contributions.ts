@@ -159,6 +159,7 @@ import { ensureFreeSpace, formatBytes, limitDuckDbTemp, PARQUET_PER_COMPRESSED_B
 import { createTextTable, forEachBatch, headFile, openDuckDb, sqlString } from '../lib/duckdb.ts'
 import { bulkUrl } from '../lib/fec.ts'
 import { fetchZipEntryAsGzip } from '../lib/remote-zip.ts'
+import { replaceRows } from '../lib/replace.ts'
 import { uploadToStorage } from '../lib/storage.ts'
 import { SlugAllocator } from '../lib/slug.ts'
 import { cycles } from './fec-committees.ts'
@@ -637,7 +638,8 @@ export interface CycleCounts {
 
 /**
  * Loads one computed cycle into Postgres, replacing that cycle's rows in this
- * job's tables. In recipient_cycle_totals this job writes the direct_*,
+ * job's tables (replaceRows, lib/replace.ts: only rows that differ are written,
+ * so a night with no new FEC file writes almost nothing). In recipient_cycle_totals this job writes the direct_*,
  * earmarked*, candidate_*, self_*, jfc_* and coordinated_* columns; the
  * outside_* columns belong to the outside spending job.
  */
@@ -653,12 +655,9 @@ export async function loadCycle(db: Db, duck: DuckDBConnection, cycle: number, i
   const [routed] = (await duck.runAndReadAll(`select count(*)::int as n from jfc_routed`)).getRowObjectsJson()
   counts.jfcRouted = Number(routed?.n ?? 0)
 
-  for (const table of ['contributions', 'conduit_earmarks']) {
-    await db.query(`delete from public.${table} where cycle = $1 and source_txn_id like 'fec-%'`, [cycle])
-  }
-  for (const table of ['recipient_donor_totals', 'recipient_employer_totals', 'recipient_state_totals']) {
-    await db.query(`delete from public.${table} where cycle = $1 and jurisdiction = 'us'`, [cycle])
-  }
+  // The rows this job owns in the tables it shares with other jobs and cycles.
+  const fecRows = `t.cycle = ${cycle} and t.source_txn_id like 'fec-%'`
+  const federalRows = `t.cycle = ${cycle} and t.jurisdiction = 'us'`
 
   // Donors. Slugs are handed out once and kept.
   const slugs = new SlugAllocator((await db.query<{ slug: string }>('select slug from public.donors')).rows.map(r => r.slug))
@@ -737,112 +736,122 @@ export async function loadCycle(db: Db, duck: DuckDBConnection, cycle: number, i
     })
 
   // Contributions and earmarks from named individual donors.
-  counts.contributions += await forEachBatch(duck, `
-    select r.recipient_committee_id, r.person_id, n.source_key, r.amount::varchar as amount,
-      r.transaction_dt::varchar as contributed_on, r.memo_text as memo, r.filing_id, 'fec-' || r.sub_id as source_txn_id
-    from receipt_rows r join named_donors n using (donor_key)
-    where r.named and r.row_kind = 'direct'
-    order by r.sub_id`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.contributions (cycle, recipient_committee_id, recipient_person_id, donor_id, amount,
-        contributed_on, memo, filing_id, source_txn_id, as_of)
-      select $2, x.recipient_committee_id, x.person_id, d.id, x.amount, x.contributed_on, x.memo, x.filing_id, x.source_txn_id, $3
-      from json_to_recordset($1::json) as x(recipient_committee_id uuid, person_id uuid, source_key text, amount numeric,
-        contributed_on date, memo text, filing_id text, source_txn_id text)
-      join public.donors d on d.source_key = x.source_key`,
-    [json(rows), cycle, indiv.asOf])
+  const contributions = await replaceRows(db, { table: 'contributions', scope: fecRows, key: ['source_txn_id'] }, async (stage) => {
+    counts.contributions += await forEachBatch(duck, `
+      select r.recipient_committee_id, r.person_id, n.source_key, r.amount::varchar as amount,
+        r.transaction_dt::varchar as contributed_on, r.memo_text as memo, r.filing_id, 'fec-' || r.sub_id as source_txn_id
+      from receipt_rows r join named_donors n using (donor_key)
+      where r.named and r.row_kind = 'direct'
+      order by r.sub_id`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (cycle, recipient_committee_id, recipient_person_id, donor_id, amount,
+          contributed_on, memo, filing_id, source_txn_id, as_of)
+        select $2, x.recipient_committee_id, x.person_id, d.id, x.amount, x.contributed_on, x.memo, x.filing_id, x.source_txn_id, $3
+        from json_to_recordset($1::json) as x(recipient_committee_id uuid, person_id uuid, source_key text, amount numeric,
+          contributed_on date, memo text, filing_id text, source_txn_id text)
+        join public.donors d on d.source_key = x.source_key`,
+      [json(rows), cycle, indiv.asOf])
+    })
+
+    // Committee contributions: every pas2 row from a known committee.
+    counts.contributions += await forEachBatch(duck, `
+      select recipient_committee_id, person_id, donor_committee_id, amount::varchar as amount,
+        transaction_dt::varchar as contributed_on, memo_text as memo, filing_id, 'fec-' || sub_id as source_txn_id
+      from committee_rows where donor_committee_id is not null
+      order by sub_id`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (cycle, recipient_committee_id, recipient_person_id, donor_id, amount,
+          contributed_on, memo, filing_id, source_txn_id, as_of)
+        select $2, x.recipient_committee_id, x.person_id, d.id, x.amount, x.contributed_on, x.memo, x.filing_id, x.source_txn_id, $3
+        from json_to_recordset($1::json) as x(recipient_committee_id uuid, person_id uuid, donor_committee_id uuid,
+          amount numeric, contributed_on date, memo text, filing_id text, source_txn_id text)
+        join public.donors d on d.committee_id = x.donor_committee_id`,
+      [json(rows), cycle, pas2.asOf])
+    })
   })
 
-  counts.earmarks = await forEachBatch(duck, `
-    select c.committee_id as conduit_committee_id, r.recipient_committee_id, r.person_id, n.source_key,
-      r.amount::varchar as amount, r.transaction_dt::varchar as contributed_on, r.memo_text as memo, r.filing_id,
-      'fec-' || r.sub_id as source_txn_id
-    from receipt_rows r join named_donors n using (donor_key)
-    left join committees c on c.fec_id = r.other_id and r.kind = 'earmarked'
-    where r.named and r.row_kind = 'earmarked'
-    order by r.sub_id`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.conduit_earmarks (cycle, conduit_committee_id, recipient_committee_id, recipient_person_id, donor_id,
-        amount, contributed_on, memo, filing_id, source_txn_id, as_of)
-      select $2, x.conduit_committee_id, x.recipient_committee_id, x.person_id, d.id, x.amount, x.contributed_on, x.memo,
-        x.filing_id, x.source_txn_id, $3
-      from json_to_recordset($1::json) as x(conduit_committee_id uuid, recipient_committee_id uuid, person_id uuid,
-        source_key text, amount numeric, contributed_on date, memo text, filing_id text, source_txn_id text)
-      join public.donors d on d.source_key = x.source_key`,
-    [json(rows), cycle, indiv.asOf])
-  })
-
-  // Committee contributions: every pas2 row from a known committee.
-  counts.contributions += await forEachBatch(duck, `
-    select recipient_committee_id, person_id, donor_committee_id, amount::varchar as amount,
-      transaction_dt::varchar as contributed_on, memo_text as memo, filing_id, 'fec-' || sub_id as source_txn_id
-    from committee_rows where donor_committee_id is not null
-    order by sub_id`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.contributions (cycle, recipient_committee_id, recipient_person_id, donor_id, amount,
-        contributed_on, memo, filing_id, source_txn_id, as_of)
-      select $2, x.recipient_committee_id, x.person_id, d.id, x.amount, x.contributed_on, x.memo, x.filing_id, x.source_txn_id, $3
-      from json_to_recordset($1::json) as x(recipient_committee_id uuid, person_id uuid, donor_committee_id uuid,
-        amount numeric, contributed_on date, memo text, filing_id text, source_txn_id text)
-      join public.donors d on d.committee_id = x.donor_committee_id`,
-    [json(rows), cycle, pas2.asOf])
+  const earmarks = await replaceRows(db, { table: 'conduit_earmarks', scope: fecRows, key: ['source_txn_id'] }, async (stage) => {
+    counts.earmarks = await forEachBatch(duck, `
+      select c.committee_id as conduit_committee_id, r.recipient_committee_id, r.person_id, n.source_key,
+        r.amount::varchar as amount, r.transaction_dt::varchar as contributed_on, r.memo_text as memo, r.filing_id,
+        'fec-' || r.sub_id as source_txn_id
+      from receipt_rows r join named_donors n using (donor_key)
+      left join committees c on c.fec_id = r.other_id and r.kind = 'earmarked'
+      where r.named and r.row_kind = 'earmarked'
+      order by r.sub_id`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (cycle, conduit_committee_id, recipient_committee_id, recipient_person_id, donor_id,
+          amount, contributed_on, memo, filing_id, source_txn_id, as_of)
+        select $2, x.conduit_committee_id, x.recipient_committee_id, x.person_id, d.id, x.amount, x.contributed_on, x.memo,
+          x.filing_id, x.source_txn_id, $3
+        from json_to_recordset($1::json) as x(conduit_committee_id uuid, recipient_committee_id uuid, person_id uuid,
+          source_key text, amount numeric, contributed_on date, memo text, filing_id text, source_txn_id text)
+        join public.donors d on d.source_key = x.source_key`,
+      [json(rows), cycle, indiv.asOf])
+    })
   })
 
   // Per donor and recipient: named individuals, then committees.
-  counts.donorTotals += await forEachBatch(duck, `
-    select p.person_id, n.source_key, p.direct::varchar as direct, p.direct_count, p.earmarked::varchar as earmarked,
-      p.earmarked_count, p.first_on::varchar as first_on, p.last_on::varchar as last_on, p.max_file::varchar as filing_id
-    from pairs p join named_donors n using (donor_key)
-    where p.named order by all`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.recipient_donor_totals (person_id, donor_id, cycle, direct, direct_count, earmarked,
-        earmarked_count, first_on, last_on, as_of, source_filing_id)
-      select x.person_id, d.id, $2, x.direct, x.direct_count, x.earmarked, x.earmarked_count, x.first_on, x.last_on, $3, x.filing_id
-      from json_to_recordset($1::json) as x(person_id uuid, source_key text, direct numeric, direct_count int,
-        earmarked numeric, earmarked_count int, first_on date, last_on date, filing_id text)
-      join public.donors d on d.source_key = x.source_key`,
-    [json(rows), cycle, indiv.asOf])
+  const donorTotals = await replaceRows(db, { table: 'recipient_donor_totals', scope: federalRows, key: ['person_id', 'donor_id', 'cycle', 'jurisdiction'] }, async (stage) => {
+    counts.donorTotals += await forEachBatch(duck, `
+      select p.person_id, n.source_key, p.direct::varchar as direct, p.direct_count, p.earmarked::varchar as earmarked,
+        p.earmarked_count, p.first_on::varchar as first_on, p.last_on::varchar as last_on, p.max_file::varchar as filing_id
+      from pairs p join named_donors n using (donor_key)
+      where p.named order by all`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (person_id, donor_id, cycle, direct, direct_count, earmarked,
+          earmarked_count, first_on, last_on, as_of, source_filing_id)
+        select x.person_id, d.id, $2, x.direct, x.direct_count, x.earmarked, x.earmarked_count, x.first_on, x.last_on, $3, x.filing_id
+        from json_to_recordset($1::json) as x(person_id uuid, source_key text, direct numeric, direct_count int,
+          earmarked numeric, earmarked_count int, first_on date, last_on date, filing_id text)
+        join public.donors d on d.source_key = x.source_key`,
+      [json(rows), cycle, indiv.asOf])
+    })
+
+    counts.donorTotals += await forEachBatch(duck, `
+      select person_id, donor_committee_id, direct::varchar as direct, direct_count, jfc::varchar as jfc, jfc_count,
+        first_on::varchar as first_on, last_on::varchar as last_on, max_file::varchar as filing_id
+      from committee_donor_totals where donor_committee_id is not null
+      order by all`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (person_id, donor_id, cycle, direct, direct_count, jfc, jfc_count,
+          first_on, last_on, as_of, source_filing_id)
+        select x.person_id, d.id, $2, x.direct, x.direct_count, x.jfc, x.jfc_count, x.first_on, x.last_on, $3, x.filing_id
+        from json_to_recordset($1::json) as x(person_id uuid, donor_committee_id uuid, direct numeric, direct_count int,
+          jfc numeric, jfc_count int, first_on date, last_on date, filing_id text)
+        join public.donors d on d.committee_id = x.donor_committee_id`,
+      [json(rows), cycle, committeeAsOf])
+    })
   })
 
-  counts.donorTotals += await forEachBatch(duck, `
-    select person_id, donor_committee_id, direct::varchar as direct, direct_count, jfc::varchar as jfc, jfc_count,
-      first_on::varchar as first_on, last_on::varchar as last_on, max_file::varchar as filing_id
-    from committee_donor_totals where donor_committee_id is not null
-    order by all`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.recipient_donor_totals (person_id, donor_id, cycle, direct, direct_count, jfc, jfc_count,
-        first_on, last_on, as_of, source_filing_id)
-      select x.person_id, d.id, $2, x.direct, x.direct_count, x.jfc, x.jfc_count, x.first_on, x.last_on, $3, x.filing_id
-      from json_to_recordset($1::json) as x(person_id uuid, donor_committee_id uuid, direct numeric, direct_count int,
-        jfc numeric, jfc_count int, first_on date, last_on date, filing_id text)
-      join public.donors d on d.committee_id = x.donor_committee_id`,
-    [json(rows), cycle, committeeAsOf])
+  const employerTotals = await replaceRows(db, { table: 'recipient_employer_totals', scope: federalRows, key: ['person_id', 'cycle', 'jurisdiction', 'employer'] }, async (stage) => {
+    counts.employerTotals = await forEachBatch(duck, `
+      select person_id, employer, direct::varchar as direct, direct_count, earmarked::varchar as earmarked, earmarked_count,
+        max_file::varchar as filing_id
+      from employer_totals order by all`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (person_id, cycle, employer, direct, direct_count, earmarked,
+          earmarked_count, as_of, source_filing_id)
+        select x.person_id, $2, x.employer, x.direct, x.direct_count, x.earmarked, x.earmarked_count, $3, x.filing_id
+        from json_to_recordset($1::json) as x(person_id uuid, employer text, direct numeric, direct_count int,
+          earmarked numeric, earmarked_count int, filing_id text)`,
+      [json(rows), cycle, indiv.asOf])
+    })
   })
 
-  counts.employerTotals = await forEachBatch(duck, `
-    select person_id, employer, direct::varchar as direct, direct_count, earmarked::varchar as earmarked, earmarked_count,
-      max_file::varchar as filing_id
-    from employer_totals order by all`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.recipient_employer_totals (person_id, cycle, employer, direct, direct_count, earmarked,
-        earmarked_count, as_of, source_filing_id)
-      select x.person_id, $2, x.employer, x.direct, x.direct_count, x.earmarked, x.earmarked_count, $3, x.filing_id
-      from json_to_recordset($1::json) as x(person_id uuid, employer text, direct numeric, direct_count int,
-        earmarked numeric, earmarked_count int, filing_id text)`,
-    [json(rows), cycle, indiv.asOf])
-  })
-
-  counts.stateTotals = await forEachBatch(duck, `
-    select person_id, state, direct::varchar as direct, direct_count, earmarked::varchar as earmarked, earmarked_count,
-      max_file::varchar as filing_id
-    from state_totals order by all`, BATCH, async (rows) => {
-    await db.query(`
-      insert into public.recipient_state_totals (person_id, cycle, state, direct, direct_count, earmarked,
-        earmarked_count, as_of, source_filing_id)
-      select x.person_id, $2, x.state, x.direct, x.direct_count, x.earmarked, x.earmarked_count, $3, x.filing_id
-      from json_to_recordset($1::json) as x(person_id uuid, state text, direct numeric, direct_count int,
-        earmarked numeric, earmarked_count int, filing_id text)`,
-    [json(rows), cycle, indiv.asOf])
+  const stateTotals = await replaceRows(db, { table: 'recipient_state_totals', scope: federalRows, key: ['person_id', 'cycle', 'jurisdiction', 'state'] }, async (stage) => {
+    counts.stateTotals = await forEachBatch(duck, `
+      select person_id, state, direct::varchar as direct, direct_count, earmarked::varchar as earmarked, earmarked_count,
+        max_file::varchar as filing_id
+      from state_totals order by all`, BATCH, async (rows) => {
+      await db.query(`
+        insert into ${stage} (person_id, cycle, state, direct, direct_count, earmarked,
+          earmarked_count, as_of, source_filing_id)
+        select x.person_id, $2, x.state, x.direct, x.direct_count, x.earmarked, x.earmarked_count, $3, x.filing_id
+        from json_to_recordset($1::json) as x(person_id uuid, state text, direct numeric, direct_count int,
+          earmarked numeric, earmarked_count int, filing_id text)`,
+      [json(rows), cycle, indiv.asOf])
+    })
   })
 
   // Cycle totals: reset this job's columns for the cycle, then write them.
@@ -906,6 +915,8 @@ export async function loadCycle(db: Db, duck: DuckDBConnection, cycle: number, i
       and not exists (select 1 from public.conduit_earmarks e where e.donor_id = d.id)
       and not exists (select 1 from public.tags t where t.holder_donor_id = d.id)`)
   counts.removedDonors = rowCount ?? 0
+  const written = { contributions, earmarks, donorTotals, employerTotals, stateTotals }
+  log(`${cycle}: rows written: ${Object.entries(written).map(([table, w]) => `${table} +${w.inserted} -${w.deleted}`).join(', ')}`)
   return counts
 }
 

@@ -12,9 +12,9 @@
 // a Congress's file some time after its districts are drawn; until then the
 // lookup carries the previous map forward for states that did not redraw
 // (public.district_plan_changes).
-import { download } from '../lib/fetch.ts'
+import { download, isNotFound } from '../lib/fetch.ts'
 import { json, type Db, type JobResult } from '../lib/db.ts'
-import { warn } from '../lib/report.ts'
+import { recordSkip } from '../lib/report.ts'
 import { districtFromCensus, FIPS_TO_STATE } from '../../shared/utils/fips.ts'
 
 export const fileUrl = (congress: number) =>
@@ -122,25 +122,24 @@ export async function prepare(): Promise<Prepared> {
  */
 export async function prepareFor(current: number, get: typeof download): Promise<Prepared> {
   const files: Prepared['files'] = []
-  const missing = (error: unknown) => /HTTP 404/.test(error instanceof Error ? error.message : String(error))
-  const fetchOne = async (congress: number, tries: number) => {
+  const fetchOne = async (congress: number) => {
     const url = fileUrl(congress)
-    const file = await get(url, tries)
+    const file = await get(url)
     files.push({ congress, url, rows: parseRelationshipFile(file.body.toString('utf8')), asOf: file.asOf })
   }
 
   try {
-    await fetchOne(current, 4)
+    await fetchOne(current)
   } catch (error) {
-    if (!missing(error)) throw error
+    if (!isNotFound(error)) throw error
     console.log(`census-zcta-districts: no file for the ${current}th Congress yet; loading the ${current - 1}th`)
-    await fetchOne(current - 1, 4)
+    await fetchOne(current - 1)
   }
   try {
-    await fetchOne(current + 1, 1)
+    await fetchOne(current + 1)
   } catch (error) {
-    if (missing(error)) console.log(`census-zcta-districts: no file for the ${current + 1}th Congress yet`)
-    else warn('census-zcta-districts', `could not read the ${current + 1}th Congress file: ${error instanceof Error ? error.message : String(error)}`)
+    if (isNotFound(error)) console.log(`census-zcta-districts: no file for the ${current + 1}th Congress yet`)
+    else recordSkip('census-zcta-districts', `could not read the ${current + 1}th Congress file: ${error instanceof Error ? error.message : String(error)}`)
   }
   return { files }
 }
