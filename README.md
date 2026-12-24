@@ -23,6 +23,8 @@ Database: migrations live in `supabase/migrations`. `pnpm test:db` applies them 
 
 The app reads the database on the server, through Postgres functions called over Supabase's REST API. Set `NUXT_SUPABASE_URL` and `NUXT_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`, or its legacy anon key) in the hosting environment. For local work without the Supabase stack, set `NUXT_DATABASE_URL` to a Postgres database with the migrations applied (for example one loaded by `pnpm ingest`); in `pnpm dev` the functions then run over that connection as the anon role.
 
+Error reports (`/report`) go through Netlify Forms. In the Netlify project, turn on **Forms > Enable form detection** before a deploy, then add an email notification for `error-report` under **Forms > Submission notifications**. Until then the form says that the report could not be sent.
+
 Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in `app/assets/css/main.css`, built from `docs/design/tokens.css`.
 
 ## Ingest
