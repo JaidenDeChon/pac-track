@@ -1,0 +1,15 @@
+ok desktop: empty form shows errors and focuses the first
+ok desktop: picks a holder and a bill
+ok desktop: another issue, source, send
+ok desktop: a second one starts empty
+ok phone: empty form shows errors and focuses the first
+ok phone: picks a holder and a bill
+ok phone: another issue, source, send
+ok phone: a second one starts empty
+  focus after a mouse pick: [ 'BODY', undefined, undefined ]
+ok after a pick with the mouse, a click in the field continues the name
+ok typed text that is not a record is kept, and a changed pick drops the record
+ok a report from an official's page, by keyboard
+ok switching what to send changes the address and keeps going back possible
+ok a limit keeps what was typed
+NO PROBLEMS
