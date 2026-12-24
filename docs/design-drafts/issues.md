@@ -43,7 +43,7 @@ layout is approved, its sections move there.
    spending committee. Its own section, never added to direct money.
 6. **Positions on file**: every tag that matched its source: group (with FEC IDs), stance on the bill, verbatim
    excerpt, source with date, archived copy when on file, date checked, and "Matches source" or
-   "Re-checking". **Report an error** opens the error report form for this page.
+   "Re-checking". **Report an error** opens the error report form (`/report`) with this page filled in.
 7. **Sources and notes**, as on the record page.
 
 Empty issue: header, then one line that no positions are on file yet. Career with no career money: bills and positions stay; money sections give way to one

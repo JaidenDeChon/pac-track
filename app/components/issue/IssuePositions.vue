@@ -11,7 +11,6 @@
  */
 import type { IssuePage, IssueTag } from '#shared/types/issue'
 import { formatDate, formatUsd } from '~/utils/format'
-import { suggestLink } from '~/utils/suggest'
 import { committeeName } from '~/utils/issue'
 
 const props = defineProps<{ page: IssuePage }>()
@@ -54,7 +53,7 @@ const rechecking = (t: IssueTag) => t.verification !== 'confirmed'
         />
       </h2>
       <UButton
-        :to="suggestLink('error', route.path)"
+        :to="{ path: '/report', query: { page: route.fullPath } }"
         icon="i-lucide-flag"
         color="neutral"
         variant="outline"
