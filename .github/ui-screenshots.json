@@ -19,6 +19,8 @@
     { "name": "Bills", "path": "/bills" },
     { "name": "Donors", "path": "/donors" },
     { "name": "Donor page (NAR PAC, 2026)", "path": "/donors/national-association-of-realtors-political-action-committee?cycle=2026" },
-    { "name": "Methodology", "path": "/methodology" }
+    { "name": "Methodology", "path": "/methodology" },
+    { "name": "Suggest a position", "path": "/suggest" },
+    { "name": "Report something", "path": "/suggest?kind=error" }
   ]
 }
