@@ -11,7 +11,7 @@ const kinds = [
   },
   {
     name: 'An error in how pac-track computed or matched something',
-    detail: 'A wrong total, a donor match that joins two different people, or a filing linked to the wrong person. The fix is made in the code or its data sources, not in the figure itself, and is public in the project\'s change history.'
+    detail: 'A wrong total, a donor match that joins two different people, or a filing linked to the wrong person. The fix is made in the code, and is public in the project\'s change history.'
   },
   {
     name: 'A record in doubt',
