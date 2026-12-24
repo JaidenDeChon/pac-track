@@ -1,0 +1,61 @@
+# Temporary: before and after screenshots of the issue pages for PR 51 (main, the previous
+# head of the PR, and this head). The pages read a fixture, so no database is needed.
+# Removed again in the next commit; the repo-wide UI screenshots check (PR 55) replaces it.
+name: PR 51 screenshots
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+env:
+  PREVIOUS_HEAD: 52745a9
+  FOLDER: pr-51-no-review
+
+jobs:
+  shots:
+    if: github.head_ref == 'claude/issues-page-draft'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Build the PR
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          mv .output /tmp/after
+          cp .github/screenshots-pr51/*.mjs /tmp/
+      - name: Build main and the previous head
+        run: |
+          git worktree add /tmp/main origin/main
+          git worktree add /tmp/previous "$PREVIOUS_HEAD"
+          for d in /tmp/main /tmp/previous; do (cd "$d" && pnpm install --frozen-lockfile && pnpm run build); done
+      - name: Serve all three
+        run: |
+          cd /tmp && npm init -y >/dev/null && npm i --no-save playwright@1.57.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          export NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local
+          PORT=3300 nohup node /tmp/after/server/index.mjs > /tmp/after.log 2>&1 &
+          PORT=3301 nohup node /tmp/main/.output/server/index.mjs > /tmp/main.log 2>&1 &
+          PORT=3302 nohup node /tmp/previous/.output/server/index.mjs > /tmp/previous.log 2>&1 &
+          sleep 5
+          curl -sf localhost:3300/issues >/dev/null && curl -sf localhost:3301/issues >/dev/null && curl -sf localhost:3302/issues >/dev/null
+      - name: Screenshots
+        run: cd /tmp && node /tmp/shoot.mjs /tmp/shots
+      - name: Push images
+        run: |
+          git config --global user.name github-actions && git config --global user.email github-actions@users.noreply.github.com
+          git clone -q --branch ui-screenshots-pr-51 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/side
+          mkdir -p "/tmp/side/$FOLDER" && mv /tmp/shots/*.png "/tmp/side/$FOLDER/"
+          cd /tmp/side && git add . && git commit -qm "PR 51 screenshots for ${{ github.event.pull_request.head.sha }}" && git push -q origin ui-screenshots-pr-51
+      - if: failure()
+        run: tail -50 /tmp/*.log || true
