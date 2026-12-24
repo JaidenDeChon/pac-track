@@ -89,6 +89,20 @@ export async function withRun<T>(db: Db, source: string, job: JobFn | PhasedJob<
   }
 }
 
+/** Runs `work` in a transaction of its own: committed when it returns, rolled back when it throws. */
+export async function inTransaction<T>(db: Db, work: () => Promise<T>): Promise<T> {
+  await db.query('begin')
+  try {
+    const result = await work()
+    await db.query('commit')
+    return result
+  } catch (error) {
+    // Keep the work's own error if the connection is gone too.
+    await db.query('rollback').catch(() => undefined)
+    throw error
+  }
+}
+
 /** An error's message for ingest_runs.error (admins only), at most 2,000 characters. */
 export const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 2000)
 

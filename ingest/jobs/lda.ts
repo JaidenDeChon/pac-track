@@ -1,8 +1,9 @@
-import { json, type Db, type JobResult } from '../lib/db.ts'
+import { inTransaction, json, type Db, type JobResult } from '../lib/db.ts'
 import {
   LDA_API, ldaClient, listUrl, paginate,
   type ApiContributionReport, type ApiFiling, type ApiLobbyist, type ApiRegistrant, type GetJson
 } from '../lib/lda.ts'
+import { warn } from '../lib/report.ts'
 import { selected } from '../lib/selection.ts'
 
 // Lobbying Disclosure Act filings: LD-1 registrations and LD-2 quarterly
@@ -606,61 +607,71 @@ export function years(env = process.env.LDA_YEARS, now = new Date()): number[] {
   return selected('LDA_YEARS', env, [...new Set(env.split(',').map(s => Number(s.trim())).filter(y => Number.isInteger(y) && y >= 1999))].sort())
 }
 
+/** Minutes a run may spend reading before it stops and leaves the rest to the next run. */
+const DEFAULT_MAX_MINUTES = 150
+const MS_PER_MINUTE = 60_000
+
+type PostedTable = 'lda_filings' | 'lda_contribution_reports'
+
 /**
- * Posted-date floor for an incremental run: the day before the last successful
- * run started (UTC), so filings posted while it ran are fetched again. Null
- * when there is no successful run.
+ * Where a year's list is picked up again: the day before the newest filing
+ * stored for it (in Eastern time, which lda.gov uses), so a day that was only
+ * partly read is read again. Lists are read oldest first and stored in that
+ * order, so everything older is already here. Undefined when the year has
+ * nothing stored: it is read from the start.
  */
-export async function postedSince(db: Db, source = JOB): Promise<string | null> {
+export async function postedSince(db: Db, table: PostedTable, year: number): Promise<string | undefined> {
   const { rows } = await db.query<{ since: string | null }>(`
-    select to_char((max(started_at) at time zone 'UTC') - interval '1 day', 'YYYY-MM-DD') as since
-    from public.ingest_runs where source = $1 and status = 'succeeded'`, [source])
-  return rows[0]?.since ?? null
+    select to_char((max(posted_at) at time zone 'America/New_York') - interval '1 day', 'YYYY-MM-DD') as since
+    from public.${table} where filing_year = $1`, [year])
+  return rows[0]?.since ?? undefined
 }
 
 export interface IngestOptions {
   years: number[]
-  /** Posted-date floor, YYYY-MM-DD; null loads every filing for the years. */
-  since: string | null
   base?: string
   /** Filings or reports held in memory before a write. */
   batchSize?: number
+  /** Wraps each batch's writes, e.g. in a transaction of its own. */
+  write?: (work: () => Promise<number>) => Promise<number>
+  /** True once the run should stop reading; the next run goes on from there. */
+  outOfTime?: () => boolean
 }
 
 /** Fetches and loads filings and LD-203 reports. Returns rows written and the newest posted date. */
 export async function ingest(db: Db, get: GetJson, opts: IngestOptions): Promise<JobResult> {
-  const { base = LDA_API, batchSize = 500 } = opts
+  const { base = LDA_API, batchSize = 500, write = work => work(), outOfTime = () => false } = opts
   let rows = 0
 
+  /** Reads one list and stores it batch by batch. Returns false when time ran out before its end. */
+  async function readList<T>(path: 'filings' | 'contributions', table: PostedTable, year: number, store: (items: T[]) => Promise<number>): Promise<boolean> {
+    const url = listUrl(path, { filing_year: year, filing_dt_posted_after: await postedSince(db, table, year), ordering: 'dt_posted' }, base)
+    let batch: T[] = []
+    let finished = true
+    for await (const { results, next } of paginate<T>(get, url)) {
+      batch.push(...results)
+      if (batch.length >= batchSize) {
+        const full = batch
+        batch = []
+        rows += await write(() => store(full))
+      }
+      if (next && outOfTime()) {
+        finished = false
+        break
+      }
+    }
+    if (batch.length) rows += await write(() => store(batch))
+    return finished
+  }
+
   for (const year of opts.years) {
-    // A year with nothing loaded yet is loaded in full.
-    const has = async (table: string) => (await db.query(
-      `select exists (select 1 from public.${table} where filing_year = $1) as has`, [year])).rows[0].has as boolean
-    const params = (loaded: boolean) => ({
-      filing_year: year,
-      filing_dt_posted_after: loaded ? opts.since ?? undefined : undefined,
-      ordering: 'dt_posted'
-    })
-
-    let filings: ApiFiling[] = []
-    for await (const page of paginate<ApiFiling>(get, listUrl('filings', params(await has('lda_filings')), base))) {
-      filings.push(...page)
-      if (filings.length >= batchSize) {
-        rows += await loadFilings(db, toFilingBatch(filings))
-        filings = []
-      }
+    const finished = await readList<ApiFiling>('filings', 'lda_filings', year, items => loadFilings(db, toFilingBatch(items)))
+      && await readList<ApiContributionReport>('contributions', 'lda_contribution_reports', year, items => loadReports(db, toReportBatch(items)))
+    if (!finished) {
+      // What was read is stored and the next run goes on from it, so this is not a skip.
+      warn(JOB, `time ran out while reading ${year}; lobbying data is incomplete until later runs read the rest`)
+      break
     }
-    rows += await loadFilings(db, toFilingBatch(filings))
-
-    let reports: ApiContributionReport[] = []
-    for await (const page of paginate<ApiContributionReport>(get, listUrl('contributions', params(await has('lda_contribution_reports')), base))) {
-      reports.push(...page)
-      if (reports.length >= batchSize) {
-        rows += await loadReports(db, toReportBatch(reports))
-        reports = []
-      }
-    }
-    rows += await loadReports(db, toReportBatch(reports))
   }
 
   const { rows: dates } = await db.query<{ as_of: string | null }>(`
@@ -668,18 +679,36 @@ export async function ingest(db: Db, get: GetJson, opts: IngestOptions): Promise
   return { rows, asOf: dates[0]?.as_of ?? null }
 }
 
+/** Reading time per run in ms: LDA_MAX_MINUTES or the default. */
+export function maxReadingMs(env = process.env.LDA_MAX_MINUTES): number {
+  const minutes = Number(env)
+  return (minutes > 0 ? minutes : DEFAULT_MAX_MINUTES) * MS_PER_MINUTE
+}
+
 /** Run order: see ingest/run.ts. */
 export const order = 60
 
-export async function run(db: Db): Promise<JobResult> {
+/**
+ * Reads and stores the lists, each batch in a transaction of its own. The first
+ * load is about 10,000 requests, close to two hours at lda.gov's rate limit, so
+ * a run that is stopped or fails must keep what it has stored.
+ */
+export async function prepare(db: Db): Promise<JobResult> {
   const interval = process.env.LDA_INTERVAL_MS
   const get = ldaClient({
     apiKey: process.env.LDA_API_KEY || undefined,
     intervalMs: interval ? Number(interval) : undefined
   })
+  const stopAt = Date.now() + maxReadingMs()
   return ingest(db, get, {
     years: years(),
-    since: await postedSince(db),
-    base: process.env.LDA_API_BASE || LDA_API
+    base: process.env.LDA_API_BASE || LDA_API,
+    write: work => inTransaction(db, work),
+    outOfTime: () => Date.now() >= stopAt
   })
+}
+
+/** Nothing is left to write: prepare stored every batch. */
+export async function load(_db: Db, stored: JobResult): Promise<JobResult> {
+  return stored
 }
