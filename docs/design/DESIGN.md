@@ -137,6 +137,14 @@ Mockup: [`mockups/pac-money.html`](mockups/pac-money.html). Route `/officials/[s
 4. **Where PACs are based** and **Contribution size**, side by side on desktop.
 5. **All PACs**: name filter, type select, and a table (PAC, type, state, gifts, last gift, amount) sorted by any header. Shows 12 rows, then "Show all". Each amount opens its contributions with filing IDs.
 
+## Issue picker
+
+- Shown on a reader's first visit, before the first race or official page.
+- Up to 3 issues. The 12 v1 lenses appear in Pew rank order, with the next tier under "More issues".
+- **Skip** uses the top 3 from the Pew ranking.
+- Choices are saved in the URL and in the browser. No account.
+- A "Change issues" button in the issue bar above the cards reopens it.
+
 ## Admin pages
 
 Routes `/admin` and below. Built from the site's own parts; nothing in the reader's navigation links to them.
@@ -147,14 +155,6 @@ Routes `/admin` and below. Built from the site's own parts; nothing in the reade
 4. **Lists**: Waiting and Decided on the left, filter and sort dropdowns at the top right of the content, a count, then one card per item, 25 at a time. Queues open on the oldest; decided lists open on the newest. Every choice is written to the URL.
 5. **Review card**: kind as an eyebrow with its date, the item, then the decisions as buttons with one main action and an optional note. After a decision the card leaves the list and a toast offers Undo.
 6. **Records**: the filing in question beside the person's other records. **Donor matches**: the two records side by side, each kind of money on its own line with its stamp, the parts of the score as pills, and any reader's report in a warning-tint box. **Positions**: the claim, the quoted source, archived copies and the history.
-
-## Issue picker
-
-- Shown on a reader's first visit, before the first race or official page.
-- Up to 3 issues. The 12 v1 lenses appear in Pew rank order, with the next tier under "More issues".
-- **Skip** uses the top 3 from the Pew ranking.
-- Choices are saved in the URL and in the browser. No account.
-- A "Change issues" button in the issue bar above the cards reopens it.
 
 ## Copy rules
 
