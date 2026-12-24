@@ -5,6 +5,12 @@
 // and is refreshed nightly. Requests are GET only, paged, a few at a time, and
 // cached on disk for the day so a rerun does not fetch everything again.
 //
+// The site answered HTTP 403 to the first run from GitHub Actions (2026-12-24),
+// to a request that matches its API page. Its terms allow automated access only
+// through the interface it provides or by written agreement, so do not disguise
+// the client or read the older site's pages instead: ask the Secretary of
+// State's office for access.
+//
 //   /api/transactions/search?filerTypeId=1&cycleId=..   every candidate committee transaction
 //   /api/committees/{id}                                committee, candidate, office, party
 //   /api/committees/{id}/reports                        reports filed, with their PDF links

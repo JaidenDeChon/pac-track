@@ -61,6 +61,7 @@ Variables:
 | `CONGRESS_CONCURRENCY` | Parallel requests; default 4 |
 | `LDA_API_KEY` | lda.gov key |
 | `LDA_YEARS` | Filing years; default the current and previous one |
+| `LDA_MAX_MINUTES` | Minutes `lda` may read per run; the next run goes on from there. Default 150 |
 | `LDA_API_BASE`, `LDA_INTERVAL_MS` | lda.gov base URL and request spacing |
 | `AZ_CYCLES` | Arizona election years, e.g. `2026`; default 2024 and 2026 |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Where `fec-contributions` uploads its Parquet files; skipped with a log line when unset |
@@ -69,7 +70,7 @@ Variables:
 | `INGEST_ALERT_FILE` | File the run report is written to when something needs attention (the workflow opens an issue from it) |
 | `INGEST_STALE` | `fail` to fail the run when a source is stale; default warn |
 
-The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS`, `LDA_YEARS` and `AZ_CYCLES`. `az-contributions` needs no secret. A skipped load counts as a failed one: without `DATABASE_URL`, or when a job cannot read part of its source, the run fails and names what was skipped. Work spread over several nights by a request budget (`congress-bills`, `congress-votes`) passes as long as the run made progress. Optional secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `INGEST_ALERT_WEBHOOK_URL` turn on the Parquet upload and webhook alerts; variables `SUPABASE_STORAGE_BUCKET` and `INGEST_STALE` adjust them. A run that fails or finds a stale source opens or comments on an `ingest-alert` issue. `node ingest/run.ts --check` reports freshness only.
+The `ingest` GitHub workflow runs nightly. It needs repository secrets `DATABASE_URL` (Supabase session pooler connection string), `DATABASE_CA_CERT` (Supabase root certificate, PEM), `API_DATA_GOV_KEY` and `LDA_API_KEY`, and optionally the variables `FEC_CYCLES`, `CONGRESS_NUMBERS`, `CONGRESS_MAX_REQUESTS`, `LDA_YEARS`, `LDA_MAX_MINUTES` and `AZ_CYCLES`. `az-contributions` needs no secret. A skipped load counts as a failed one: without `DATABASE_URL`, or when a job cannot read part of its source, the run fails and names what was skipped. Work spread over several nights by a request or time budget (`congress-bills`, `congress-votes`, `lda`) passes as long as the run made progress. Optional secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `INGEST_ALERT_WEBHOOK_URL` turn on the Parquet upload and webhook alerts; variables `SUPABASE_STORAGE_BUCKET` and `INGEST_STALE` adjust them. A run that fails or finds a stale source opens or comments on an `ingest-alert` issue. `node ingest/run.ts --check` reports freshness only.
 
 ## License
 
