@@ -51,6 +51,8 @@ const more = computed<Figure[]>(() => [
     'Repayments of the candidate\'s loans by the campaign.'),
   fig('jfc', 'Joint fundraising transfers', t.value.jfc_transfers, t.value.jfc_transfers_count, t.value.jfc_as_of, t.value.jfc_filing_id,
     'Transfers in from joint fundraising committees, as the campaign reported them.'),
+  fig('own', 'From the candidate\'s other campaigns', t.value.own_committee_transfers ?? 0, t.value.own_committee_transfers_count ?? 0, t.value.own_transfers_as_of, t.value.own_transfers_filing_id,
+    'Money from the candidate\'s own other campaign committees, such as an earlier campaign or a campaign for another office. It moves within the candidate\'s campaigns, so it is not counted as PAC money.'),
   fig('coord', 'Coordinated party spending', t.value.coordinated_party, t.value.coordinated_party_count, t.value.coordinated_as_of, t.value.coordinated_filing_id,
     'Coordinated party expenditures: spent by a party committee in coordination with the campaign, not received by it.')
 ].filter(f => f.amount !== 0))
