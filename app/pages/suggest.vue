@@ -19,7 +19,7 @@ useSeoMeta({
 
 const MODES = [
   { value: 'tag', label: 'Suggest a position', description: 'Who supports or opposes a bill or policy, with a source.' },
-  { value: 'report', label: 'Report something', description: 'An error on a page, a logo, or a response.' }
+  { value: 'report', label: 'Report something', description: 'An error, a logo to remove, or an official\'s response.' }
 ]
 const STANCE_ITEMS = [
   { value: 'supports', label: 'Supports' },
@@ -66,15 +66,14 @@ const validateOn = computed<('input' | 'change' | 'blur')[]>(() => (tried.value 
 
 const validate = (state: Partial<SuggestForm>) => formErrors(state as SuggestForm, parseSuggestion(formBody(state as SuggestForm)).errors)
 
-function onInvalid(event: FormErrorEvent) {
+async function onInvalid(event: FormErrorEvent) {
   tried.value = true
-  focusField(event.errors[0]?.id)
-}
-
-/** Focuses a field, or the first control in it when the field is a group. */
-function focusField(id: string | undefined) {
-  const el = id ? document.getElementById(id) : null
-  const target = el?.matches('input, textarea, button') ? el : el?.querySelector<HTMLElement>('input, textarea, button')
+  // Fields are disabled, and cannot take focus, until the form has finished checking.
+  await nextTick()
+  const fields = event.errors.flatMap(({ id }) => (id ? document.getElementById(id) ?? [] : []))
+  const [first] = fields.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+  const control = 'input, textarea, button'
+  const target = first?.matches(control) ? first : first?.querySelector<HTMLElement>(control)
   target?.focus()
 }
 
@@ -183,7 +182,7 @@ function again() {
           variant="card"
           orientation="horizontal"
           aria-label="What to send"
-          :ui="{ fieldset: 'grid gap-2 sm:grid-cols-2', item: 'w-full' }"
+          :ui="{ fieldset: 'grid gap-2 sm:grid-cols-2', item: 'w-full has-data-[state=checked]:bg-surface-2', description: 'text-toned' }"
           @update:model-value="v => setKind(v === 'tag' ? 'tag' : REPORT_KINDS[0]!.value)"
         />
 

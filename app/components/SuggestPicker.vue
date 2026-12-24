@@ -57,7 +57,9 @@ watch(text, (v) => {
         name="i-lucide-link"
         class="size-3.5 shrink-0"
       />
-      {{ pick.description }}
+      Matched to a record<template v-if="pick.description">
+        · {{ pick.description }}
+      </template>
     </p>
   </div>
 </template>
