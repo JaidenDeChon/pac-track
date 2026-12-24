@@ -166,7 +166,7 @@ describe('OpenFEC client', () => {
     const minuteMs = 60_000
     const perMinute = 60
     const sleeps: number[] = []
-    const api = new OpenFecApi({ fetch: fakeFetch([{ body: {} }]).fn, sleep: async (ms) => void sleeps.push(ms) })
+    const api = new OpenFecApi({ fetch: fakeFetch([{ body: {} }]).fn, sleep: async ms => void sleeps.push(ms) })
     await api.get('x')
     expect(sleeps).toEqual([])
     // No time passes in this test, so the last wait is the whole time nine requests take.
