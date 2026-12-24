@@ -64,7 +64,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Record page: an "All issues" row under the reader's issues expands the rest.
 - PAC logos: shown when one is on file, taken from the PAC's own site to identify it, with a takedown process on request. Initials otherwise.
 - Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
-- Database access: anyone reads published data; admins (sign-ups off) edit reviewed content and see pending items and suggestions; ingest and agents write with the service role. Review history is append-only.
+- Database access: anyone reads published data; admins (sign-ups off) edit reviewed content and see pending items and suggestions; ingest and agents write with the service role. Review history is append-only. New tables start closed: a migration grants the access it means to give, because Supabase otherwise grants every new table to everyone.
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 - Conduit earmarks (ActBlue, WinRed) counted once, from the recipient's own report (15E), with the conduit named. Memo entries are not counted. Refunds reduce the same donor's gifts to that recipient.
 - Individual contribution totals are itemized money only (FEC indiv file); unitemized gifts are not in it. The methodology page says so.
