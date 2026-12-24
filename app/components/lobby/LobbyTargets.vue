@@ -120,7 +120,7 @@ const officeColumns: Column<LobbyOffice>[] = [
           <li
             v-for="o in profile.offices.slice(0, OFFICES_SHOWN)"
             :key="o.name"
-            class="grid grid-cols-[minmax(0,1fr)_4.5em_auto] items-center gap-3"
+            class="grid grid-cols-[minmax(0,1fr)_4.5em_4.5em] items-center gap-3"
           >
             <span>{{ officeName(o.name) }}</span>
             <span class="h-2 rounded-[3px] bg-elevated">

@@ -72,7 +72,7 @@ const columns: Column<Issue>[] = [
           <span class="min-w-0">
             <b class="font-semibold">{{ issueAreaLabel(i.code) }}</b>
             <small
-              v-if="issueAreaName(i.code) !== issueAreaLabel(i.code)"
+              v-if="issueAreaName(i.code).toLowerCase() !== issueAreaLabel(i.code).toLowerCase()"
               class="block text-xs text-muted"
             >{{ issueAreaName(i.code) }}</small>
           </span>

@@ -128,7 +128,7 @@ const linkQuery = computed(() => (route.query.quarter === undefined ? undefined 
           :items="periodItems"
           aria-label="Quarter"
           icon="i-lucide-calendar"
-          class="w-48 shrink-0"
+          class="w-56 shrink-0 sm:w-48"
           @update:model-value="v => setQuarter(String(v))"
         />
         <USelect
@@ -163,7 +163,7 @@ const linkQuery = computed(() => (route.query.quarter === undefined ? undefined 
       <span
         v-if="data?.sample"
         class="inline-flex items-center gap-1"
-      ><span aria-hidden="true">·</span> {{ data.sample.label }}
+      ><span aria-hidden="true">·</span> Sample of real filings
         <StampInfo
           label="About this sample"
           :title="data.sample.label"
@@ -206,7 +206,7 @@ const linkQuery = computed(() => (route.query.quarter === undefined ? undefined 
         <tr>
           <th
             scope="col"
-            class="text-left"
+            class="th-name"
             :aria-sort="ariaSort('name')"
           >
             <button
@@ -226,33 +226,37 @@ const linkQuery = computed(() => (route.query.quarter === undefined ? undefined 
             scope="col"
             :aria-sort="ariaSort(h.sort)"
           >
-            <button
-              type="button"
-              class="sort-btn"
-              @click="setSort(h.sort)"
-            >
-              {{ h.label }}<UIcon
-                name="i-lucide-chevron-down"
-                class="sort-icon"
+            <span class="inline-flex items-center gap-1">
+              <StampInfo
+                v-if="h.note"
+                :label="`About ${h.label}`"
+                :title="`${h.label}, ${period}`"
+                :note="h.note"
+                :stamps="[{ asOf: data?.as_of, source: 'LDA quarterly reports' }]"
               />
-            </button>
-            <StampInfo
-              v-if="h.note"
-              :label="`About ${h.label}`"
-              :title="`${h.label}, ${period}`"
-              :note="h.note"
-              :stamps="[{ asOf: data?.as_of, source: 'LDA quarterly reports' }]"
-            />
+              <button
+                type="button"
+                class="sort-btn"
+                @click="setSort(h.sort)"
+              >
+                {{ h.label }}<UIcon
+                  name="i-lucide-chevron-down"
+                  class="sort-icon"
+                />
+              </button>
+            </span>
           </th>
           <th
             scope="col"
             class="th-issues"
           >
-            Issue areas
-            <StampInfo
-              label="About issue areas"
-              note="General issue areas on the reports, the ones on most reports first. Reports give one amount for everything, so amounts are not split by issue."
-            />
+            <span class="inline-flex items-center gap-1">
+              <StampInfo
+                label="About issue areas"
+                note="General issue areas on the reports, the ones on most reports first. Reports give one amount for everything, so amounts are not split by issue."
+              />
+              Issue areas
+            </span>
           </th>
         </tr>
       </thead>
@@ -412,12 +416,15 @@ const linkQuery = computed(() => (route.query.quarter === undefined ? undefined 
 <style scoped>
 .dir { border-collapse: separate; border-spacing: 0; }
 .dir th { padding: 10px 16px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pt-ink-3); border-bottom: 1px solid var(--pt-rule); white-space: nowrap; }
+.dir th.th-name { text-align: left; }
 .dir td { padding: 10px 16px; text-align: right; vertical-align: middle; border-top: 1px solid var(--pt-rule); }
 .dir tbody tr:first-child td { border-top: 0; }
 .dir td.c-name { text-align: left; max-width: 24rem; }
 
 .sort-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .sort-icon { width: 12px; height: 12px; opacity: 0; }
+/* Number columns: the arrow goes before the label, so the label lines up with the figures. */
+.dir th:not(.th-name) .sort-btn { flex-direction: row-reverse; }
 th[aria-sort] .sort-btn { color: var(--pt-ink); }
 th[aria-sort] .sort-icon { opacity: 1; }
 th[aria-sort="ascending"] .sort-icon { transform: rotate(180deg); }

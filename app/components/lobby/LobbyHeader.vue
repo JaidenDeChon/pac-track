@@ -52,19 +52,8 @@ async function share() {
     </div>
     <div class="grid min-w-0 gap-2.5">
       <div>
-        <div class="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
-          {{ eyebrow }}
-        </div>
-        <h1 class="mt-1.5 font-display text-[clamp(28px,4.6vw,44px)] leading-[1.08] font-normal text-balance">
-          {{ name }}
-        </h1>
-        <div class="mt-2 flex flex-wrap items-center gap-1.5">
-          <span
-            v-for="p in pills"
-            :key="p"
-            class="status-pill"
-          >{{ p }}</span>
-          <slot name="pills" />
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-semibold tracking-[0.08em] text-muted uppercase">{{ eyebrow }}</span>
           <StampInfo
             :label="`About ${name}`"
             :title="name"
@@ -72,6 +61,20 @@ async function share() {
             :stamps="[{ asOf, source: 'lda.gov' }]"
             :link="link"
           />
+        </div>
+        <h1 class="mt-1.5 font-display text-[clamp(28px,4.6vw,44px)] leading-[1.08] font-normal text-balance">
+          {{ name }}
+        </h1>
+        <div
+          v-if="pills.length || $slots.pills"
+          class="mt-2 flex flex-wrap items-center gap-1.5"
+        >
+          <span
+            v-for="p in pills"
+            :key="p"
+            class="status-pill"
+          >{{ p }}</span>
+          <slot name="pills" />
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -82,7 +85,7 @@ async function share() {
             :items="items"
             aria-label="Quarter"
             icon="i-lucide-calendar"
-            class="w-48"
+            class="w-56 sm:w-48"
             @update:model-value="v => emit('quarter', String(v))"
           />
           <b

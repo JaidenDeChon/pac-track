@@ -136,7 +136,7 @@ const SHORT_WORDS = ['THE', 'AD', 'AIR', 'ALL', 'ART', 'BAY', 'BIG', 'CAR', 'GAS
 /** A firm's or client's name: as lobbyistName, with initials at the start kept ("ACG ADVOCACY" gives "ACG Advocacy"). */
 export function filerName(name: string): string {
   const first = /^[A-Z]{2,3}(?= )/.exec(name)?.[0]
-  const out = lobbyistName(name)
+  const out = lobbyistName(name).replace(/\.Com\b/, '.com')
   return first && name === name.toUpperCase() && !SHORT_WORDS.includes(first) ? first + out.slice(first.length) : out
 }
 
