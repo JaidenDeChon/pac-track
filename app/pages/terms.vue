@@ -76,36 +76,17 @@ useSeoMeta({
     </section>
 
     <section
-      aria-labelledby="t-suggestions"
+      aria-labelledby="t-reports"
       class="mt-10"
     >
       <h2
-        id="t-suggestions"
+        id="t-reports"
         class="font-heading text-xl"
       >
-        Suggestions and reports
+        Error reports
       </h2>
       <p class="mt-3">
-        When you send a suggestion or report, you allow pac-track to use its contents to review and correct the site. Reviewers decide what is published. Do not include personal information about yourself or others beyond what the report needs.
-      </p>
-    </section>
-
-    <section
-      aria-labelledby="t-logos"
-      class="mt-10"
-    >
-      <h2
-        id="t-logos"
-        class="font-heading text-xl"
-      >
-        Names and logos
-      </h2>
-      <p class="mt-3">
-        Committee logos, where shown, are taken from the committee's own site to identify it. A committee can ask for its logo to be removed through the
-        <NuxtLink
-          to="/suggest?kind=logo"
-          class="underline"
-        >suggestion form</NuxtLink>.
+        When you send a report, you allow pac-track to use its contents to correct the site. Do not include personal information about yourself or others beyond what the report needs.
       </p>
     </section>
 

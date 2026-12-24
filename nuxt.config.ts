@@ -49,8 +49,7 @@ export default defineNuxtConfig({
     '/methodology': { prerender: true },
     '/coverage': { prerender: true },
     '/corrections': { prerender: true },
-    '/admin': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
-    '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } }
+    '/suggest': { redirect: '/report' }
   },
 
   compatibilityDate: '2026-06-30',

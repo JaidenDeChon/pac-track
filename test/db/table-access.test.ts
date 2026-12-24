@@ -30,29 +30,28 @@ afterAll(async () => {
 })
 
 describe('what visitors can reach with the public key', () => {
-  it('leaves no table or view they can change, on databases that grant new tables to everyone', async () => {
+  it('leaves nothing they can change, on databases that grant new tables to everyone', async () => {
     const { rows } = await db.query(`
-      select c.relname, p.privilege from pg_class c
+      select c.relname, r.role, p.privilege from pg_class c
+      cross join unnest(array['anon', 'authenticated']) as r (role)
       cross join unnest(array['insert', 'update', 'delete', 'truncate']) as p (privilege)
       where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
-        and has_table_privilege('anon', c.oid, p.privilege)`)
+        and (has_table_privilege(r.role, c.oid, p.privilege)
+          or (p.privilege in ('insert', 'update') and has_any_column_privilege(r.role, c.oid, p.privilege)))`)
     expect(rows).toEqual([])
   })
 
-  it('shows that two records are one donor, not the evidence or notes', async () => {
-    expect((await asAnon('select confidence::float, status from public.donor_matches')).rows).toEqual([{ confidence: 0.95, status: 'active' }])
-    for (const sql of [
-      'select evidence from public.donor_matches', 'select note from public.donor_matches', 'select * from public.donor_match_review',
-      'select * from public.donor_match_events', 'select * from public.donor_match_reports'
-    ]) {
-      await expect(asAnon(sql), sql).rejects.toThrow(/permission denied/)
-    }
+  it('reads the same tables and columns whether or not they are signed in', async () => {
+    const { rows } = await db.query(`
+      select c.relname, a.attname from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+        and has_column_privilege('anon', c.oid, a.attnum, 'select') <> has_column_privilege('authenticated', c.oid, a.attnum, 'select')`)
+    expect(rows).toEqual([])
   })
 
-  it('takes a report of a bad merge without its review fields', async () => {
-    const match = '(select id from public.donor_matches)'
-    await expect(asAnon(`insert into public.donor_match_reports (match_id, message) values (${match}, 'Not the same person')`)).resolves.toMatchObject({ rowCount: 1 })
-    await expect(asAnon(`insert into public.donor_match_reports (match_id, message, status) values (${match}, 'x', 'accepted')`)).rejects.toThrow(/permission denied/)
+  it('shows that two records are one donor, not the evidence', async () => {
+    expect((await asAnon('select confidence::float, status from public.donor_matches')).rows).toEqual([{ confidence: 0.95, status: 'active' }])
+    await expect(asAnon('select evidence from public.donor_matches')).rejects.toThrow(/permission denied/)
   })
 
   it('still reads everything the site shows', async () => {
