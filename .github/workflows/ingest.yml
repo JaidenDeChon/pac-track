@@ -20,7 +20,9 @@ permissions:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The first lobbying load reads for up to LDA_MAX_MINUTES (150) on top of the
+    # other jobs; a usual night is far shorter. GitHub stops any job at 360.
+    timeout-minutes: 300
 
     steps:
       - name: Checkout
@@ -58,6 +60,7 @@ jobs:
           CONGRESS_NUMBERS: ${{ vars.CONGRESS_NUMBERS }}
           CONGRESS_MAX_REQUESTS: ${{ vars.CONGRESS_MAX_REQUESTS }}
           LDA_YEARS: ${{ vars.LDA_YEARS }}
+          LDA_MAX_MINUTES: ${{ vars.LDA_MAX_MINUTES }}
           AZ_CYCLES: ${{ vars.AZ_CYCLES }}
           JOBS: ${{ inputs.jobs }}
         run: |
