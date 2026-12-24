@@ -20,12 +20,14 @@ async function open(base, route, size = 'desktop', theme = 'light') {
   const ctx = await browser.newContext({ viewport, isMobile, deviceScaleFactor, colorScheme: theme })
   await ctx.addInitScript(t => localStorage.setItem('pt-theme', t), theme)
   const page = await ctx.newPage()
+  page.setDefaultTimeout(8000)
   page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${base}${route} ${m.text()}`))
   page.on('pageerror', e => problems.push(`${base}${route} ${e.message}`))
   await page.goto(`${base}${route}`, { waitUntil: 'networkidle' })
   return page
 }
 async function shot(page, name, fullPage = true) {
+  if (fullPage) await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(SETTLE_MS)
   await page.screenshot({ path: `${out}/${name}.png`, fullPage })
 }
@@ -54,7 +56,8 @@ for (const size of ['desktop', 'phone']) {
   await check(`${size}: empty form shows errors and focuses the first`, async () => {
     await page.getByRole('button', { name: 'Send suggestion' }).click()
     await page.getByText('Enter who holds the position.').waitFor({ timeout: 5000 })
-    assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-slot="root"]')?.textContent?.includes('Who holds') || document.activeElement?.tagName), true)
+await page.waitForTimeout(200)
+    assert.ok(await page.getByLabel('Who holds the position').evaluate(el => el === document.activeElement), 'first field has focus')
     await shot(page, `errors-after-${size}-light`)
   })
   await check(`${size}: picks a holder and a bill`, async () => {
@@ -65,7 +68,7 @@ for (const size of ['desktop', 'phone']) {
     await shot(page, `picker-after-${size}-light`, false)
     await page.getByRole('option', { name: /Example Housing PAC/ }).click()
     assert.equal(await holder.inputValue(), 'Example Housing PAC')
-    await page.getByRole('radio', { name: 'Supports' }).click()
+    await page.getByRole('radio', { name: 'Supports', exact: true }).click()
     const policy = page.getByLabel('Bill or policy')
     await policy.click()
     await policy.pressSequentially('example housing act', { delay: 30 })
@@ -102,7 +105,7 @@ await check('typed text that is not a record is kept, and a changed pick drops t
   await page.getByRole('option', { name: /Example Housing PAC/ }).click()
   await holder.press('End')
   await holder.pressSequentially(' of Ohio')
-  await page.getByRole('radio', { name: 'Opposes' }).click()
+  await page.getByRole('radio', { name: 'Opposes', exact: true }).click()
   await page.getByLabel('Bill or policy').fill('A national sales tax')
   await page.getByLabel('Link to the source').fill('https://example.org/release')
   await page.getByRole('button', { name: 'Send suggestion' }).click()
