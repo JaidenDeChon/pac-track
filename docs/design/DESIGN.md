@@ -142,7 +142,7 @@ Mockup: [`mockups/pac-money.html`](mockups/pac-money.html). Route `/officials/[s
 Route `/suggest`. One card with the form, and a narrow "What happens next" column beside it (below it on phones).
 
 1. **What to send**, two choice cards: Suggest a position, Report something. The choice and the kind of report are in the URL (`kind`).
-2. **A position**: who holds it, Supports or Opposes, the bill or policy, the issue, the link to the source, and where the source states it. The holder and bill fields offer matching records from search while typing; a picked record shows a link icon and its office, state or Congress under the field. Text that matches nothing is kept as typed. "Another issue" adds a field for its name.
+2. **A position**: who holds it, Supports or Opposes, the bill or policy, the issue, the link to the source, and where the source states it. The holder and bill fields offer matching records from search while typing; a picked record shows "Matched to a record" and its office, kind or Congress under the field. Text that matches nothing is kept as typed. "Another issue" adds a field for its name.
 3. **A report**: what it is about, the page (filled in when a page links to the form with `page`), a description whose label follows the kind, and a source. A logo request has no source field.
 4. **Email**, optional on both.
 5. **Errors** sit under their field after the first attempt to send, and focus moves to the first one. A request that fails keeps everything typed.
