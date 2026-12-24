@@ -1,0 +1,8 @@
+ok desktop: an empty form shows its error and focuses the field
+ok desktop: a report from an official's page is sent to Netlify
+ok phone: an empty form shows its error and focuses the field
+ok phone: a report from an official's page is sent to Netlify
+ok a report that cannot be sent keeps what was typed
+ok the old address leads to the form, and the admin page is gone
+ok links to the form work
+NO PROBLEMS
