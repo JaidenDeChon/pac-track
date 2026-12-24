@@ -131,7 +131,7 @@ export const lobbyAmountText = (amount: number | null) => (amount === null ? NO_
 export const lobbyistName = (name: string) => titleCaseName(name).replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`)
 
 /** Short first words that are words, not initials. */
-const SHORT_WORDS = ['THE', 'AD', 'AIR', 'ALL', 'ART', 'BAY', 'BIG', 'CAR', 'GAS', 'KEY', 'LAW', 'MY', 'NEW', 'OAK', 'OIL', 'OLD', 'ONE', 'OUR', 'RED', 'SEA', 'SKY', 'SUN', 'TAX', 'TOP', 'TWO', 'WE']
+const SHORT_WORDS = ['THE', 'AD', 'AIR', 'ALL', 'ART', 'BAY', 'BIG', 'CAR', 'GAS', 'KEY', 'LAW', 'MY', 'NEW', 'OAK', 'OFF', 'OIL', 'OLD', 'ONE', 'OUR', 'RED', 'SEA', 'SKY', 'SUN', 'TAX', 'TOP', 'TWO', 'WE']
 
 /** A firm's or client's name: as lobbyistName, with initials at the start kept ("ACG ADVOCACY" gives "ACG Advocacy"). */
 export function filerName(name: string): string {

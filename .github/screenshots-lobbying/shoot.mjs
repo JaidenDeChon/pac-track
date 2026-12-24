@@ -47,7 +47,7 @@ for (const [side, base] of Object.entries(sides)) for (const size of Object.keys
 for (const size of Object.keys(sizes)) {
   for (const theme of themes) jobs.push([sides.after, ORG, size, theme, `after-organization-${size}-${theme}`])
   for (const theme of themes) jobs.push([sides.after, FIRM, size, theme, `after-firm-${size}-${theme}`])
-  jobs.push([sides.after, '/lobbying?view=firms', size, 'light', `after-firms-list-${size}-light`])
+  jobs.push([sides.after, '/lobbying?view=firms', size, 'light', `after-firms-list-${size}-light`, async () => {}])
 }
 jobs.push([sides.after, '/lobbying/gilead-sciences', 'desktop', 'light', 'check-gilead'])
 jobs.push([sides.after, '/lobbying/national-association-of-realtors', 'desktop', 'light', 'check-realtors'])
