@@ -5,7 +5,7 @@ import { createTestDb } from './harness'
 // One made-up member with federal money in two cycles and Arizona money in one,
 // so the record function can be checked for: per-kind figures that are never
 // added together, career sums within one kind, separate jurisdictions, named
-// donor lists, open doubts only, and access as the anon role.
+// donor lists, doubts, and access as the anon role.
 
 let db: pg.Client
 let drop: () => Promise<void>
@@ -33,9 +33,8 @@ beforeAll(async () => {
       ('bioguide', 'L000999', '00000000-0000-0000-0000-000000000001');
     insert into public.terms (person_id, jurisdiction, chamber, state, district, party, start_date, end_date) values
       ('00000000-0000-0000-0000-000000000001', 'us', 'lower', 'az', '01', 'DEM', '2025-01-03', '2027-01-03');
-    insert into public.link_doubts (scheme, value, person_id, reason, note, source, as_of, status) values
-      ('fec_candidate', 'H6ZZ01001', '00000000-0000-0000-0000-000000000001', 'party_differs', 'Open doubt.', 'fec', '2026-12-01', 'open'),
-      ('fec_candidate', 'H0ZZ01002', '00000000-0000-0000-0000-000000000001', 'party_differs', 'Settled doubt.', 'fec', '2026-12-01', 'confirmed');
+    insert into public.link_doubts (scheme, value, person_id, reason, note, source, as_of) values
+      ('fec_candidate', 'H6ZZ01001', '00000000-0000-0000-0000-000000000001', 'party_differs', 'A doubt.', 'fec', '2026-12-01');
 
     insert into public.committees (id, fec_id, slug, name, committee_type, state, as_of, source_filing_id) values
       ('00000000-0000-0000-0000-0000000000c1', 'C00000001', 'lane-for-congress', 'LANE FOR CONGRESS', 'H', 'az', '2026-12-01', '1'),
@@ -157,9 +156,9 @@ describe('official_record', () => {
     }
   })
 
-  it('shows open doubts only, with the profile, terms, IDs, committees and campaign report', async () => {
+  it('shows doubts with the profile, terms, IDs, committees and campaign report', async () => {
     const r = await record('avery-lane', 2026)
-    expect(r.doubts.map((d: { note: string }) => d.note)).toEqual(['Open doubt.'])
+    expect(r.doubts.map((d: { note: string }) => d.note)).toEqual(['A doubt.'])
     expect(r.person).toMatchObject({ slug: 'avery-lane', full_name: 'Avery Lane' })
     expect(r.terms).toHaveLength(1)
     expect(r.ids).toHaveLength(3)

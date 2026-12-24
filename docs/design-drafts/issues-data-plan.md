@@ -13,9 +13,9 @@ and per race, so gaps are visible and shrinking.
 
 ## The plan
 
-1. **Readers suggest topics.** Anyone can suggest an issue they care about. The list of topics grows from
-   these suggestions rather than being fixed.
-2. **Similar topics merge into one bucket.** Suggestions that mean the same thing become one topic. For
+1. **Readers add topics.** Anyone can add an issue they care about. It stays in their own browser: no one
+   reviews or approves topics (docs/PLAN.md, No hand review).
+2. **Similar topics merge into one bucket.** Names that mean the same thing become one topic. For
    example, "abortion" and "women's reproductive health rights" are one topic. A person (for example AOC) is
    not a topic.
 3. **Research fills in positions.** A rolling, agent-run research process finds each candidate's position on
@@ -28,7 +28,8 @@ and per race, so gaps are visible and shrinking.
 - The race card's "PAC support by issue" lines read from these positions. Until a candidate has one for an
   issue, the line shows the issue name and "Unavailable", muted and in italics.
 - The project rules still hold: positions are stated with neutral stance words (supports, opposes), each with
-  its evidence and an archived copy, and go through review before they show (docs/PLAN.md, Tag pipeline).
+  its evidence and an archived copy, and show only once an automatic check confirms them (docs/PLAN.md, Tag
+  pipeline).
 
 ## Readers' own API key (optional)
 
@@ -104,7 +105,7 @@ results for that topic instead of their personal results." So:
   system's and shows its own source; where the two disagree on a candidate's stance, both are shown, never
   merged into one answer.
 - Personal results are labeled as theirs wherever they show, with the provider and model that produced them and
-  the date of the run, so they're never mistaken for the system's reviewed results.
+  the date of the run, so they're never mistaken for the system's results.
 - Each personal position still carries its source URL, and the app re-reads the cited source to confirm the
   claim before showing it, so a different model or prompt on the reader's side can't show an unsupported
   position, even to them.
@@ -142,10 +143,6 @@ results and their access tokens need a server-side owner even before sign-in. Pr
 
 ## Open, for later
 
-- Whether a reader can offer their personal results to the shared review queue, where they would go through the
-  same review as the loop's own research before anyone else sees them.
-
-- How suggestions are merged (by an agent, by an admin, or an agent with admin review).
 - How often the research reruns for each candidate, and how it stays inside the monthly AI spend cap in
   docs/PLAN.md.
 

@@ -1,25 +1,21 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'Corrections',
-  description: 'How to report an error on pac-track and how corrections are made and recorded.'
+  description: 'How to report an error on pac-track and how corrections are made.'
 })
 
 const kinds = [
   {
     name: 'An error in a filing',
-    detail: 'pac-track shows filings as the filer submitted them. A filer corrects a report by filing an amendment, which replaces the original at pac-track\'s next nightly load. Report it anyway: a reviewer checks whether the error is in the filing or in how pac-track read it.'
+    detail: 'pac-track shows filings as the filer submitted them. A filer corrects a report by filing an amendment, which replaces the original at pac-track\'s next nightly load.'
   },
   {
     name: 'An error in how pac-track computed or matched something',
-    detail: 'A wrong total, a donor match that joins two different people, or a filing linked to the wrong person. The fix is made in the data or the code, and code changes are public in the project\'s change history.'
+    detail: 'A wrong total, a donor match that joins two different people, or a filing linked to the wrong person. The fix is made in the code, and is public in the project\'s change history.'
   },
   {
-    name: 'A position, bill summary or quote',
-    detail: 'The item is checked against its source again. Every change is added to the item\'s history with its date and the reviewer\'s name. Items taken down are marked retired and stay in the history.'
-  },
-  {
-    name: 'A record under review',
-    detail: 'Links between a filing and a person that may be wrong are listed on the person\'s page under "Records under review" until a reviewer marks each one confirmed or wrong.'
+    name: 'A record in doubt',
+    detail: 'Links between a filing and a person that may be wrong are listed on the person\'s page under "Records in doubt" for as long as the filings leave the question open.'
   }
 ]
 </script>
@@ -41,10 +37,10 @@ const kinds = [
       <p class="mt-3">
         Use the
         <NuxtLink
-          to="/suggest?kind=error"
+          to="/report"
           class="underline"
-        >suggestion form</NuxtLink>
-        and choose to report an error. Include:
+        >error report form</NuxtLink>.
+        Include:
       </p>
       <ul class="mt-3 list-disc space-y-1.5 ps-5">
         <li>The page where the error appears.</li>
@@ -57,17 +53,17 @@ const kinds = [
     </section>
 
     <section
-      aria-labelledby="h-review"
+      aria-labelledby="h-handled"
       class="mt-10"
     >
       <h2
-        id="h-review"
+        id="h-handled"
         class="font-heading text-xl"
       >
         How reports are handled
       </h2>
       <p class="mt-3">
-        A reviewer reads every report and checks it against the source. Each report is marked accepted, declined or duplicate.
+        Reports go to the maintainer by email. What happens next depends on where the error is.
       </p>
       <dl class="mt-4 space-y-3">
         <div
@@ -85,21 +81,6 @@ const kinds = [
     </section>
 
     <section
-      aria-labelledby="h-officials"
-      class="mt-10"
-    >
-      <h2
-        id="h-officials"
-        class="font-heading text-xl"
-      >
-        Officials and campaigns
-      </h2>
-      <p class="mt-3">
-        Officials and campaigns can respond to a position, summary or quote through the same form. Responses go to the maintainer first and are reviewed the same way as any other report.
-      </p>
-    </section>
-
-    <section
       aria-labelledby="h-log"
       class="mt-10"
     >
@@ -110,7 +91,6 @@ const kinds = [
         Where corrections are recorded
       </h2>
       <ul class="mt-3 list-disc space-y-1.5 ps-5">
-        <li>Positions, bill summaries and quotes: in each item's history on the site.</li>
         <li>Data from filings: amended filings replace the originals, and every amount shows the filing it comes from.</li>
         <li>
           Changes to how amounts are computed: in the

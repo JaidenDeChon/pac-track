@@ -24,7 +24,6 @@
     { "name": "Lobbying firm (Franklin Square Group)", "path": "/lobbying/firms/franklin-square-group" },
     { "name": "Methodology", "path": "/methodology" },
     { "name": "Terms", "path": "/terms" },
-    { "name": "Suggest a position", "path": "/suggest" },
-    { "name": "Report something", "path": "/suggest?kind=error" }
+    { "name": "Report an error", "path": "/report" }
   ]
 }

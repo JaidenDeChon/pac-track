@@ -6,7 +6,7 @@
 // also posts it to a chat webhook (INGEST_ALERT_WEBHOOK_URL).
 //
 // Error text stays out of the summary, annotations and issue: workflow pages of
-// a public repository are public, and ingest_runs.error is admin-only. The
+// a public repository are public, and ingest_runs.error is not. The
 // error is printed to the job log and stored in ingest_runs.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
