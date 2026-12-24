@@ -57,7 +57,7 @@ describe('issue helpers', () => {
     expect(shouldAskAboutName(named, { ...topic, recommended: 'Abortion access' })).toBe(false)
   })
 
-  it('has no page for issues without reviewed positions', () => {
+  it('has no page for issues without positions on file', () => {
     expect(issuePage('housing')).toBeNull()
     expect(issueCounts('housing')).toBeNull()
   })

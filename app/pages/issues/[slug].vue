@@ -76,15 +76,7 @@ useSeoMeta({
       v-else
       class="card mt-4 grid justify-items-start gap-3 text-sm"
     >
-      <p>No positions on bills in this issue have been reviewed yet. Bills appear here once a group's position on one of them is approved, with its source.</p>
-      <UButton
-        to="/suggest"
-        icon="i-lucide-message-square-plus"
-        color="neutral"
-        variant="outline"
-        size="sm"
-        label="Suggest a position"
-      />
+      <p>No positions on bills in this issue are on file yet. A bill appears here once a group's stated position on it is checked against its source.</p>
     </div>
   </div>
 </template>

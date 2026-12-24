@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /*
  * Issues index (docs/design-drafts/issues.md): the reader's issues first, then the 12 v1 lenses in
- * Pew rank order, the next tier under "More issues", and a way to suggest another issue.
+ * Pew rank order, and the next tier under "More issues".
  */
 import type { Issue } from '~/utils/issues'
 import { ISSUES, MORE_ISSUES, officialName } from '~/utils/issues'
@@ -101,22 +101,6 @@ useSeoMeta({
           :name="displayName(i)"
           :official="officialUnder(i)"
         />
-        <NuxtLink
-          to="/suggest"
-          class="card grid content-start gap-2 border-dashed no-underline"
-        >
-          <UIcon
-            name="i-lucide-plus"
-            class="size-5 text-muted"
-            aria-hidden="true"
-          />
-          <h3 class="font-heading text-lg leading-snug">
-            Suggest an issue
-          </h3>
-          <p class="text-sm text-toned">
-            Name a topic and link a group's stated position on a bill in it. Suggestions are reviewed, and may be merged with similar topics, before they appear for everyone.
-          </p>
-        </NuxtLink>
       </div>
     </section>
   </div>

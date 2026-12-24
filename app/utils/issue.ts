@@ -10,7 +10,7 @@ export function issuePage(slug: string): IssuePage | null {
   return PAGES[slug] ?? null
 }
 
-/** Counts shown on an issue card: approved positions and bills with recorded votes. */
+/** Counts shown on an issue card: positions on file and bills with recorded votes. */
 export function issueCounts(slug: string): { bills: number, voted: number, groups: number, checked: string | null } | null {
   const p = PAGES[slug]
   if (!p) return null

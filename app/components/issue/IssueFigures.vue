@@ -26,9 +26,9 @@ const voted = computed(() => props.page.bills.filter(b => b.votes.length).length
 
 const cells = computed(() => [
   { key: 'bills', label: 'Bills', value: String(props.page.bills.length), sub: `${voted.value} with a recorded vote`,
-    note: 'Bills filed under this issue that have at least one approved position.', stamps: [] },
-  { key: 'groups', label: 'Groups with positions', value: String(groups.value), sub: 'Approved, with sources',
-    note: 'Organizations with at least one approved position on a bill in this issue. Each position links to its source.', stamps: [] },
+    note: 'Bills filed under this issue that have at least one position checked against its source.', stamps: [] },
+  { key: 'groups', label: 'Groups with positions', value: String(groups.value), sub: 'Checked against sources',
+    note: 'Organizations with at least one position, checked against its source, on a bill in this issue. Each position links to its source.', stamps: [] },
   { key: 'favor', label: `From PACs of groups in favor of ${anchor.value.number}`, value: compactUsd(sideTotal('favor')), sub: `Direct to candidates, ${props.page.cycle}`,
     note: `Direct contributions to candidates from the PACs of groups whose own statements support ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(sideTotal('favor'))}.`, stamps: stamp.value },
   { key: 'opposed', label: `From PACs of groups opposed to ${anchor.value.number}`, value: compactUsd(sideTotal('opposed')), sub: `Direct to candidates, ${props.page.cycle}`,

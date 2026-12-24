@@ -76,7 +76,7 @@ const counts = computed(() => issueCounts(props.slug))
       v-else
       class="text-sm text-muted"
     >
-      No positions reviewed yet.
+      No positions on file yet.
     </p>
   </NuxtLink>
 </template>

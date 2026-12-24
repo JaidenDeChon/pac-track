@@ -13,8 +13,8 @@ export interface Issue {
   name: string
   official?: OfficialName
   /**
-   * For a reader-added topic: the name the system recommends after review, consolidation and
-   * research. The reader who added the topic is asked before it replaces their name.
+   * For a reader-added topic: the name that automatic research recommends. No person reviews
+   * or merges reader-added topics; the reader who added it is asked before it replaces their name.
    */
   recommended?: string
 }

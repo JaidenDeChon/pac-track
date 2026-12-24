@@ -3,7 +3,7 @@
  * shape (app/utils/issue-fixtures); the database read will return the same shape.
  */
 
-export type Stance = 'supports' | 'opposes'
+export type IssueStance = 'supports' | 'opposes'
 /** A group's side on the anchor bill: the bill the money split is keyed to. */
 export type Side = 'favor' | 'opposed'
 export type VoteCast = 'yea' | 'nay' | 'not_voting'
@@ -22,11 +22,11 @@ export interface IssueGroup {
   committees: { committeeId: string, name: string }[]
 }
 
-/** A position with evidence (PLAN.md, Tag pipeline). Only approved tags reach readers. */
+/** A position with evidence (PLAN.md, Tag pipeline). Only tags that match their source reach readers. */
 export interface IssueTag {
   group: string
   bill: string
-  stance: Stance
+  stance: IssueStance
   source: IssueSource
   /** Verbatim words from the source. */
   excerpt?: string | null

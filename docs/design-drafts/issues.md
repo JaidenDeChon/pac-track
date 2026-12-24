@@ -13,9 +13,9 @@ layout is approved, its sections move there.
 3. **All issues**: the 12 v1 lenses in Pew rank order, by official name or the reader's own name
    (with the official name under it). A card shows the rank, the name, and what is on
    file: bills (and how many had a floor vote), groups with positions, and when positions were last
-   checked. With nothing reviewed it says "No positions reviewed yet." The reader's issues carry an
+   checked. With none on file it says "No positions on file yet." The reader's issues carry an
    ink top rule and "Your issue".
-4. **More issues**: the next tier, plus a **Suggest an issue** card that opens `/suggest`.
+4. **More issues**: the next tier.
 
 ## Issue page (`/issues/[slug]`)
 
@@ -41,13 +41,12 @@ layout is approved, its sections move there.
    map of the same side's money by the recipient's state.
 5. **Outside spending by these groups**: Supporting and Opposing one at a time, by candidate, with the
    spending committee. Its own section, never added to direct money.
-6. **Positions on file**: every approved tag: group (with FEC IDs), stance on the bill, verbatim
+6. **Positions on file**: every tag that matched its source: group (with FEC IDs), stance on the bill, verbatim
    excerpt, source with date, archived copy when on file, date checked, and "Matches source" or
-   "Re-checking". **Suggest a position or report an error** opens `/suggest`.
+   "Re-checking". **Report an error** opens the error report form for this page.
 7. **Sources and notes**, as on the record page.
 
-Empty issue: header, then one line that no positions have been reviewed yet and **Suggest a
-position**. Career with no career money: bills and positions stay; money sections give way to one
+Empty issue: header, then one line that no positions are on file yet. Career with no career money: bills and positions stay; money sections give way to one
 line with a link back to 2026.
 
 ## Anchor bill
@@ -104,13 +103,15 @@ only an `IssuePage`'s tags and committees, so a reader-added topic renders the s
 
 ## Reader-added topics (decided Dec 22, 2026)
 
-Topics readers add are reviewed before they appear for everyone, because the system consolidates
-similar topics and may rename them (Jaiden, Dec 22). When research on a topic produces a recommended
-name, the reader who named the topic is asked once, in a box under the title: "Research on this
+No person reviews, approves or merges anything here (Jaiden, Dec 24, on every step that needs
+someone signing in to work by hand: "Keep none of them"). This replaces the Dec 22 answer that
+reader-added topics are reviewed first. A topic a reader adds stays in their own browser, with the
+same rename and revert as above; adding one is not built in this draft. When automatic research on
+a topic produces a recommended name, the reader who named the topic is asked once, in a box under the title: "Research on this
 topic recommends the name …. Use it in place of your name?" with **Use [name]** and **Keep my
 name**. Keeping leaves their own name, with the same rename and revert as above. The answer is saved
 with the names record (`choices`, keyed by topic, with the recommendation it answered), so a later,
-different recommendation asks again. The suggestion form itself (`/suggest`) is outside this draft.
+different recommendation asks again.
 The full data plan for topics (merging into buckets, rolling research, citations) is in
 `docs/design-drafts/issues-data-plan.md` on PR 52.
 
@@ -133,10 +134,14 @@ The full data plan for topics (merging into buckets, rolling research, citations
 - **"Add to your issues"** works for the 12 v1 lenses only, because Settings keeps v1 slugs. The next
   tier has no button until Settings takes them.
 - **Not done in this draft:** the issue picker dialog, RSS and CSV buttons, the timeline, House money
-  next to votes, and the `/suggest` form fields for a new issue.
+  next to votes, and adding a topic of the reader's own.
+- **Positions publish only by an automatic check.** With no person approving positions, a position
+  reaches the page only once an automatic check finds its excerpt in its source. That check is not
+  built yet; the fixture's positions were checked by hand against each group's statement for this
+  draft.
 
 ## Open questions for the maintainer
 
 1. ~~How bills are filed under an issue.~~ Decided: official CRS names (see Issue names).
 2. ~~A group's statement and its PACs.~~ Decided: show it, explicitly (see Group statements and PACs).
-3. ~~Reader-added issues.~~ Decided: reviewed first (see Reader-added topics).
+3. ~~Reader-added issues.~~ Decided: no review by a person; a reader's topic stays in their browser (see Reader-added topics).

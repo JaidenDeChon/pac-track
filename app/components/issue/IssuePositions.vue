@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /*
- * Positions on file for the issue: every approved tag with its group, bill, stance, source,
+ * Positions on file for the issue: every tag that matched its source, with its group, bill, stance, source,
  * and the date it was last checked against the source (PLAN.md, Tag pipeline). A "Re-checking"
- * pill shows while a tag's source is being re-verified. Links to the suggestion form.
+ * pill shows while a tag's source is being re-verified. Links to the error report form.
  *
  * A position is the group's own statement. Its connected PACs are listed under the group and
  * their giving is shown beside the statement in a separate box, never as the PAC's position
@@ -11,9 +11,11 @@
  */
 import type { IssuePage, IssueTag } from '#shared/types/issue'
 import { formatDate, formatUsd } from '~/utils/format'
+import { suggestLink } from '~/utils/suggest'
 import { committeeName } from '~/utils/issue'
 
 const props = defineProps<{ page: IssuePage }>()
+const route = useRoute()
 
 /** The PACs' own giving to members who voted on the tag's bill, when that bill has a roll call in the fixture. */
 function pacGiving(t: IssueTag) {
@@ -52,12 +54,12 @@ const rechecking = (t: IssueTag) => t.verification !== 'confirmed'
         />
       </h2>
       <UButton
-        to="/suggest"
-        icon="i-lucide-message-square-plus"
+        :to="suggestLink('error', route.path)"
+        icon="i-lucide-flag"
         color="neutral"
         variant="outline"
         size="sm"
-        label="Suggest a position or report an error"
+        label="Report an error"
       />
     </div>
     <div class="card overflow-x-auto p-0">
