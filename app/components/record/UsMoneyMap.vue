@@ -16,6 +16,8 @@ const props = defineProps<{
   /** Total the shares are of. */
   total: number
   home?: string | null
+  /** How the outlined state is named, e.g. "home state" or "registered here". */
+  homeLabel?: string
   label: string
 }>()
 
@@ -40,7 +42,7 @@ const info = computed(() => {
   const code = hovered.value
   if (!code) return null
   const v = props.values[code] ?? 0
-  const home = code === props.home ? ' (home state)' : ''
+  const home = code === props.home ? ` (${props.homeLabel ?? 'home state'})` : ''
   return v ? `${stateName(code)}${home}: ${formatUsd(v)}, ${formatShare(v, props.total)}` : `${stateName(code)}${home}: none reported`
 })
 </script>
@@ -122,7 +124,7 @@ const info = computed(() => {
         v-if="home"
         class="flex items-center gap-1.5"
       >
-        <i class="h-3 w-5 rounded-[3px] border-2 border-(--pt-ink)" />{{ stateName(home) }} (home state)
+        <i class="h-3 w-5 rounded-[3px] border-2 border-(--pt-ink)" />{{ stateName(home) }} ({{ homeLabel ?? 'home state' }})
       </li>
     </ul>
   </div>
