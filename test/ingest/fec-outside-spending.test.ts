@@ -93,7 +93,7 @@ describe('counting each expenditure once', () => {
   })
 })
 
-type FakeResponse = { status?: number, body?: unknown, remaining?: string }
+type FakeResponse = { status?: number, body?: unknown, retryAfter?: string }
 
 /** A fetch that answers each call from `responses` in turn and records the URLs and headers. */
 function fakeFetch(responses: FakeResponse[]) {
@@ -101,7 +101,7 @@ function fakeFetch(responses: FakeResponse[]) {
   const fn = async (url: string, init: { headers: Record<string, string> }) => {
     calls.push({ url, headers: init.headers })
     const r = responses[Math.min(calls.length - 1, responses.length - 1)]!
-    const headers = new Headers(r.remaining ? { 'x-ratelimit-remaining': r.remaining } : {})
+    const headers = new Headers(r.retryAfter ? { 'retry-after': r.retryAfter } : {})
     return new Response(JSON.stringify(r.body ?? {}), { status: r.status ?? 200, headers })
   }
   return { fn, calls }
@@ -134,7 +134,7 @@ describe('OpenFEC client', () => {
       { body: page(PER_PAGE, { last_index: '200', sort_null_only: true }) },
       { body: page(3, { last_index: '203', sort_null_only: true }) }
     ])
-    const api = new OpenFecApi({ fetch: fn })
+    const api = new OpenFecApi({ fetch: fn, sleep: noSleep })
     const sizes: number[] = []
     for await (const p of api.seek('schedules/schedule_e/', { cycle: 2026 })) sizes.push(p.length)
     expect(sizes).toEqual([PER_PAGE, PER_PAGE, 3])
@@ -147,27 +147,42 @@ describe('OpenFEC client', () => {
   it('stops on an empty page and refuses a cursor that does not move', async () => {
     const empty = fakeFetch([{ body: page(PER_PAGE, { last_index: '1' }) }, { body: { results: [], pagination: {} } }])
     const pages: unknown[] = []
-    for await (const p of new OpenFecApi({ fetch: empty.fn }).seek('x')) pages.push(p)
+    for await (const p of new OpenFecApi({ fetch: empty.fn, sleep: noSleep }).seek('x')) pages.push(p)
     expect(pages).toHaveLength(1)
 
     const stuck = fakeFetch([{ body: page(PER_PAGE, { last_index: '1' }) }])
     await expect((async () => {
-      for await (const _ of new OpenFecApi({ fetch: stuck.fn }).seek('x')) { /* read all */ }
+      for await (const _ of new OpenFecApi({ fetch: stuck.fn, sleep: noSleep }).seek('x')) { /* read all */ }
     })()).rejects.toThrow(/did not advance/)
   })
 
-  it('stops at the request budget, the rate floor and HTTP 429', async () => {
-    const ok = fakeFetch([{ body: {}, remaining: '40' }])
-    const api = new OpenFecApi({ fetch: ok.fn, floor: 50 })
-    await api.get('x')
-    expect(api.remaining).toBe(40)
-    await expect(api.get('x')).rejects.toBeInstanceOf(OpenFecBudgetExhausted)
-
+  it('stops at the request budget', async () => {
     const budget = new OpenFecApi({ fetch: fakeFetch([{ body: {} }]).fn, maxRequests: 1 })
     await budget.get('x')
     await expect(budget.get('x')).rejects.toBeInstanceOf(OpenFecBudgetExhausted)
+  })
 
-    await expect(new OpenFecApi({ fetch: fakeFetch([{ status: 429 }]).fn }).get('x')).rejects.toBeInstanceOf(OpenFecBudgetExhausted)
+  it('spaces its requests to stay under 60 a minute', async () => {
+    const minuteMs = 60_000
+    const perMinute = 60
+    const sleeps: number[] = []
+    const api = new OpenFecApi({ fetch: fakeFetch([{ body: {} }]).fn, sleep: async ms => void sleeps.push(ms) })
+    await api.get('x')
+    expect(sleeps).toEqual([])
+    // No time passes in this test, so the last wait is the whole time nine requests take.
+    const requests = 10
+    for (let i = 1; i < requests; i++) await api.get('x')
+    expect(sleeps.at(-1)! / (requests - 1)).toBeGreaterThan(minuteMs / perMinute)
+  })
+
+  it('waits out HTTP 429, and stops when it does not clear', async () => {
+    const sleeps: number[] = []
+    const sleep = async (ms: number) => void sleeps.push(ms)
+    const busy = fakeFetch([{ status: 429, retryAfter: '7' }, { body: { ok: 1 } }])
+    expect(await new OpenFecApi({ fetch: busy.fn, sleep, intervalMs: 0 }).get('x')).toEqual({ ok: 1 })
+    expect(sleeps).toEqual([7000])
+    const full = new OpenFecApi({ fetch: fakeFetch([{ status: 429 }]).fn, sleep: noSleep })
+    await expect(full.get('x')).rejects.toBeInstanceOf(OpenFecBudgetExhausted)
   })
 
   it('retries server errors and explains a refused key', async () => {
@@ -179,8 +194,8 @@ describe('OpenFEC client', () => {
   })
 
   it('reads its settings from the environment', () => {
-    const api = OpenFecApi.fromEnv({ API_DATA_GOV_KEY: 'k', OPENFEC_MAX_REQUESTS: '10', OPENFEC_RATE_FLOOR: 'x' })
-    expect([api.key, api.maxRequests, api.floor]).toEqual(['k', 10, 50])
+    const api = OpenFecApi.fromEnv({ API_DATA_GOV_KEY: 'k', OPENFEC_MAX_REQUESTS: '10' })
+    expect([api.key, api.maxRequests]).toEqual(['k', 10])
     expect(OpenFecApi.fromEnv({}).key).toBeUndefined()
   })
 })

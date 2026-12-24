@@ -5,7 +5,7 @@ import {
 } from '../../ingest/lib/congress.ts'
 import { shortTitle, toBillDetail, toBillRow, toCrsDocument, type ApiBill, type ApiTitle } from '../../ingest/jobs/congress-bills.ts'
 import {
-  getText, parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
+  getText, paced, parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
   type ApiHouseMemberVotes
 } from '../../ingest/jobs/congress-votes.ts'
 import {
@@ -301,6 +301,19 @@ describe('Senate votes', () => {
     expect(parseSenateMenu(SENATE_MENU_EN_BLOC).votes).toEqual([{ number: 225, date: '2026-08-07' }, { number: 158, date: '2026-06-05' }])
     const late = SENATE_MENU_119_1.replace('11-Feb', '02-Jan').replace('10-Feb', '31-Dec')
     expect(parseSenateMenu(late).votes).toEqual([{ number: 2, date: '2026-01-02' }, { number: 1, date: '2025-12-31' }])
+  })
+
+  it('spaces its requests to the Senate', async () => {
+    const intervalMs = 60_000
+    const sleeps: number[] = []
+    const get = paced(async url => url, intervalMs, async (ms) => {
+      sleeps.push(ms)
+    })
+    await expect(get('a')).resolves.toBe('a')
+    expect(sleeps).toEqual([])
+    await get('b')
+    expect(sleeps).toHaveLength(1)
+    expect(sleeps[0]).toBeGreaterThan(intervalMs - 5000)
   })
 
   it('fetches Senate files with retries, waiting out 429', async () => {
