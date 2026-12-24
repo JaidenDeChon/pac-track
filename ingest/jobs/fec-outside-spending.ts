@@ -66,7 +66,7 @@ import { cycles } from './fec-committees.ts'
 // - candidates with no person_ids row of scheme 'fec_candidate'.
 //
 // Without API_DATA_GOV_KEY the job loads the notices alone. When the request
-// budget or the hourly limit runs out partway, the regular rows read so far are
+// budget or OpenFEC's limit runs out partway, the regular rows read so far are
 // used (each still replaces its notice, so nothing is counted twice) and the
 // cycle is logged as incomplete.
 // Either way the missing rows are recorded as a skip, which fails the run: the
@@ -420,7 +420,7 @@ export const regularParams = (cycle: number) => ({
 
 /**
  * Reads one cycle's regular-report Schedule E rows. Stops early, with
- * `complete` false, when the request budget or the hourly limit runs out.
+ * `complete` false, when the request budget or OpenFEC's request limit runs out.
  */
 export async function fetchRegular(api: OpenFecApi, cycle: number): Promise<{ rows: ApiScheduleE[], complete: boolean }> {
   const rows: ApiScheduleE[] = []
@@ -579,8 +579,8 @@ export async function fetchCycle(cycle: number, api: OpenFecApi): Promise<CycleD
   const { records, unmatchedCovered } = mergeRegular(notices, regular, skipped)
   const notes = [`${regular.length} regular-report rows read in ${api.requests - requestsBefore} OpenFEC requests`]
   if (!complete) {
-    recordSkip('fec-outside-spending', `${cycle}: the OpenFEC request budget or hourly limit ran out; only part of the regular-report rows loaded`)
-    notes.push(`regular-report rows INCOMPLETE: request budget or hourly limit reached (remaining ${api.remaining ?? 'unknown'}); notices without a regular copy read are kept`)
+    recordSkip('fec-outside-spending', `${cycle}: the OpenFEC request budget or limit ran out; only part of the regular-report rows loaded`)
+    notes.push(`regular-report rows INCOMPLETE: request budget or limit reached; notices without a regular copy read are kept`)
   }
   if (unmatchedCovered) notes.push(`${unmatchedCovered} notices kept with no regular-report copy, dated on or before their spender's latest regular-report row`)
   return { records, asOf: file.asOf, regularAsOf, skipped, notes }
