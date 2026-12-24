@@ -11,15 +11,20 @@
 // The last page is shorter than `per_page` or empty.
 //
 // The key is an api.data.gov key, sent as X-Api-Key so it stays out of URLs and
-// logs. api.data.gov allows 1,000 requests an hour per key by default and reports
-// what is left in X-RateLimit-Remaining.
+// logs. OpenFEC allows a key 60 requests in any minute (X-RateLimit-Limit, seen
+// December 2026; it was 1,000 an hour before), so requests are spaced to stay
+// under that and an HTTP 429 is waited out.
+import { retryAfterMs } from './lda.ts'
 
 export const OPENFEC_API = 'https://api.open.fec.gov/v1'
 
 /** Most rows OpenFEC returns per page. */
 export const PER_PAGE = 100
 
-/** Thrown when this run's request budget or the hourly-limit floor is reached. */
+/** Least time between requests, ms: about 54 a minute, under OpenFEC's 60. */
+const MIN_INTERVAL_MS = 1100
+
+/** Thrown when this run's request budget is spent or OpenFEC keeps answering HTTP 429. */
 export class OpenFecBudgetExhausted extends Error {
   constructor(message = 'OpenFEC request budget reached') {
     super(message)
@@ -34,8 +39,8 @@ export interface OpenFecOptions {
   key?: string
   /** Most requests this client makes in one run. */
   maxRequests?: number
-  /** Stop when the hourly limit has this many requests left (X-RateLimit-Remaining). */
-  floor?: number
+  /** Least time between requests, ms. */
+  intervalMs?: number
   fetch?: FetchLike
   sleep?: (ms: number) => Promise<void>
   tries?: number
@@ -76,37 +81,43 @@ export interface ApiScheduleE {
 
 export class OpenFecApi {
   requests = 0
-  /** X-RateLimit-Remaining from the last response, when sent. */
-  remaining: number | null = null
   readonly key?: string
   readonly maxRequests: number
-  readonly floor: number
   private readonly fetch: FetchLike
   private readonly sleep: (ms: number) => Promise<void>
   private readonly tries: number
+  private readonly intervalMs: number
+  private nextAt = 0
 
   constructor(opts: OpenFecOptions = {}) {
     this.key = opts.key
     this.maxRequests = opts.maxRequests ?? 900
-    this.floor = opts.floor ?? 50
+    this.intervalMs = opts.intervalMs ?? MIN_INTERVAL_MS
     this.fetch = opts.fetch ?? ((url, init) => fetch(url, init))
     this.sleep = opts.sleep ?? (ms => new Promise(r => setTimeout(r, ms)))
     this.tries = opts.tries ?? 4
   }
 
-  /** Reads API_DATA_GOV_KEY, OPENFEC_MAX_REQUESTS and OPENFEC_RATE_FLOOR. */
+  /** Reads API_DATA_GOV_KEY and OPENFEC_MAX_REQUESTS. */
   static fromEnv(env = process.env): OpenFecApi {
     const num = (v: string | undefined) => (v && Number.isFinite(Number(v)) ? Number(v) : undefined)
     return new OpenFecApi({
       key: env.API_DATA_GOV_KEY || undefined,
-      maxRequests: num(env.OPENFEC_MAX_REQUESTS),
-      floor: num(env.OPENFEC_RATE_FLOOR)
+      maxRequests: num(env.OPENFEC_MAX_REQUESTS)
     })
   }
 
-  /** True when another request would go over the budget or under the floor. */
+  /** True when another request would go over the budget. */
   get exhausted(): boolean {
-    return this.requests >= this.maxRequests || (this.remaining !== null && this.remaining <= this.floor)
+    return this.requests >= this.maxRequests
+  }
+
+  /** Waits until the next request may start. */
+  private async pace(): Promise<void> {
+    const start = Math.max(Date.now(), this.nextAt)
+    this.nextAt = start + this.intervalMs
+    const gap = start - Date.now()
+    if (gap > 0) await this.sleep(gap)
   }
 
   /** Repeated values (arrays) become repeated parameters, e.g. candidate_office=H&candidate_office=S. */
@@ -118,12 +129,13 @@ export class OpenFecApi {
     return u.toString()
   }
 
-  /** GET one API path. Retries network errors and 5xx. */
+  /** GET one API path. Retries network errors and 5xx, and waits out 429 (Retry-After, else a minute). */
   async get<T>(path: string, params: Record<string, Param> = {}): Promise<T> {
     const url = this.url(path, params)
     let lastError: unknown
     for (let attempt = 1; attempt <= this.tries; attempt++) {
       if (this.exhausted) throw new OpenFecBudgetExhausted()
+      await this.pace()
       this.requests++
       let res: Response
       try {
@@ -133,10 +145,12 @@ export class OpenFecApi {
         if (attempt < this.tries) await this.sleep(2 ** attempt * 1000)
         continue
       }
-      const remaining = res.headers.get('x-ratelimit-remaining')
-      if (remaining !== null && remaining !== '') this.remaining = Number(remaining)
       if (res.ok) return await res.json() as T
-      if (res.status === 429) throw new OpenFecBudgetExhausted('OpenFEC hourly limit reached (HTTP 429)')
+      if (res.status === 429) {
+        lastError = new OpenFecBudgetExhausted('OpenFEC kept answering that its request limit is reached (HTTP 429)')
+        if (attempt < this.tries) await this.sleep(retryAfterMs(res.headers.get('retry-after')))
+        continue
+      }
       if (res.status === 403) throw new Error(`GET ${url}: HTTP 403. Check API_DATA_GOV_KEY (sent as X-Api-Key).`)
       lastError = new Error(`GET ${url}: HTTP ${res.status}`)
       if (res.status < 500) throw lastError
