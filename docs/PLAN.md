@@ -61,6 +61,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Error reports (`/report`): no account. A report needs only a description; the page, a source link and an email address are optional. Netlify Forms receives it, filters spam and emails it to the maintainer, so nothing is stored in the database. The form is registered at build time from `public/__forms.html`. Form detection and the notification address are Netlify settings.
 - Vote timing popover: totals and contribution counts from PACs on each side in the 90 days before a vote. No days-before gap.
 - Record page: an "All issues" row under the reader's issues expands the rest.
+- Issue names: each issue uses its official Congressional Research Service name (a policy area or legislative subject term), which also decides which bills are filed under it. Readers can rename any issue for themselves, saved in the browser, and revert to the official name; a renamed issue shows the official name under the reader's name.
 - PACs show their initials, not logos.
 - Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
 - Database access: anyone reads published data with the public key; ingest and agents write with the service role.
