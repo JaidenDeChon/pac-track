@@ -13,10 +13,12 @@
 // and a confirmed row keeps the repository file and its fetch date. All results
 // are unofficial until the states certify.
 //
-// Untested against the live services from the build sandbox, which cannot reach
-// civicapi.org. The request and response shapes follow civicAPI's documentation
-// (/api/v2/race/search, /api/v2/race/{id}) and a sample race; anything that does
-// not match is skipped and counted in the job's warnings, never guessed.
+// civicAPI holds one national race per chamber and year, with an entry for every
+// district ("az-06", "ak-al") or state ("oh") that carries that race's own ID.
+// The job starts from those entries: they name the seat outright, so nothing is
+// read out of race names ("Arizona's 6th Congressional District"), and one
+// request per seat is enough. Its race search is not used: it returns at most
+// 500 races, and most states hold more on a general election day.
 import type { Db, JobResult } from '../lib/db.ts'
 import { download, isNotFound } from '../lib/fetch.ts'
 import { recordSkip } from '../lib/report.ts'
@@ -26,6 +28,8 @@ import { selected } from '../lib/selection.ts'
 export const order = 25
 
 const CIVICAPI = process.env.CIVICAPI_BASE ?? 'https://civicapi.org/api/v2'
+/** The year the state results repository covers. */
+const REPO_YEAR = 2026
 const REPO_RAW = process.env.ELECTION_RESULTS_REPO_RAW ?? 'https://raw.githubusercontent.com/pushbuild/us-2026-election-results/main/data'
 
 /** First Tuesday after the first Monday in November: the federal general election. */
@@ -107,35 +111,48 @@ export function toCivicRace(raw: unknown, id?: string): CivicRace | null {
   }
 }
 
-/** Race IDs from a search response: a list, or a list under races or results. */
-export function searchIds(body: unknown): string[] {
-  const list = Array.isArray(body)
-    ? body
-    : body && typeof body === 'object'
-      ? ((body as Record<string, unknown>).races ?? (body as Record<string, unknown>).results)
-      : null
-  if (!Array.isArray(list)) return []
-  return list.map(item => (item && typeof item === 'object'
-    ? str((item as Record<string, unknown>).id ?? (item as Record<string, unknown>).race_id ?? (item as Record<string, unknown>).raceid)
-    : str(item))).filter((v): v is string => !!v)
+type Chamber = 'upper' | 'lower'
+
+/**
+ * civicAPI's national race for each chamber, by election year. Add a year when
+ * civicAPI publishes it. An unknown ID returns some other election, not an
+ * error, so nationalSeats checks what came back.
+ */
+export const NATIONAL_RACES: Record<number, Record<Chamber, string>> = {
+  2026: { lower: '87524', upper: '87528' }
 }
 
-/** Our race key for a civicAPI race: chamber and office slug, or null for anything but U.S. House and Senate. */
-export function officeOf(race: Pick<CivicRace, 'name' | 'type' | 'scope' | 'district'>): { chamber: 'upper' | 'lower', officeSlug: string } | null {
-  const text = `${race.type} ${race.name}`
-  if (/governor|state senate|state house|legislat|assembly|delegates/i.test(text)) return null
-  const special = /special|unexpired/i.test(race.name)
-  if (/senat/i.test(text) && /u\.?\s?s\.?|united states|federal/i.test(`${text} ${race.scope}`)) {
-    return { chamber: 'upper', officeSlug: special ? 'senate-special' : 'senate' }
+const NATIONAL_TYPE: Record<Chamber, RegExp> = { lower: /house of representatives/i, upper: /senate/i }
+
+export interface Seat {
+  /** civicAPI's ID for the seat's own race. */
+  id: string
+  chamber: Chamber
+  state: string
+  /** Our office slug for a House seat; null for the Senate, where a state's seat may be a special. */
+  officeSlug: string | null
+}
+
+/** Every seat in a national race, or an error when the response is not that chamber's general election. */
+export function nationalSeats(raw: unknown, chamber: Chamber, date: string): Seat[] {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const isExpected = r.country === 'US' && str(r.election_date)?.slice(0, 10) === date
+    && NATIONAL_TYPE[chamber].test(str(r.election_type) ?? '') && r.region_results && typeof r.region_results === 'object'
+  if (!isExpected) throw new Error(`not the ${date} national ${chamber === 'lower' ? 'House' : 'Senate'} race`)
+  const seats: Seat[] = []
+  for (const [key, region] of Object.entries(r.region_results as Record<string, Record<string, unknown> | null>)) {
+    const m = key.toLowerCase().match(chamber === 'lower' ? /^([a-z]{2})-(\d{1,2}|al)$/ : /^([a-z]{2})$/)
+    const id = str(region?.election_id)
+    if (!m || !id) throw new Error(`unexpected entry "${key}" in the national ${chamber === 'lower' ? 'House' : 'Senate'} race`)
+    const district = m[2]
+    seats.push({
+      id,
+      chamber,
+      state: m[1]!,
+      officeSlug: !district ? null : district === 'al' ? 'house-at-large' : `house-${district.padStart(2, '0')}`
+    })
   }
-  if (/house|representative|congress/i.test(text) && !/state/i.test(race.type)) {
-    const m = `${race.name} ${race.district ?? ''}`.match(/(?:district|cd|no\.?)\s*(\d{1,2})\b/i) ?? race.district?.match(/^(\d{1,2})$/)
-    const atLarge = /at[- ]large/i.test(`${race.name} ${race.district ?? ''}`)
-    if (!m && !atLarge) return null
-    const slug = atLarge ? 'house-at-large' : `house-${m![1]!.padStart(2, '0')}`
-    return { chamber: 'lower', officeSlug: special ? `${slug}-special` : slug }
-  }
-  return null
+  return seats
 }
 
 // Names ----------------------------------------------------------------------
@@ -308,118 +325,140 @@ export function confirmCall(race: CivicRace, leader: RepoLeader | null): boolean
 
 // Job ------------------------------------------------------------------------
 
-async function getJson(url: string): Promise<unknown> {
-  const { body } = await download(url)
-  return JSON.parse(body.toString('utf8'))
-}
+type Get = typeof download
 
 interface RaceRow {
   race_id: string
   state: string
-  chamber: 'upper' | 'lower'
+  chamber: Chamber
   office_slug: string
 }
 
-export async function run(db: Db): Promise<JobResult> {
-  let rows = 0
-  let asOf: string | null = null
-  const skipped: Record<string, number> = {}
-  let unreadable = 0
-  const skip = (why: string) => (skipped[why] = (skipped[why] ?? 0) + 1)
+/** One seat's race as read, with the state's own leader for it. */
+export interface SeatResult {
+  raceId: string
+  race: CivicRace
+  leader: RepoLeader | null
+  repoUrl: string | null
+}
 
-  for (const year of electionYears()) {
-    const date = generalElectionDate(year)
-    const { rows: races } = await db.query<RaceRow>(
-      `select id as race_id, state, chamber, office_slug from public.races
-       where jurisdiction = 'us' and year = $1 order by state, office_slug`, [year])
-    const byKey = new Map(races.map(r => [`${r.state}:${r.office_slug}`, r]))
-    if (!races.length) recordSkip('election-results', `no ${year} House or Senate races on file; run fec-candidates first`)
-    const states = [...new Set(races.map(r => r.state))]
+/** Our race for a seat. A state's Senate seat is its one Senate race on file; with two, the race's name says which is the special. */
+export function raceFor(seat: Seat, race: CivicRace, races: RaceRow[]): RaceRow | null {
+  const inState = races.filter(r => r.state === seat.state && r.chamber === seat.chamber)
+  if (seat.officeSlug) return inState.find(r => r.office_slug === seat.officeSlug) ?? null
+  if (inState.length <= 1) return inState[0] ?? null
+  const slug = /special|unexpired/i.test(race.name) ? 'senate-special' : 'senate'
+  return inState.find(r => r.office_slug === slug) ?? null
+}
 
-    for (const state of states) {
-      let ids: string[]
-      try {
-        const q = new URLSearchParams({ country: 'US', province: state.toUpperCase(), start_date: date, end_date: date, limit: '500' })
-        ids = searchIds(await getJson(`${CIVICAPI}/race/search?${q}`))
-      } catch (error) {
-        recordSkip('election-results', `civicAPI search failed for ${state.toUpperCase()} ${year}: ${error instanceof Error ? error.message : String(error)}`)
-        continue
-      }
+/** Reads one year's seats from civicAPI and the state files. Makes no database calls. Every seat that could not be read is recorded as a skip. */
+export async function fetchYear(year: number, races: RaceRow[], get: Get = download): Promise<SeatResult[]> {
+  const getJson = async (url: string): Promise<unknown> => JSON.parse((await get(url)).body.toString('utf8'))
+  if (!races.length) {
+    recordSkip('election-results', `no ${year} House or Senate races on file; run fec-candidates first`)
+    return []
+  }
+  const national = NATIONAL_RACES[year]
+  if (!national) {
+    recordSkip('election-results', `no civicAPI national race IDs for ${year}; add them to NATIONAL_RACES`)
+    return []
+  }
 
-      // The state's own results, from the repository, for confirming calls (2026 files only).
-      let repoRows: Record<string, string>[] = []
-      let repoUrl: string | null = null
-      if (year === 2026) {
-        repoUrl = `${REPO_RAW}/${state}.csv`
-        try {
-          repoRows = parseCsv((await download(repoUrl)).body.toString('utf8'))
-        } catch (error) {
-          // Not every state has a file; its calls then stay unconfirmed.
-          if (!isNotFound(error)) recordSkip('election-results', `${state.toUpperCase()} ${year}: the state's own results could not be read, so no call there is confirmed`)
-          repoRows = []
-          repoUrl = null
-        }
-      }
-
-      for (const id of ids) {
-        let race: CivicRace | null
-        try {
-          race = toCivicRace(await getJson(`${CIVICAPI}/race/${encodeURIComponent(id)}?light=true`), id)
-        } catch {
-          unreadable++
-          continue
-        }
-        if (!race) {
-          skip('race missing fields')
-          continue
-        }
-        if (race.date !== date) {
-          skip('not the general election date')
-          continue
-        }
-        const office = officeOf(race)
-        if (!office) {
-          skip('not a U.S. House or Senate race')
-          continue
-        }
-        const ours = byKey.get(`${state}:${office.officeSlug}`)
-        if (!ours) {
-          skip('no matching race on file')
-          continue
-        }
-
-        const { rows: cands } = await db.query<RaceCandidateRef>(
-          `select c.person_id, p.first_name, p.last_name from public.candidacies c
-           join public.people p on p.id = c.person_id where c.race_id = $1`, [ours.race_id])
-        const leader = repoRows.length ? repoLeader(repoRows, office) : null
-        const confirmed = confirmCall(race, leader)
-        const matched = race.candidates.map(c => ({ c, person: matchCandidate(c.name, cands) }))
-        // A confirmed call needs its winner on file; otherwise nothing in the race is confirmed.
-        const winnerMatched = matched.some(m => m.c.winner && m.person)
-        const isConfirmed = confirmed && winnerMatched
-        for (const m of matched) if (!m.person) skip('candidate not matched')
-
-        await db.query(`delete from public.race_results where race_id = $1 and source = 'civicapi'`, [ours.race_id])
-        const updated = race.lastUpdated.slice(0, 10)
-        for (const { c, person } of matched) {
-          if (!person) continue
-          await db.query(
-            `insert into public.race_results (race_id, person_id, source, source_race_id, votes, pct, percent_reporting,
-               winner, confirmed, confirm_source_url, confirm_as_of, as_of, unofficial)
-             values ($1, $2, 'civicapi', $3, $4, $5, $6, $7, $8, $9, $10, $11, true)
-             on conflict (race_id, person_id, source) do nothing`,
-            [ours.race_id, person.person_id, race.id, c.votes, c.percent, race.percentReporting, c.winner,
-              isConfirmed, isConfirmed ? (leader!.sourceUrl ? `${repoUrl} (from ${leader!.sourceUrl})` : repoUrl) : null,
-              isConfirmed ? leader!.sourceUpdatedAt || null : null, updated])
-          rows++
-        }
-        if (!asOf || updated > asOf) asOf = updated
-      }
+  const date = generalElectionDate(year)
+  const seats: Seat[] = []
+  for (const chamber of ['lower', 'upper'] as const) {
+    try {
+      seats.push(...nationalSeats(await getJson(`${CIVICAPI}/race/${national[chamber]}`), chamber, date))
+    } catch (error) {
+      recordSkip('election-results', `civicAPI's ${year} ${chamber === 'lower' ? 'House' : 'Senate'} list could not be read: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 
-  if (unreadable) recordSkip('election-results', `${unreadable} races could not be read from civicAPI`)
-  const notes = Object.entries(skipped).map(([why, n]) => `${why}: ${n}`).join('; ')
-  if (notes) console.log(`election-results: skipped ${notes}`)
+  const results: SeatResult[] = []
+  const notLoaded: Record<string, number> = {}
+  const drop = (why: string) => (notLoaded[why] = (notLoaded[why] ?? 0) + 1)
+  for (const state of [...new Set(seats.map(s => s.state))].sort()) {
+    const { rows: repoRows, url: repoUrl } = await stateFile(year, state, get)
+    for (const seat of seats.filter(s => s.state === state)) {
+      let race: CivicRace | null
+      try {
+        race = toCivicRace(await getJson(`${CIVICAPI}/race/${encodeURIComponent(seat.id)}?light=true`), seat.id)
+      } catch {
+        drop('not readable')
+        continue
+      }
+      const ours = race && raceFor(seat, race, races)
+      if (!race) drop('missing fields')
+      else if (race.date !== date || (/^[a-z]{2}$/.test(race.state) && race.state !== state)) drop('another date or state')
+      else if (!ours) drop('no matching race on file')
+      else {
+        const leader = repoRows.length ? repoLeader(repoRows, { chamber: ours.chamber, officeSlug: ours.office_slug }) : null
+        results.push({ raceId: ours.race_id, race, leader, repoUrl })
+      }
+    }
+  }
+  const reasons = Object.entries(notLoaded).map(([why, n]) => `${why} ${n}`)
+  if (reasons.length) recordSkip('election-results', `${year}: ${seats.length - results.length} of ${seats.length} races not loaded: ${reasons.join(', ')}`)
+  return results
+}
+
+/** The state's own results from the repository, for confirming calls (2026 files only). */
+async function stateFile(year: number, state: string, get: Get): Promise<{ rows: Record<string, string>[], url: string | null }> {
+  if (year !== REPO_YEAR) return { rows: [], url: null }
+  const url = `${REPO_RAW}/${state}.csv`
+  try {
+    return { rows: parseCsv((await get(url)).body.toString('utf8')), url }
+  } catch (error) {
+    // Not every state has a file; its calls then stay unconfirmed.
+    if (!isNotFound(error)) recordSkip('election-results', `${state.toUpperCase()} ${year}: the state's own results could not be read, so no call there is confirmed`)
+    return { rows: [], url: null }
+  }
+}
+
+/** Downloads every year's results, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare(db: Db, get: Get = download): Promise<SeatResult[]> {
+  const results: SeatResult[] = []
+  for (const year of electionYears()) {
+    const { rows: races } = await db.query<RaceRow>(
+      `select id as race_id, state, chamber, office_slug from public.races
+       where jurisdiction = 'us' and year = $1 order by state, office_slug`, [year])
+    results.push(...await fetchYear(year, races, get))
+  }
+  return results
+}
+
+/** Replaces the results of every race that was read. Earlier results of a race that was not are kept. */
+export async function load(db: Db, results: SeatResult[]): Promise<JobResult> {
+  let rows = 0
+  let asOf: string | null = null
+  let unmatched = 0
+  for (const { raceId, race, leader, repoUrl } of results) {
+    const { rows: cands } = await db.query<RaceCandidateRef>(
+      `select c.person_id, p.first_name, p.last_name from public.candidacies c
+       join public.people p on p.id = c.person_id where c.race_id = $1`, [raceId])
+    const matched = race.candidates.map(c => ({ c, person: matchCandidate(c.name, cands) }))
+    // A confirmed call needs its winner on file; otherwise nothing in the race is confirmed.
+    const isConfirmed = confirmCall(race, leader) && matched.some(m => m.c.winner && m.person)
+
+    await db.query(`delete from public.race_results where race_id = $1 and source = 'civicapi'`, [raceId])
+    const updated = race.lastUpdated.slice(0, 10)
+    for (const { c, person } of matched) {
+      if (!person) {
+        unmatched++
+        continue
+      }
+      await db.query(
+        `insert into public.race_results (race_id, person_id, source, source_race_id, votes, pct, percent_reporting,
+           winner, confirmed, confirm_source_url, confirm_as_of, as_of, unofficial)
+         values ($1, $2, 'civicapi', $3, $4, $5, $6, $7, $8, $9, $10, $11, true)
+         on conflict (race_id, person_id, source) do nothing`,
+        [raceId, person.person_id, race.id, c.votes, c.percent, race.percentReporting, c.winner,
+          isConfirmed, isConfirmed ? (leader!.sourceUrl ? `${repoUrl} (from ${leader!.sourceUrl})` : repoUrl) : null,
+          isConfirmed ? leader!.sourceUpdatedAt || null : null, updated])
+      rows++
+    }
+    if (!asOf || updated > asOf) asOf = updated
+  }
+  console.log(`election-results: ${results.length} races read; ${unmatched} candidates not on file left out`)
   return { rows, asOf }
 }
