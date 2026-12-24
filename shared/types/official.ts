@@ -108,6 +108,11 @@ export interface MoneyTotals {
   coordinated_party_count: number
   coordinated_as_of: string | null
   coordinated_filing_id: string | null
+  /** From the candidate's own other campaign committees: not PAC money, never added to it. */
+  own_committee_transfers: number
+  own_committee_transfers_count: number
+  own_transfers_as_of: string | null
+  own_transfers_filing_id: string | null
 }
 
 interface Stamped {

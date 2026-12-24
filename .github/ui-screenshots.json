@@ -11,6 +11,9 @@
   "routes": [
     { "name": "Home", "path": "/" },
     { "name": "Officials", "path": "/officials" },
+    { "name": "Record page (Colin Allred, 2026)", "path": "/officials/colin-allred?cycle=2026" },
+    { "name": "Officeholder record", "path": "/officials/ruben-gallego" },
+    { "name": "Officeholder PAC money", "path": "/officials/ruben-gallego/pac-money" },
     { "name": "Races", "path": "/races" },
     { "name": "Issues", "path": "/issues" },
     { "name": "Issue: gun policy", "path": "/issues/gun-policy" },
