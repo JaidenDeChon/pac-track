@@ -26,12 +26,22 @@ export async function rpc<T>(event: H3Event, name: string, args: Record<string, 
   return await $fetch<T>(`${config.supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/${name}`, {
     method: 'POST',
     body: args,
-    headers: {
-      'apikey': config.supabaseAnonKey,
-      'Authorization': `Bearer ${config.supabaseAnonKey}`,
-      'Content-Type': 'application/json'
-    }
+    headers: apiKeyHeaders(config.supabaseAnonKey)
   })
+}
+
+/** Legacy anon keys are JWTs; publishable keys (sb_publishable_...) are not. */
+const LEGACY_JWT_PREFIX = 'eyJ'
+
+/**
+ * Headers for Supabase's REST API. A publishable key goes on the apikey header only: it is not a JWT,
+ * so sending it as a bearer token gets the request rejected. A legacy anon key also goes on
+ * Authorization, as Supabase's clients send it.
+ */
+export function apiKeyHeaders(key: string): Record<string, string> {
+  const headers: Record<string, string> = { 'apikey': key, 'Content-Type': 'application/json' }
+  if (key.startsWith(LEGACY_JWT_PREFIX)) headers.Authorization = `Bearer ${key}`
+  return headers
 }
 
 async function rpcOverPostgres<T>(url: string, name: string, args: Record<string, unknown>): Promise<T> {
