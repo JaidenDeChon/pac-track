@@ -66,19 +66,28 @@ export interface RollCall {
 }
 
 export interface BillDocument {
-  kind: 'crs_summary' | 'cbo_estimate' | 'bill_text' | 'public_law'
+  kind: 'crs_report' | 'cbo_estimate' | 'bill_text' | 'public_law'
   title: string
   published_on: string | null
   url: string
 }
 
-/** Two reviewed lines (PLAN.md, Bill summaries). */
-export interface BillSummary {
-  does_line: string
-  cost_line: string | null
-  /** Sources the lines were written from: CRS summary, CBO estimate, bill text. */
-  sources: BillDocument[]
-  approved_on: string | null
+/**
+ * The Congressional Research Service summary of the latest summarized version, shown as
+ * published (PLAN.md, Bill summaries). pac-track writes no summary of its own.
+ */
+export interface BillOfficialSummary {
+  /** The bill version the summary describes, e.g. "Public Law". */
+  version: string
+  /** Congress.gov summary version code, e.g. "49". */
+  version_code: string
+  /** Date of the action that version belongs to. */
+  action_on: string
+  /** When Congress.gov last updated the summary. */
+  as_of: string
+  url: string
+  /** As Congress.gov publishes it. Rendered as plain text blocks (parseSummaryHtml), never as HTML. */
+  text_html: string
 }
 
 /** One dated step from the bill status file, shown on the timeline. */
@@ -175,7 +184,7 @@ export interface BillPage {
   /** Earlier numbers the same text was introduced under, which filings may name. */
   related_numbers: string[]
   issues: { slug: string, label: string }[]
-  summary: BillSummary | null
+  summary: BillOfficialSummary | null
   actions: BillAction[]
   roll_calls: RollCall[]
   lobbying: LobbyingSummary

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { billFixture } from '../server/fixtures/bill-us-119-s-1582'
-import { billTimeline, daysBetween, ldaTypeLabel, ordinal, tally } from '../app/utils/bill'
+import { billTimeline, daysBetween, ldaTypeLabel, ordinal, parseSummaryHtml, splitSummary, SUMMARY_PREVIEW_BLOCKS, summaryDescription, tally } from '../app/utils/bill'
 
 describe('bill helpers', () => {
   it('names LDA filing types', () => {
@@ -55,5 +55,43 @@ describe('bill fixture (design draft)', () => {
     expect(t.phases.map(p => p.label)).toEqual(['In the Senate', 'In the House', 'Becoming law'])
     expect(t.phases[0]!.from).toBe('2025-05-01')
     expect(t.phases[0]!.to).toBe('2025-06-17')
+  })
+})
+
+describe('official summary', () => {
+  it('reads paragraphs, a bold title and lists as text, decoding entities', () => {
+    const blocks = parseSummaryHtml('<p><strong>Short Act</strong></p><p>Sets&nbsp;rules &amp; limits.</p><ul><li>One;</li><li> Two&#39;s </li></ul><p>(Sec. 2) Details.</p>')
+    expect(blocks).toEqual([
+      { kind: 'heading', text: 'Short Act' },
+      { kind: 'paragraph', text: 'Sets rules & limits.' },
+      { kind: 'list', items: ['One;', 'Two\'s'] },
+      { kind: 'paragraph', text: '(Sec. 2) Details.' }
+    ])
+  })
+
+  it('never keeps markup, even from unexpected tags', () => {
+    const blocks = parseSummaryHtml('<p>Safe <script>x</script><a href="javascript:1">text</a></p>')
+    expect(blocks).toEqual([{ kind: 'paragraph', text: 'Safe xtext' }])
+  })
+
+  it('falls back to the whole text when there are no paragraphs', () => {
+    expect(parseSummaryHtml('Plain summary.')).toEqual([{ kind: 'paragraph', text: 'Plain summary.' }])
+  })
+
+  it('shows the overview first and the section-by-section part behind the toggle', () => {
+    const { preview, rest } = splitSummary(parseSummaryHtml(billFixture.summary!.text_html))
+    expect(preview[0]).toEqual({ kind: 'heading', text: 'Guiding and Establishing National Innovation for U.S. Stablecoins Act or the GENIUS Act' })
+    expect(preview).toHaveLength(7)
+    expect(rest[0]?.kind === 'paragraph' && rest[0].text.startsWith('(Sec. 3)')).toBe(true)
+  })
+
+  it('cuts after a few blocks when a summary has no sections', () => {
+    const blocks = parseSummaryHtml('<p>a</p><p>b</p><p>c</p><p>d</p><p>e</p>')
+    expect(splitSummary(blocks).preview).toHaveLength(SUMMARY_PREVIEW_BLOCKS)
+  })
+
+  it('describes the page with the first paragraph', () => {
+    expect(summaryDescription(billFixture)).toBe('This act establishes a regulatory framework for payment stablecoins (digital assets which an issuer must redeem for a fixed value).')
+    expect(summaryDescription({ ...billFixture, summary: null })).toBe(billFixture.title)
   })
 })

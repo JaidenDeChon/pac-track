@@ -4,11 +4,13 @@
  * below render in the order the bill's data lists them (`sections`), so whatever builds the data
  * decides which show and where. Every number carries its data date and filing in its ⓘ.
  */
+import { summaryDescription } from '~/utils/bill'
+
 const { bill, rollCall, span, lobbyVersion, setRollCall, setSpan, setLobbyVersion } = await useBill()
 
 useSeoMeta({
   title: () => (bill.value ? `${bill.value.label}${bill.value.short_title ? `, ${bill.value.short_title}` : ''}` : 'Bill'),
-  description: () => bill.value?.summary?.does_line ?? bill.value?.title
+  description: () => summaryDescription(bill.value)
 })
 </script>
 

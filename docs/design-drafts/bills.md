@@ -12,17 +12,17 @@ Congress and LDA data are not loaded yet (they need the GitHub secrets), so the 
 - **Steps:** the bill status file (BILLSTATUS-119s1582.xml from govinfo), main steps only. Roll calls 262, 263 and 312 are on the timeline, but their member votes are not in the fixture.
 - **Lobbying:** a sample of 37 LDA filings that name the GENIUS Act or its earlier numbers (S. 394, S. 919), sorted into the three tabs by the rule below. The LDA search found 1,059 such filings across 2025 and 2026; the page counts only the sample.
 - **LD-203 contributions:** the PAC items of two organizations that lobbied on the bill (SIFMA and Coinbase), to senators who voted on roll call 318, from their 2025 mid-year and year-end reports. Individual lobbyists' own items are left out.
-- **Summary lines:** drafted from the CRS Insight (IN12553) and the CBO estimate (July 11, 2025). Not reviewed.
+- **Summary:** the Congressional Research Service summary of the public law version (Congress.gov version 49, Jul 18, 2025, updated Jul 29, 2026), exactly as published, copied from pac-track's own `bill_documents` table (Dec 24, 2026). pac-track writes no summary of its own (PLAN.md, Bill summaries). The CBO cost estimate is linked, not restated.
 - **Voters' PAC money (`pac_money`):** for senators, contributions from PACs and other committees as each campaign reported them (`OTHER_POL_CMTE_CONTRIB` in the FEC candidate summary file weball26, downloaded Dec 23, 2026), matched by last name and state (all 100 matched, all incumbents). Each carries its report's coverage end date and FEC candidate ID. House members are left empty, since they are not joined to people in this fixture. Live, it comes from `candidate_summaries` (the record page's reported receipts) through `votes.person_id`.
 
-Delete the fixture once the API reads `bills`, `bill_summaries`, `bill_documents`, `roll_calls`, `votes` and the `lda_*` tables.
+Delete the fixture once the API reads `bills`, `bill_documents`, `roll_calls`, `votes` and the `lda_*` tables.
 
 ## Layout, top to bottom
 
 The header always shows. The sections under it render in the order the bill's data lists them (`sections` in the payload), so the nightly ingest or a research job can change which sections show and where with no change to the page. The timeline and its phases are built from the stored steps the same way.
 
 1. **Header:** an ink tile with the bill number where a portrait would be (like the donor page's initials tile), "Senate bill · 119th Congress · S. 1582" as the eyebrow, the short title in the display face, the full title, pills (Became law, Public Law 119-27, Introduced date), sponsor with party chip, Share. The eyebrow's ⓘ names earlier bills under the same name (S. 394, S. 919).
-2. **Overview cards:** What it does (the two reviewed lines, each with its own ⓘ and sources), PAC positions on this bill (In favor and Opposed boxes as on race cards; a dash when none are reviewed), Resources.
+2. **Overview cards:** What it does (the CRS summary as published: its overview first, the section-by-section part behind "Show the full summary", with the version and date in its ⓘ and the CBO estimate linked), PAC positions on this bill (In favor and Opposed boxes as on race cards; only positions an automatic check finds stated in a source; a dash when there are none), Resources.
 3. **Figures strip:** Senate passage, House passage, recorded votes, and days from introduction to law.
 4. **Path to law:** the timeline component from the UAP Gerb Knowledge Base (`WikiTimeline` and `TimelineChronometer`), ported to `components/timeline/` with its behaviour kept. A chronometer pins under the header with the date under the reader's eye, the phase ("In the Senate", "Part I of III") and a proportional ruler: ticks per step (taller with a brass star for major steps, stacked when dates are close), phase bands, a reading cursor that glides as the reader scrolls, click to jump, drag to scrub, arrow, Page, Home and End keys to step. Entries run down a ruled spine that inks in as the reader passes, grouped into phases taken from the steps themselves. Filters (chamber, major steps only) are in the URL (`path-cat`, `path-major`). The video features of the original (sync, follow, now playing) are left out, since no page here has a video.
    Restyle: nothing futuristic carried over. No monospace labels, glows, blur or pulsing. The date readout and chapter titles are in Libre Caslon Display, labels in small capitals, kickers in roman numerals ("Part II of III"), the spine is a ledger's double hairline in ink, the reading cursor and major steps carry the brass star, and the pinned bar closes with a double rule. Movement takes 0.3s, color 0.2s, and Reduce Motion turns both off.
@@ -46,7 +46,7 @@ The header always shows. The sections under it render in the order the bill's da
 ## Live data, later
 
 - Members: join `votes` to `people` for party, state and record links; House names then show like Senate names.
-- Lobbying match: LDA activity text is free text. Match on the bill number in its common spellings ("S. 1582", "S.1582"), the short title, and earlier numbers for the same bill, then store the match with its tab (this bill, earlier, after law) so a reviewer can move or remove it, and the rolling job can re-sort it as new filings and steps arrive.
+- Lobbying match: LDA activity text is free text. Match on the bill number in its common spellings ("S. 1582", "S.1582"), the short title, and earlier numbers for the same bill, then store the match with its tab (this bill, earlier, after law) so the rolling job can re-sort it as new filings and steps arrive. No one moves matches by hand: a match the rule no longer supports is dropped on the next run.
 - LD-203: `lda_contribution_items.honoree_person_id` links items to members once entity resolution runs; the organization comes from the registrant on the bill's filings.
 - Stated reasons (`stated_reasons`): a quote mark beside a member in the vote table, opening their own words and source.
 - State bills (`/bills/az/2022/hb-2417`) use the same layout with Open States votes; the lobbying sections depend on what each state publishes.
@@ -64,3 +64,7 @@ To fold into `docs/design/DESIGN.md` once this draft is approved: party colors n
 ## Screenshots
 
 Before and after screenshots are in the PR description, taken on GitHub's runner by a temporary workflow (removed again) and stored on the `ui-screenshots-pr-53` branch. Before is main's placeholder at `/bills/119/s-1582`; after is this branch at the same address (opens on the most recent vote, House roll call 200), plus `?vote=senate-119-1-318`. The two bill routes are also in `.github/ui-screenshots.json` for the repo's UI screenshots check (PR 55).
+
+## No hand review (Dec 24, 2026)
+
+Following the maintainer's "Keep none of them" (PLAN.md, No hand review), nothing on this page waits for a person: the summary is the CRS text as published, positions show only when an automatic check confirms them in their source, and lobbying matches are sorted by rule. The page renders the summary's HTML as plain text blocks (`parseSummaryHtml`), never as markup. Errors go through the report form at `/report`.

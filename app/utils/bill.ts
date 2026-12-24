@@ -141,3 +141,70 @@ export const LOBBYING_TABS: { key: LobbyingVersion, label: string, note: string 
   { key: 'earlier', label: 'Earlier versions', note: 'Filings that name only an earlier bill under the same name, or that cover a period that ended before this bill was introduced.' },
   { key: 'after', label: 'After it became law', note: 'Filings for periods after the bill became law, or that name the law, carrying it out or rulemaking under it.' }
 ]
+
+/** One block of an official summary, as plain text. */
+export type SummaryBlock
+  = | { kind: 'heading', text: string }
+    | { kind: 'paragraph', text: string }
+    | { kind: 'list', items: string[] }
+
+const HTML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' ' }
+
+/** Strips tags and decodes entities, collapsing whitespace. */
+function plainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+      if (code[0] === '#') {
+        const value = code[1]?.toLowerCase() === 'x' ? Number.parseInt(code.slice(2), 16) : Number(code.slice(1))
+        return Number.isFinite(value) ? String.fromCodePoint(value) : match
+      }
+      return HTML_ENTITIES[code.toLowerCase()] ?? match
+    })
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Reads a CRS summary as Congress.gov publishes it (paragraphs, lists, a bold title line) into
+ * text blocks, so the page never renders the source's HTML. Anything else is kept as its text.
+ */
+export function parseSummaryHtml(html: string): SummaryBlock[] {
+  const blocks: SummaryBlock[] = []
+  const pattern = /<(p|ul|ol)\b[^>]*>([\s\S]*?)<\/\1>/gi
+  for (const [, tag, inner = ''] of html.matchAll(pattern)) {
+    if (tag?.toLowerCase() === 'p') {
+      const text = plainText(inner)
+      if (!text) continue
+      const heading = /^\s*<(strong|b)\b[^>]*>[\s\S]*<\/\1>\s*$/i.test(inner)
+      blocks.push({ kind: heading ? 'heading' : 'paragraph', text })
+    } else {
+      const items = [...inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(m => plainText(m[1] ?? '')).filter(Boolean)
+      if (items.length) blocks.push({ kind: 'list', items })
+    }
+  }
+  if (!blocks.length) {
+    const text = plainText(html)
+    if (text) blocks.push({ kind: 'paragraph', text })
+  }
+  return blocks
+}
+
+/** CRS summaries open with an overview, then go section by section from "(Sec. 2)". */
+const SECTION_START = /^\(Sec\. \d+\)/
+/** Blocks shown before "Show the full summary" when a summary has no section-by-section part. */
+export const SUMMARY_PREVIEW_BLOCKS = 3
+
+/** Splits a summary into the overview shown first and the rest behind a toggle. */
+export function splitSummary(blocks: SummaryBlock[]): { preview: SummaryBlock[], rest: SummaryBlock[] } {
+  const first = blocks.findIndex(b => b.kind === 'paragraph' && SECTION_START.test(b.text))
+  const cut = first > 0 ? first : Math.min(blocks.length, SUMMARY_PREVIEW_BLOCKS)
+  return { preview: blocks.slice(0, cut), rest: blocks.slice(cut) }
+}
+
+/** Page description: the summary's first paragraph, else the bill's title. */
+export function summaryDescription(bill: Pick<BillPage, 'summary' | 'title'> | null | undefined): string | undefined {
+  if (!bill) return undefined
+  const first = bill.summary ? parseSummaryHtml(bill.summary.text_html).find(b => b.kind === 'paragraph') : undefined
+  return first && first.kind === 'paragraph' ? first.text : bill.title
+}
