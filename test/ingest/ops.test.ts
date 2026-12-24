@@ -132,7 +132,7 @@ describe('run report', () => {
     for (const f of [files.GITHUB_STEP_SUMMARY, files.GITHUB_OUTPUT]) writeFileSync(f, '')
     const failed = buildReport({ outcomes: [{ name: 'lda', status: 'failed', seconds: 1 }], freshness: [fresh('legislators', { run_stale: true })], jobs: ['lda', 'legislators'] })
     publishReport(failed, files)
-    expect(readFileSync(files.GITHUB_OUTPUT, 'utf8')).toBe('status=failed\nfailed=lda\nstale=legislators\n')
+    expect(readFileSync(files.GITHUB_OUTPUT, 'utf8')).toBe('status=failed\nfailed=lda\nskipped=\nstale=legislators\n')
     expect(readFileSync(files.GITHUB_STEP_SUMMARY, 'utf8')).toContain('## Ingest failed')
     expect(readFileSync(files.INGEST_ALERT_FILE, 'utf8')).toContain('- legislators: last succeeded')
     publishReport(buildReport({ outcomes: ok, freshness: [], jobs: ['legislators'] }), files)

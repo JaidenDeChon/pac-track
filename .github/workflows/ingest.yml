@@ -61,10 +61,8 @@ jobs:
           AZ_CYCLES: ${{ vars.AZ_CYCLES }}
           JOBS: ${{ inputs.jobs }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::notice::DATABASE_URL secret not set; skipping ingest"
-            exit 0
-          fi
+          # A skipped load is a failed load: run.ts reports a missing secret and
+          # exits 1. Do not add a check here that ends the step early.
           # JOBS is split into job names on purpose.
           # shellcheck disable=SC2086
           node ingest/run.ts $JOBS

@@ -6,6 +6,9 @@ export interface Download {
 
 const today = () => new Date().toISOString().slice(0, 10)
 
+/** True for an error from `download` that says the file does not exist. */
+export const isNotFound = (error: unknown) => /HTTP 404$/.test(error instanceof Error ? error.message : String(error))
+
 /** GET with retries and backoff. Throws on a non-2xx response after the last try. */
 export async function download(url: string, tries = 4): Promise<Download> {
   let lastError: unknown

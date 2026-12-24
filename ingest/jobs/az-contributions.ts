@@ -61,6 +61,7 @@ import { donorKey, employerKey, firstLast, nameKey } from '../lib/donor-key.ts'
 import { download } from '../lib/fetch.ts'
 import { mapLimit } from '../lib/congress.ts'
 import { parseFecName, type PersonName } from '../lib/names.ts'
+import { selected } from '../lib/selection.ts'
 import { SlugAllocator } from '../lib/slug.ts'
 
 /** Run order: after every FEC job (ingest/run.ts). */
@@ -1103,7 +1104,7 @@ export function azClient(options: { base?: string, cacheDir?: string, intervalMs
 export function azCycles(env = process.env.AZ_CYCLES): number[] {
   const all = Object.keys(CYCLES).map(Number).sort()
   if (!env) return all
-  return env.split(',').map(Number).filter(c => all.includes(c)).sort()
+  return selected('AZ_CYCLES', env, env.split(',').map(Number).filter(c => all.includes(c)).sort())
 }
 
 /** Fetches and computes, with no transaction open (see PhasedJob in lib/db.ts). */

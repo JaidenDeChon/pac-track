@@ -3,6 +3,7 @@ import {
   LDA_API, ldaClient, listUrl, paginate,
   type ApiContributionReport, type ApiFiling, type ApiLobbyist, type ApiRegistrant, type GetJson
 } from '../lib/lda.ts'
+import { selected } from '../lib/selection.ts'
 
 // Lobbying Disclosure Act filings: LD-1 registrations and LD-2 quarterly
 // reports (with their activities, lobbyists and entities lobbied), and LD-203
@@ -602,7 +603,7 @@ export function years(env = process.env.LDA_YEARS, now = new Date()): number[] {
     const year = now.getUTCFullYear()
     return [year - 1, year]
   }
-  return [...new Set(env.split(',').map(s => Number(s.trim())).filter(y => Number.isInteger(y) && y >= 1999))].sort()
+  return selected('LDA_YEARS', env, [...new Set(env.split(',').map(s => Number(s.trim())).filter(y => Number.isInteger(y) && y >= 1999))].sort())
 }
 
 /**
