@@ -15,67 +15,85 @@ concurrency: ingest
 
 permissions:
   contents: read
-  issues: write
 
+# The parts are listed in ingest/lib/parts.ts, with why each job is where it is.
+# Each has a runner and a time limit of its own, so one that is slow or fails
+# leaves the others alone, and "Re-run failed jobs" repeats only that part.
+# !cancelled(): a failure in `people` does not stop the parts after it, which
+# then use the people already in the database.
 jobs:
-  ingest:
+  people:
+    uses: ./.github/workflows/ingest-part.yml
+    secrets: inherit
+    with:
+      part: people
+      jobs: ${{ inputs.jobs }}
+      timeout-minutes: 60
+
+  money:
+    needs: people
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ingest-part.yml
+    secrets: inherit
+    with:
+      part: money
+      jobs: ${{ inputs.jobs }}
+      timeout-minutes: 120
+
+  congress:
+    needs: people
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ingest-part.yml
+    secrets: inherit
+    with:
+      part: congress
+      jobs: ${{ inputs.jobs }}
+      timeout-minutes: 120
+
+  lobbying:
+    needs: people
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ingest-part.yml
+    secrets: inherit
+    with:
+      part: lobbying
+      jobs: ${{ inputs.jobs }}
+      # The first load reads for up to LDA_MAX_MINUTES (150); a usual night is far shorter.
+      timeout-minutes: 180
+
+  alert:
+    needs: [people, money, congress, lobbying]
+    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-
+    permissions:
+      issues: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Install node
-        uses: actions/setup-node@v7
+      - name: Collect alerts
+        uses: actions/download-artifact@v8
         with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # fec-contributions peaks at about 2.5 GB of disk.
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-
-      - name: Ingest
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
-          API_DATA_GOV_KEY: ${{ secrets.API_DATA_GOV_KEY }}
-          LDA_API_KEY: ${{ secrets.LDA_API_KEY }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          INGEST_ALERT_WEBHOOK_URL: ${{ secrets.INGEST_ALERT_WEBHOOK_URL }}
-          SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
-          INGEST_STALE: ${{ vars.INGEST_STALE }}
-          INGEST_ALERT_FILE: ${{ runner.temp }}/ingest-alert.md
-          FEC_CYCLES: ${{ vars.FEC_CYCLES }}
-          CONGRESS_NUMBERS: ${{ vars.CONGRESS_NUMBERS }}
-          CONGRESS_MAX_REQUESTS: ${{ vars.CONGRESS_MAX_REQUESTS }}
-          LDA_YEARS: ${{ vars.LDA_YEARS }}
-          AZ_CYCLES: ${{ vars.AZ_CYCLES }}
-          JOBS: ${{ inputs.jobs }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::notice::DATABASE_URL secret not set; skipping ingest"
-            exit 0
-          fi
-          # JOBS is split into job names on purpose.
-          # shellcheck disable=SC2086
-          node ingest/run.ts $JOBS
+          pattern: ingest-alert-*
+          path: ${{ runner.temp }}/alerts
 
       - name: Alert issue
-        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          ALERT: ${{ runner.temp }}/ingest-alert.md
+          GH_REPO: ${{ github.repository }}
+          ALERTS: ${{ runner.temp }}/alerts
+          BODY: ${{ runner.temp }}/ingest-alert.md
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          [ -s "$ALERT" ] || exit 0
+          # A part that was stopped (time limit, cancel) leaves no report of its own: say so here.
+          for part in $(jq -r 'keys[]' <<< "$RESULTS"); do
+            report="$ALERTS/ingest-alert-$part/ingest-alert.md"
+            result=$(jq -r --arg part "$part" '.[$part].result' <<< "$RESULTS")
+            if [ -s "$report" ]; then
+              cat "$report" >> "$BODY"
+            elif [ "$result" != success ]; then
+              printf '## Ingest stopped: %s\n\nThis part ended as "%s" without a report. See %s\n\n' "$part" "$result" "$RUN_URL" >> "$BODY"
+            fi
+          done
+          [ -s "$BODY" ] || exit 0
           gh label create ingest-alert --force
           n=$(gh issue list -l ingest-alert -s open --json number -q '.[0].number')
-          if [ -n "$n" ]; then gh issue comment "$n" -F "$ALERT"; else gh issue create -t "Ingest needs attention" -l ingest-alert -F "$ALERT"; fi
+          if [ -n "$n" ]; then gh issue comment "$n" -F "$BODY"; else gh issue create -t "Ingest needs attention" -l ingest-alert -F "$BODY"; fi

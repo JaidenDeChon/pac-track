@@ -1,14 +1,13 @@
 // Donor entity resolution (docs/PLAN.md, Path to launch step 6). Runs after
 // the contribution jobs have written donors and recipient_donor_totals, and
 // matches individual donor records that are the same person under different
-// exact keys. The rules are in lib/donor-match.ts; the tables, the canonical
-// map and the report flow are in supabase/migrations/20261220010000_donor_matches.sql.
+// exact keys. The rules are in lib/donor-match.ts; the tables and the canonical
+// map are in supabase/migrations/20261220010000_donor_matches.sql.
 //
 // prepare (no transaction open): read every individual donor with a state,
 // its alias employers and cities and the people it gave to, and score the
 // candidate pairs. load (one transaction): read the stored matches, decide
-// each pair's status (admin decisions are kept), write what changed, and
-// rebuild donor_canonical once.
+// which pairs are merged, write what changed, and rebuild donor_canonical once.
 //
 // No money row is changed: pages read recipient_donor_entity_totals, which
 // combines merged records through donor_canonical. Only records that already
@@ -91,22 +90,21 @@ export async function prepare(db: Db): Promise<Prepared> {
   }
   const { rows } = await db.query<{ as_of: string | null }>(
     `select max(as_of)::text as as_of from public.recipient_donor_totals`)
-  log(`${records.length} records in ${states.length} states, ${skipped} without a first and last name, ${pairs.length} pairs at or above review`)
+  log(`${records.length} records in ${states.length} states, ${skipped} without a first and last name, ${pairs.length} pairs that score as one donor`)
   return { pairs, records, asOf: rows[0]?.as_of ?? null }
 }
 
 export async function readMatches(db: Db): Promise<ExistingMatch[]> {
-  const { rows } = await db.query<{ id: string, donor_a: string, donor_b: string, status: MatchStatus, confidence: string, decided: boolean }>(`
-    select id::text, donor_a, donor_b, status, confidence::text, decided_by is not null or method = 'admin' as decided
-    from public.donor_matches`)
-  return rows.map(r => ({ id: r.id, a: r.donor_a, b: r.donor_b, status: r.status, confidence: Number(r.confidence), decided: r.decided }))
+  const { rows } = await db.query<{ id: string, donor_a: string, donor_b: string, status: MatchStatus, confidence: string }>(`
+    select id::text, donor_a, donor_b, status, confidence::text from public.donor_matches`)
+  return rows.map(r => ({ id: r.id, a: r.donor_a, b: r.donor_b, status: r.status, confidence: Number(r.confidence) }))
 }
 
 export async function load(db: Db, prepared: Prepared): Promise<JobResult> {
   const byId = new Map(prepared.records.map(r => [r.id, r]))
   const decisions = decide(prepared.pairs, await readMatches(db), byId)
 
-  // Triggers log every change; the canonical map is rebuilt once below.
+  // The canonical map is rebuilt once below, not per row.
   await db.query(`set local pac.bulk_donor_matches = 'on'`)
   const inserts = decisions.filter(d => !d.id).map(d => ({
     donor_a: d.a, donor_b: d.b, confidence: d.confidence, status: d.status, evidence: d.evidence
@@ -137,7 +135,6 @@ export async function load(db: Db, prepared: Prepared): Promise<JobResult> {
   await db.query(`select public.refresh_donor_canonical(null)`)
 
   const count = (s: MatchStatus) => decisions.filter(d => d.status === s).length
-  log(`${written} matches written; this run: ${count('active')} merged, ${count('proposed')} for review, `
-    + `${count('reverted')} reverted, ${count('withdrawn')} withdrawn`)
+  log(`${written} matches written; this run: ${count('active')} merged, ${count('reverted')} reverted`)
   return { rows: written, asOf: prepared.asOf }
 }

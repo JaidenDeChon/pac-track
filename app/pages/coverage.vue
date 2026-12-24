@@ -15,7 +15,7 @@ const groups = (['Federal', 'Arizona'] as const).map(jurisdiction => ({
     <PageHeader title="Coverage" />
 
     <p class="max-w-3xl">
-      The public sources pac-track loads, the years each covers and how current each is expected to be. Sources load nightly. A source is flagged for review when its last load is more than 36 hours old or its data is older than the age listed. Each figure's own data date and filing ID are in its ⓘ.
+      The public sources pac-track loads, the years each covers and how current each is expected to be. Sources load nightly. A source is flagged when its last load is more than 36 hours old or its data is older than the age listed. Each figure's own data date and filing ID are in its ⓘ.
     </p>
 
     <section

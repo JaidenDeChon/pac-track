@@ -37,7 +37,7 @@ const load = (rows = ROWS) => withRun(db, 'fec-candidates', async (d) => {
   return { rows: 1, asOf: TODAY }
 })
 const doubts = async () => (await db.query(`
-  select d.value, p.slug, d.reason, d.note, d.status, d.as_of::text
+  select d.value, p.slug, d.reason, d.note, d.as_of::text
   from public.link_doubts d join public.people p on p.id = d.person_id
   order by d.value collate "C", d.reason collate "C"`)).rows
 
@@ -59,11 +59,11 @@ describe('link doubts', () => {
     expect(await doubts()).toEqual([
       {
         value: 'H0CA36011', slug: 'nora-field', reason: 'party_differs',
-        note: partyDoubtNote('H0CA36011', 'REP', 'DEM'), status: 'open', as_of: TODAY
+        note: partyDoubtNote('H0CA36011', 'REP', 'DEM'), as_of: TODAY
       },
       {
         value: 'H6FL24111', slug: 'kendrick-meek', reason: 'listed_on_thin_evidence',
-        note: THIN_EVIDENCE.H6FL24111, status: 'open', as_of: TODAY
+        note: THIN_EVIDENCE.H6FL24111, as_of: TODAY
       }
     ])
     expect(partyDoubtNote('H0CA36011', 'REP', 'DEM')).toBe('FEC filing H0CA36011 lists the Republican Party, while this person\'s '
@@ -74,22 +74,10 @@ describe('link doubts', () => {
     expect(rows[0].ids).toEqual(['H0CA36011', 'H2CA36001'])
   })
 
-  it('leaves a doubt an admin settled as it is, and clears an open one that no longer applies', async () => {
-    await db.query(`update public.link_doubts set status = 'confirmed', reviewed_on = '2026-12-18' where value = 'H6FL24111'`)
+  it('keeps a doubt on later runs, and clears one that no longer applies', async () => {
     await load(ROWS.map(r => r.replace('|REP|2020|', '|DEM|2020|')))
     expect(await doubts()).toEqual([
-      expect.objectContaining({ value: 'H6FL24111', status: 'confirmed', reason: 'listed_on_thin_evidence' })
+      expect.objectContaining({ value: 'H6FL24111', reason: 'listed_on_thin_evidence' })
     ])
-  })
-
-  it('lets anyone read doubts and only admins settle them', async () => {
-    await db.query('begin')
-    try {
-      await db.query('set local role anon')
-      expect((await db.query('select value from public.link_doubts')).rows).toHaveLength(1)
-      await expect(db.query(`update public.link_doubts set status = 'wrong'`)).rejects.toThrow()
-    } finally {
-      await db.query('rollback')
-    }
   })
 })

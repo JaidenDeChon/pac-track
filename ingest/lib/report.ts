@@ -1,12 +1,12 @@
-// The run report: what each job did, which sources are stale, and the alerts
-// GitHub shows for them. run.ts writes it to the job summary
+// The run report: what each job did, what was skipped, which sources are stale,
+// and the alerts GitHub shows for them. A skipped load counts as a failed one. run.ts writes it to the job summary
 // (GITHUB_STEP_SUMMARY), as annotations (::error:: / ::warning::), as step
-// outputs (GITHUB_OUTPUT: status, failed, stale) and, when anything is wrong,
+// outputs (GITHUB_OUTPUT: status, failed, skipped, stale) and, when anything is wrong,
 // to INGEST_ALERT_FILE, the body the workflow posts as an issue. lib/alert.ts
 // also posts it to a chat webhook (INGEST_ALERT_WEBHOOK_URL).
 //
 // Error text stays out of the summary, annotations and issue: workflow pages of
-// a public repository are public, and ingest_runs.error is admin-only. The
+// a public repository are public, and ingest_runs.error is not. The
 // error is printed to the job log and stored in ingest_runs.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -43,12 +43,20 @@ export interface Warning {
   message: string
 }
 
+/** A load that should have happened and did not. */
+export interface Skip {
+  source: string
+  reason: string
+}
+
 export type Status = 'ok' | 'stale' | 'failed'
 
 export interface Report {
   status: Status
   outcomes: JobOutcome[]
   failed: string[]
+  /** Loads that did not happen, whole or in part. Any of them fails the run. */
+  skipped: Skip[]
   stale: Freshness[]
   /** Jobs with no row in public.ingest_expectations, so never checked. */
   unchecked: string[]
@@ -56,6 +64,7 @@ export interface Report {
 }
 
 const warnings: Warning[] = []
+const skips: Skip[] = []
 
 /**
  * Records a problem that does not fail the job (e.g. a Parquet upload to
@@ -70,6 +79,22 @@ export function warn(source: string, message: string): void {
 /** Warnings recorded so far in this process. */
 export const recordedWarnings = (): Warning[] => [...warnings]
 
+/**
+ * Records that a load, or part of one, did not happen. What the job did load is
+ * kept, but the run fails. Use it when nothing will make up for the gap by
+ * itself: a missing setting, a source that could not be read, a read cut short
+ * that starts over next time. Work that the next run picks up where this one
+ * stopped is not a skip. `reason` names what is missing and why, and like a
+ * warning it is public: name a setting, never its value.
+ */
+export function recordSkip(source: string, reason: string): void {
+  console.error(`${source}: skipped: ${reason}`)
+  skips.push({ source, reason })
+}
+
+/** Skips recorded so far in this process. */
+export const recordedSkips = (): Skip[] => [...skips]
+
 /** Every source's freshness, from the view the Coverage page also reads. */
 export async function readFreshness(db: Db): Promise<Freshness[]> {
   const { rows } = await db.query<Freshness>(`
@@ -82,14 +107,15 @@ export async function readFreshness(db: Db): Promise<Freshness[]> {
  * Puts the report together. Only sources that are jobs are checked, so a
  * renamed or removed job does not alert forever.
  */
-export function buildReport(input: { outcomes: JobOutcome[], freshness: Freshness[], jobs: string[], warnings?: Warning[] }): Report {
+export function buildReport(input: { outcomes: JobOutcome[], freshness: Freshness[], jobs: string[], warnings?: Warning[], skipped?: Skip[] }): Report {
   const jobs = new Set(input.jobs)
   const failed = input.outcomes.filter(o => o.status === 'failed').map(o => o.name)
+  const skipped = input.skipped ?? []
   const stale = input.freshness.filter(f => jobs.has(f.source) && (f.run_stale || f.data_stale))
   const expected = new Set(input.freshness.map(f => f.source))
   const unchecked = input.jobs.filter(j => !expected.has(j))
-  const status: Status = failed.length ? 'failed' : stale.length ? 'stale' : 'ok'
-  return { status, outcomes: input.outcomes, failed, stale, unchecked, warnings: input.warnings ?? [] }
+  const status: Status = failed.length || skipped.length ? 'failed' : stale.length ? 'stale' : 'ok'
+  return { status, outcomes: input.outcomes, failed, skipped, stale, unchecked, warnings: input.warnings ?? [] }
 }
 
 function staleReason(f: Freshness): string {
@@ -116,13 +142,20 @@ export function summaryMarkdown(report: Report, runUrl?: string): string {
   const lines = [`## ${title}`, '']
   if (report.outcomes.length) {
     lines.push('| Job | Result | Rows | Data as of | Time |', '|---|---|---:|---|---:|')
+    const incomplete = new Set(report.skipped.map(s => s.source))
     for (const o of report.outcomes) {
-      lines.push(`| ${cell(o.name)} | ${o.status} | ${o.rows ?? ''} | ${o.asOf ?? ''} | ${o.seconds.toFixed(0)}s |`)
+      const result = o.status === 'succeeded' && incomplete.has(o.name) ? 'incomplete' : o.status
+      lines.push(`| ${cell(o.name)} | ${result} | ${o.rows ?? ''} | ${o.asOf ?? ''} | ${o.seconds.toFixed(0)}s |`)
     }
     lines.push('')
   }
   if (report.failed.length) {
     lines.push(`**Failed:** ${report.failed.join(', ')}. The error is in the run log${runUrl ? ` (${runUrl})` : ''} and in ingest_runs.error.`, '')
+  }
+  if (report.skipped.length) {
+    lines.push('**Skipped** (counts as failed):', '')
+    for (const s of report.skipped) lines.push(`- ${s.source}: ${s.reason}`)
+    lines.push('')
   }
   if (report.stale.length) {
     lines.push('**Stale sources:**', '')
@@ -148,7 +181,10 @@ const escapeProperty = (s: string) => escapeData(s).replaceAll(':', '%3A').repla
 export function annotations(report: Report): string[] {
   const out: string[] = []
   for (const name of report.failed) {
-    out.push(`::error title=${escapeProperty(`Ingest failed: ${name}`)}::${escapeData(`${name} failed; none of its changes were saved. See the log above.`)}`)
+    out.push(`::error title=${escapeProperty(`Ingest failed: ${name}`)}::${escapeData(`${name} failed. Jobs that save as they go keep what they had saved. See the log above.`)}`)
+  }
+  for (const s of report.skipped) {
+    out.push(`::error title=${escapeProperty(`Ingest skipped: ${s.source}`)}::${escapeData(s.reason)}`)
   }
   for (const f of report.stale) {
     out.push(`::warning title=${escapeProperty(`Stale source: ${f.source}`)}::${escapeData(`${f.source} ${staleReason(f)}`)}`)
@@ -173,6 +209,7 @@ export function publishReport(report: Report, env: NodeJS.ProcessEnv = process.e
     appendFileSync(env.GITHUB_OUTPUT, [
       `status=${report.status}`,
       `failed=${report.failed.join(' ')}`,
+      `skipped=${[...new Set(report.skipped.map(s => s.source))].join(' ')}`,
       `stale=${report.stale.map(f => f.source).join(' ')}`
     ].join('\n') + '\n')
   }
@@ -184,7 +221,7 @@ export function publishReport(report: Report, env: NodeJS.ProcessEnv = process.e
 }
 
 /**
- * The process exit code: 1 when a job failed, or when sources are stale and
+ * The process exit code: 1 when a job failed or a load was skipped, or when sources are stale and
  * INGEST_STALE is 'fail'; otherwise 0 (stale sources warn).
  */
 export function exitCode(report: Report, env: NodeJS.ProcessEnv = process.env): number {

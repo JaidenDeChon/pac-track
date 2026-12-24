@@ -17,6 +17,8 @@ export const ACME_PAC = 'C00000061'
 export const JFC = 'C00900001'
 export const CANTWELL = 'C00100001'
 export const SMITH = 'C00100002'
+/** Smith's earlier campaign committee: its gifts to Smith's current campaign are rule 12, not PAC money. */
+export const OLD_SMITH = 'C00100003'
 
 // Committees beyond ./fixtures.ts CM: two conduits, a party committee, a PAC that forwards
 // earmarks, a PAC that gives through a joint fundraising committee, and that JFC (designation J).
@@ -26,7 +28,8 @@ export const CM_EXTRA = [
   `${ACTBLUE}|ACTBLUE|T|1 ST||SOMERVILLE|MA|02144|U|V||M|||`,
   `${WINRED}|WINRED|T|1 ST||ARLINGTON|VA|22201|U|V||M|||`,
   `${PARTY}|REPUBLICAN NATIONAL COMMITTEE|T|1 ST||WASHINGTON|DC|20003|U|Y|REP|M|||`,
-  `${CONDUIT_PAC}|CONDUIT PAC|T|1 ST||WASHINGTON|DC|20001|U|Q||M|||`
+  `${CONDUIT_PAC}|CONDUIT PAC|T|1 ST||WASHINGTON|DC|20001|U|Q||M|||`,
+  `${OLD_SMITH}|SMITH FOR CONGRESS 2024|T|1 ST||PHOENIX|AZ|85001|P|H|REP|Q|||H6AZ07001`
 ].join('\n')
 
 export const INDIV = [
@@ -109,7 +112,10 @@ export const PAS2 = [
   pas2({ cmte_id: 'C00000060', transaction_tp: '24K', entity_tp: 'CCM', name: 'SMITH FOR CONGRESS', transaction_dt: '02012026', transaction_amt: '-750', other_id: SMITH, cand_id: 'H6AZ07001', tran_id: 'Q4', file_num: '292', memo_text: 'VOID OF 2024 CHECK', sub_id: '113' }),
   // Coordinated party expenditure for Smith (by candidate ID): 10,000. The memo entry is skipped.
   pas2({ cmte_id: PARTY, transaction_tp: '24C', entity_tp: 'ORG', name: 'MEDIA BUYERS LLC', transaction_dt: '09012026', transaction_amt: '10000', other_id: 'H6AZ07001', cand_id: 'H6AZ07001', tran_id: 'Q5', file_num: '307', sub_id: '111' }),
-  pas2({ cmte_id: PARTY, transaction_tp: '24C', entity_tp: 'ORG', name: 'MEDIA BUYERS LLC', transaction_dt: '09012026', transaction_amt: '500', other_id: 'H6AZ07001', cand_id: 'H6AZ07001', tran_id: 'Q6', file_num: '307', memo_cd: 'X', sub_id: '112' })
+  pas2({ cmte_id: PARTY, transaction_tp: '24C', entity_tp: 'ORG', name: 'MEDIA BUYERS LLC', transaction_dt: '09012026', transaction_amt: '500', other_id: 'H6AZ07001', cand_id: 'H6AZ07001', tran_id: 'Q6', file_num: '307', memo_cd: 'X', sub_id: '112' }),
+  // Smith's earlier campaign committee gives 2,500 to the current one (rule 12):
+  // own_committee_transfers, not direct_pac, and the old committee is not a donor.
+  pas2({ cmte_id: OLD_SMITH, transaction_tp: '24K', entity_tp: 'CCM', name: 'SMITH FOR CONGRESS', transaction_dt: '08012026', transaction_amt: '2500', other_id: SMITH, cand_id: 'H6AZ07001', tran_id: 'Q8', file_num: '308', sub_id: '115' })
 ].join('\n')
 
 export const OTH = [

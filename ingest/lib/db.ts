@@ -14,6 +14,9 @@ export async function connect(url = process.env.DATABASE_URL): Promise<Db> {
   const client = ca
     ? new pg.Client({ connectionString: stripSslMode(url), ssl: { ca, rejectUnauthorized: true }, keepAlive: true })
     : new pg.Client({ connectionString: url, keepAlive: true })
+  // Without a listener, a connection lost between queries ends the process with
+  // no report. With one, the next query fails and the run reports it.
+  client.on('error', error => console.error(`database: connection lost: ${error.message}`))
   await client.connect()
   return client
 }
@@ -86,7 +89,21 @@ export async function withRun<T>(db: Db, source: string, job: JobFn | PhasedJob<
   }
 }
 
-/** An error's message for ingest_runs.error (admins only), at most 2,000 characters. */
+/** Runs `work` in a transaction of its own: committed when it returns, rolled back when it throws. */
+export async function inTransaction<T>(db: Db, work: () => Promise<T>): Promise<T> {
+  await db.query('begin')
+  try {
+    const result = await work()
+    await db.query('commit')
+    return result
+  } catch (error) {
+    // Keep the work's own error if the connection is gone too.
+    await db.query('rollback').catch(() => undefined)
+    throw error
+  }
+}
+
+/** An error's message for ingest_runs.error (not public), at most 2,000 characters. */
 export const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 2000)
 
 /**

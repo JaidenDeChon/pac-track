@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AUTO_MERGE, MAX_GROUP, REVIEW, cityKey, conflict, decide, employerMatchKey, features, firstNames, nicknames, score,
+  AUTO_MERGE, MAX_GROUP, cityKey, conflict, decide, employerMatchKey, features, firstNames, nicknames, score,
   scorePairs, type DonorRecord, type ExistingMatch, type Features
 } from '../../ingest/lib/donor-match.ts'
 
@@ -63,12 +63,11 @@ describe('donor match rules', () => {
     expect(firstNames(rec('CRAMER, ROBERT E "BUD"'), rec('CRAMER, BUD'))).toBe('exact')
   })
 
-  it('scores the plan\'s example, "John Smith, Acme" and "J. Smith, ACME Inc", for review', () => {
+  it('scores "John Smith, Acme" and "J. Smith, ACME Inc" too low to merge', () => {
     const e = score(
       rec('SMITH, JOHN', { employers: ['ACME'], cities: ['PHOENIX'] }),
       rec('SMITH, J.', { employers: ['ACME INC'], cities: ['Phoenix'] }))!
     expect(e.score).toBe(0.7)
-    expect(e.score).toBeGreaterThanOrEqual(REVIEW)
     expect(e.score).toBeLessThan(AUTO_MERGE)
     expect(e.parts.map(p => p.rule)).toEqual(['first name initial', 'same city', 'same employer'])
   })
@@ -109,12 +108,11 @@ describe('match decisions', () => {
   const map = (...fs: Features[]) => new Map(fs.map(f => [f.id, f]))
   const at = { employers: ['ACME'], cities: ['TEMPE'] }
 
-  it('merges strong pairs and holds the rest for review', () => {
+  it('merges strong pairs', () => {
     const a = rec('DOE, JANE', { id: 'a', ...at })
     const b = rec('DOE, JANE', { id: 'b', ...at })
-    const c = rec('DOE, J', { id: 'c', ...at })
-    const out = decide([strong(a, b), strong(a, c)], [], map(a, b, c))
-    expect(out.map(d => [d.a, d.b, d.status])).toEqual([['a', 'b', 'active'], ['a', 'c', 'proposed']])
+    const out = decide(scorePairs([a, b, rec('DOE, J', { id: 'c', ...at })]), [], map(a, b))
+    expect(out.map(d => [d.a, d.b, d.status])).toEqual([['a', 'b', 'active']])
   })
 
   it('does not chain two records that conflict into one group', () => {
@@ -122,32 +120,25 @@ describe('match decisions', () => {
     const b = rec('DOE, JANE', { id: 'b', ...at })
     const c = rec('DOE, JANE B', { id: 'c', ...at })
     const out = decide([strong(a, b), strong(b, c)], [], map(a, b, c))
-    expect(out.map(d => d.status)).toEqual(['active', 'proposed'])
-    expect(out[1]!.evidence!.held).toBe('conflicts with another merged record (middle name)')
+    expect(out.map(d => [d.a, d.b])).toEqual([['a', 'b']])
   })
 
-  it('holds a merge that would make a group too large', () => {
+  it('leaves out a merge that would make a group too large', () => {
     const fs = Array.from({ length: MAX_GROUP + 1 }, (_, i) => rec('DOE, JANE', { id: `r${String(i).padStart(3, '0')}`, ...at }))
     const pairs = fs.slice(1).map(f => strong(fs[0]!, f))
     const out = decide(pairs, [], map(...fs))
-    expect(out.filter(d => d.status === 'active')).toHaveLength(MAX_GROUP - 1)
-    expect(out.filter(d => d.status === 'proposed')).toHaveLength(1)
+    expect(out).toHaveLength(MAX_GROUP - 1)
   })
 
-  it('keeps admin decisions and undoes rule matches the rules no longer support', () => {
+  it('undoes merges the rules no longer support, and merges again when they do', () => {
     const a = rec('DOE, JANE', { id: 'a', ...at })
     const b = rec('DOE, JANE', { id: 'b', ...at })
     const existing: ExistingMatch[] = [
-      { id: '1', a: 'a', b: 'b', status: 'rejected', confidence: 0.95, decided: true },
-      { id: '2', a: 'a', b: 'z', status: 'active', confidence: 0.92, decided: false },
-      { id: '3', a: 'b', b: 'z', status: 'proposed', confidence: 0.75, decided: false },
-      { id: '4', a: 'c', b: 'z', status: 'withdrawn', confidence: 0.75, decided: false }
+      { id: '1', a: 'a', b: 'b', status: 'reverted', confidence: 0.95 },
+      { id: '2', a: 'a', b: 'z', status: 'active', confidence: 0.92 },
+      { id: '3', a: 'b', b: 'z', status: 'reverted', confidence: 0.91 }
     ]
     const out = decide([strong(a, b)], existing, map(a, b))
-    expect(out.map(d => [d.id, d.status, d.evidence === undefined])).toEqual([
-      ['1', 'rejected', false],
-      ['2', 'reverted', true],
-      ['3', 'withdrawn', true]
-    ])
+    expect(out.map(d => [d.id, d.status, d.evidence === undefined])).toEqual([['1', 'active', false], ['2', 'reverted', true]])
   })
 })

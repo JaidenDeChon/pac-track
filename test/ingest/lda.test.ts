@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { coveredPosition, day, FILING_TYPE, money, toFilingBatch, toReportBatch, years } from '../../ingest/jobs/lda.ts'
+import { coveredPosition, day, FILING_TYPE, maxReadingMs, money, toFilingBatch, toReportBatch, years } from '../../ingest/jobs/lda.ts'
 import { ldaClient, listUrl, paginate, retryAfterMs, type ApiFiling } from '../../ingest/lib/lda.ts'
+import { cutOffResponse } from './fixtures'
 import {
   CONTRIBUTIONS_PAGE, FILINGS_PAGE_1, FILINGS_PAGE_2, fixtureApi, LIVE_CONTRIBUTIONS_PAGE, LIVE_FILINGS_PAGE
 } from './lda.fixtures'
@@ -18,6 +19,12 @@ describe('LDA helpers', () => {
   it('reads LDA_YEARS, defaulting to the current and previous year', () => {
     expect(years(undefined, new Date('2026-12-17'))).toEqual([2025, 2026])
     expect(years('2026, 2024,x,2026')).toEqual([2024, 2026])
+  })
+
+  it('reads LDA_MAX_MINUTES, defaulting to 150 minutes', () => {
+    expect(maxReadingMs(undefined)).toBe(9_000_000)
+    expect(maxReadingMs('')).toBe(9_000_000)
+    expect(maxReadingMs('10')).toBe(600_000)
   })
 
   it('keeps amounts as reported decimal strings', () => {
@@ -91,10 +98,16 @@ describe('LDA client', () => {
     await expect(notFound('https://lda.gov/api/v1/nope/')).rejects.toThrow(/HTTP 404/)
   })
 
+  it('asks again when the connection closes partway through a response', async () => {
+    const responses = [cutOffResponse(), response(200, { done: true })]
+    const get = ldaClient({ intervalMs: 0, sleep: async () => {}, fetch: (async () => responses.shift()!) as unknown as typeof fetch })
+    await expect(get('https://lda.gov/api/v1/filings/')).resolves.toEqual({ done: true })
+  })
+
   it('follows next links', async () => {
     const { get, requested } = fixtureApi()
     const pages: ApiFiling[][] = []
-    for await (const page of paginate<ApiFiling>(get, listUrl('filings', { filing_year: 2026, ordering: 'dt_posted' }))) pages.push(page)
+    for await (const page of paginate<ApiFiling>(get, listUrl('filings', { filing_year: 2026, ordering: 'dt_posted' }))) pages.push(page.results)
     expect(pages.map(p => p.length)).toEqual([2, 2])
     expect(requested).toHaveLength(2)
     expect(requested[1]).toContain('page=2')

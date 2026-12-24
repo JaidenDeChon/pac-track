@@ -1,6 +1,6 @@
 import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { closeAbandonedRuns, withRun, type Db } from '../../ingest/lib/db.ts'
+import { closeAbandonedRuns, connect, withRun, type Db } from '../../ingest/lib/db.ts'
 import { buildReport, readFreshness } from '../../ingest/lib/report.ts'
 import { createTestDb } from './harness'
 
@@ -154,7 +154,8 @@ describe('freshness', () => {
         { source: 'lda', ran: true, run_stale: true }
       ])
       const expectations = await db.query(`select count(*)::int as n from public.ingest_expectations`)
-      expect(expectations.rows).toEqual([{ n: 11 }])
+      // 10 sources from the freshness migration, plus donor-resolution and census-zcta-districts.
+      expect(expectations.rows).toEqual([{ n: 12 }])
       await expect(db.query(`select error from public.ingest_runs`)).rejects.toThrow(/permission denied/)
     } finally {
       await db.query('rollback')
@@ -169,5 +170,25 @@ describe('freshness', () => {
     } finally {
       await db.query('rollback')
     }
+  })
+})
+
+describe('a lost connection', () => {
+  it('fails the job that was running instead of ending the process', async () => {
+    const { rows: [current] } = await db.query<{ name: string }>('select current_database() as name')
+    const url = new URL(process.env.TEST_DATABASE_URL!)
+    url.pathname = `/${current!.name}`
+    const other = await connect(url.toString())
+    const { rows: [backend] } = await other.query<{ pid: number }>('select pg_backend_pid() as pid')
+    await expect(withRun(other, 'cut-off', {
+      prepare: async () => {
+        const closed = new Promise(resolve => other.once('end', resolve))
+        await db.query('select pg_terminate_backend($1)', [backend!.pid])
+        await closed
+      },
+      load: async () => ({ rows: 1, asOf: null })
+    })).rejects.toThrow()
+    // Left for closeAbandonedRuns: the lost connection could not record its own failure.
+    expect((await runs('cut-off'))[0].status).toBe('running')
   })
 })

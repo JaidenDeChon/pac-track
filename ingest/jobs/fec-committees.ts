@@ -1,6 +1,7 @@
 import { json, type Db, type JobResult } from '../lib/db.ts'
 import { download } from '../lib/fetch.ts'
 import { bulkUrl, CCL_COLUMNS, CM_COLUMNS, cycleOf, letter, parsePipe, party, state, unzipText } from '../lib/fec.ts'
+import { selected } from '../lib/selection.ts'
 import { SlugAllocator } from '../lib/slug.ts'
 
 // FEC committee master (cm) and candidate-committee linkage (ccl) bulk files.
@@ -94,7 +95,7 @@ export async function loadLinks(db: Db, links: LinkRecord[]): Promise<number> {
 /** Cycles to load: FEC_CYCLES (comma-separated) or the current cycle. */
 export function cycles(env = process.env.FEC_CYCLES): number[] {
   if (!env) return [cycleOf()]
-  return env.split(',').map(Number).filter(c => c % 2 === 0).sort()
+  return selected('FEC_CYCLES', env, env.split(',').map(Number).filter(c => c % 2 === 0).sort())
 }
 
 /** Run order: see ingest/run.ts. */
