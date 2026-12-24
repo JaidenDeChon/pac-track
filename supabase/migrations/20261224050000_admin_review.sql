@@ -472,7 +472,8 @@ begin
           or exists (select 1 from public.bill_issues b where b.bill_id = i.bill_id and b.issue_slug = p_issue))
     ), page as (
       select h.*, row_number() over (order by
-        case when p_newest then h.updated_at end desc, case when not p_newest then h.updated_at end, h.id) as n
+        case when p_newest then case when p_decided then h.updated_at else h.created_at end end desc,
+        case when not p_newest then case when p_decided then h.updated_at else h.created_at end end, h.id) as n
       from hits h order by n limit p_limit offset p_offset
     ), sourced as (
       select p.id, t.evidence_source_id as source_id, t.evidence_snapshot_id as snapshot_id

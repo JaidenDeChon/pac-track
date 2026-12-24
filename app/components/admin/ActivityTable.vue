@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Decisions, one row each: when, who, what was decided and on what. */
+/** Decisions, one row each: what was decided, on what, by whom and when. */
 import type { AdminActivity } from '#shared/types/admin'
 
 defineProps<{ rows: AdminActivity[] }>()
@@ -18,7 +18,13 @@ const itemLabel = (a: AdminActivity) => a.queue === 'suggestions'
             scope="col"
             class="px-4 py-2 font-semibold"
           >
-            Date
+            Decision
+          </th>
+          <th
+            scope="col"
+            class="px-4 py-2 font-semibold"
+          >
+            Item
           </th>
           <th
             scope="col"
@@ -30,13 +36,7 @@ const itemLabel = (a: AdminActivity) => a.queue === 'suggestions'
             scope="col"
             class="px-4 py-2 font-semibold"
           >
-            Decision
-          </th>
-          <th
-            scope="col"
-            class="px-4 py-2 font-semibold"
-          >
-            Item
+            Date
           </th>
         </tr>
       </thead>
@@ -46,22 +46,22 @@ const itemLabel = (a: AdminActivity) => a.queue === 'suggestions'
           :key="`${a.queue}-${a.id}`"
           class="align-top"
         >
-          <td class="px-4 py-2.5 whitespace-nowrap text-toned">
-            {{ formatDay(a.created_at) }}
-          </td>
-          <td class="px-4 py-2.5 whitespace-nowrap">
-            {{ a.actor }}
-          </td>
           <td class="px-4 py-2.5 font-semibold whitespace-nowrap">
             {{ decisionLabel(a) }}
           </td>
-          <td class="min-w-64 px-4 py-2.5">
+          <td class="min-w-44 px-4 py-2.5">
             {{ itemLabel(a) }}
             <span class="block text-xs text-muted">{{ QUEUE_LABELS[a.queue] }}</span>
             <span
               v-if="a.note"
               class="mt-1 block whitespace-pre-line text-toned"
             >{{ a.note }}</span>
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap">
+            {{ a.actor }}
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap text-toned">
+            {{ formatDay(a.created_at) }}
           </td>
         </tr>
       </tbody>

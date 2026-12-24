@@ -55,7 +55,7 @@ const isCurrent = (to: string) => route.path.replace(/\/$/, '') === to
 
       <nav
         aria-label="Admin"
-        class="mb-5 overflow-x-auto border-b border-default"
+        class="relative mb-5 overflow-x-auto border-b border-default"
       >
         <ul class="flex gap-5">
           <li

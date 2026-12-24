@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Donor matches: pairs the rules proposed, merges a reader reported, active merges, and what was decided. */
 import type { AdminDonorMatch } from '#shared/types/admin'
+import { titleCaseName } from '~/utils/record'
 import { STATE_NAMES } from '~/utils/states'
 
 const SEARCH_DELAY_MS = 300
@@ -56,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           placeholder="Filter by name"
           aria-label="Filter pairs by donor name"
           :maxlength="MAX_ADMIN_QUERY_LENGTH"
-          class="w-48"
+          class="w-full sm:w-48"
         />
       </template>
     </AdminListControls>
@@ -95,9 +96,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             :key="p.rule"
             class="rounded-full border border-default px-2 py-0.5 text-xs text-toned"
           >
-            {{ plainLabel(p.rule) }}<template v-if="p.detail">
-              ({{ p.detail }})
-            </template> <span class="font-semibold text-default">{{ signedWeight(p.weight) }}</span>
+            {{ p.detail ? `${plainLabel(p.rule)} (${titleCaseName(p.detail)})` : plainLabel(p.rule) }} <span class="font-semibold text-default">{{ signedWeight(p.weight) }}</span>
           </li>
         </ul>
         <p v-if="row.evidence.held && row.status === 'proposed'">

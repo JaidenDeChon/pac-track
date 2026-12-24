@@ -15,6 +15,8 @@ async function open(size, theme) {
   page.on('pageerror', e => console.log('PAGE ERROR', e.message))
   page.on('console', m => m.type() === 'error' && console.log('console', m.text()))
   const shot = async (name) => {
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.mouse.move(0, 0)
     await page.waitForTimeout(SETTLE_MS)
     await page.screenshot({ path: `${out}/${name}-${size}-${theme}.png`, fullPage: true })
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

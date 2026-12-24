@@ -75,17 +75,23 @@ const office = (t: Pick<AdminLinkDoubt['terms'][number], 'chamber' | 'state' | '
               <li
                 v-for="t in row.terms.slice(0, 3)"
                 :key="t.start"
-                class="flex flex-wrap items-center gap-x-2 gap-y-1"
+                class="flex items-start gap-2"
               >
-                <PartyChip :party="t.party" />
-                {{ office(t) }}, {{ termYears(t) }}
+                <PartyChip
+                  :party="t.party"
+                  class="shrink-0"
+                />
+                <span>{{ office(t) }}, {{ termYears(t) }}</span>
               </li>
               <li
                 v-for="c in row.candidacies.slice(0, 3)"
                 :key="`${c.year}-${c.state}-${c.office_slug}`"
-                class="flex flex-wrap items-center gap-x-2 gap-y-1"
+                class="flex items-start gap-2"
               >
-                <PartyChip :party="c.party" />
+                <PartyChip
+                  :party="c.party"
+                  class="shrink-0"
+                />
                 <NuxtLink
                   :to="racePath(c)"
                   class="underline"

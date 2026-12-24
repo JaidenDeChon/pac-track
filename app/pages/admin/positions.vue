@@ -119,11 +119,7 @@ const last = (p: AdminPosition) => p.history.findLast(e => e.actor_kind === 'adm
             <dt class="text-muted">
               Source check
             </dt>
-            <dd>
-              {{ plainLabel(row.verification_status) }}<template v-if="row.last_verified_at">
-                , {{ formatDay(row.last_verified_at) }}
-              </template>
-            </dd>
+            <dd>{{ [plainLabel(row.verification_status), row.last_verified_at && formatDay(row.last_verified_at)].filter(Boolean).join(', ') }}</dd>
           </template>
         </dl>
         <details v-if="row.history.length">

@@ -26,7 +26,7 @@ async function submit() {
     </svg>
     <PageHeader
       title="Admin sign-in"
-      class="pt-3"
+      class="-mt-4"
     />
     <form
       class="space-y-4 rounded-md border border-default bg-default p-5"

@@ -65,7 +65,7 @@ function set(key: string, value: string | undefined) {
       />
     </UFieldGroup>
     <div
-      class="ms-auto flex flex-wrap items-center gap-1.5"
+      class="flex w-full flex-wrap items-center gap-1.5 sm:ms-auto sm:w-auto"
       role="group"
       aria-label="Filter and sort"
     >
@@ -77,7 +77,7 @@ function set(key: string, value: string | undefined) {
         :items="[{ label: f.label, value: ALL }, ...f.items]"
         :aria-label="f.label"
         icon="i-lucide-filter"
-        class="w-52"
+        class="w-full sm:w-52"
         @update:model-value="v => set(f.key, v === ALL ? undefined : String(v))"
       />
       <USelect
@@ -85,7 +85,7 @@ function set(key: string, value: string | undefined) {
         :items="sorts"
         aria-label="Sort by"
         icon="i-lucide-arrow-down-up"
-        class="w-44"
+        class="w-full sm:w-44"
         @update:model-value="v => set('sort', v === defaultSort ? undefined : String(v))"
       />
     </div>
