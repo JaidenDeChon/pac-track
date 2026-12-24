@@ -15,7 +15,8 @@ const contents = [
   { id: 'positions', label: 'Positions, bill summaries and quotes' },
   { id: 'lobbying', label: 'Lobbying' },
   { id: 'arizona', label: 'Arizona' },
-  { id: 'fec-data-use', label: 'Use of FEC data' }
+  { id: 'fec-data-use', label: 'Use of FEC data' },
+  { id: 'license', label: 'Reusing this page' }
 ]
 
 const amounts = [
@@ -291,6 +292,32 @@ const amounts = [
       <FecNotice class="mt-3" />
       <p class="mt-3">
         pac-track does not use contributor information for solicitation or commercial purposes, including email digests. Committees may add fictitious contributor names to their reports to detect misuse. pac-track shows names as filed.
+      </p>
+    </section>
+
+    <section
+      id="license"
+      aria-labelledby="h-license"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="h-license"
+        class="font-heading text-xl"
+      >
+        Reusing this page
+      </h2>
+      <p class="mt-3">
+        The text of this page is licensed under
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          class="underline"
+          target="_blank"
+          rel="license noopener"
+        >Creative Commons Attribution 4.0 (CC BY 4.0)</a>. Data from the FEC, the Arizona Secretary of State, Congress and lda.gov is public record and is not covered by this license. See
+        <NuxtLink
+          to="/terms#t-content"
+          class="underline"
+        >Terms</NuxtLink>.
       </p>
     </section>
   </div>

@@ -25,6 +25,7 @@
     { "name": "Lobbying organization (Coinbase)", "path": "/lobbying/coinbase" },
     { "name": "Lobbying firm (Franklin Square Group)", "path": "/lobbying/firms/franklin-square-group" },
     { "name": "Methodology", "path": "/methodology" },
+    { "name": "Terms", "path": "/terms" },
     { "name": "Report an error", "path": "/report" }
   ]
 }

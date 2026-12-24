@@ -91,6 +91,31 @@ useSeoMeta({
     </section>
 
     <section
+      id="t-content"
+      aria-labelledby="t-content-h"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="t-content-h"
+        class="font-heading text-xl"
+      >
+        Site content
+      </h2>
+      <p class="mt-3">
+        The text that pac-track writes, including the Methodology, Coverage, Corrections, Terms and Privacy pages and summaries written for the site, is licensed under
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          class="underline"
+          target="_blank"
+          rel="license noopener"
+        >Creative Commons Attribution 4.0 (CC BY 4.0)</a>. You may copy and adapt it if you credit pac-track and link to the page you used.
+      </p>
+      <p class="mt-3">
+        Data from the Federal Election Commission, the Arizona Secretary of State, Congress, lda.gov and other government sources is public record and is not covered by this license. The limits on contributor information above still apply to it.
+      </p>
+    </section>
+
+    <section
       aria-labelledby="t-code"
       class="mt-10"
     >

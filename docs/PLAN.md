@@ -12,6 +12,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - **No sign-in to read.**
 - **No hand review.** No feature waits for a person to sign in and act (maintainer, Dec 23, 2026). pac-track aggregates public data and reports on it; no one edits or approves it by hand. What cannot be published by rule or by an automatic check is left out.
 - **Open source, AGPL-3.0.**
+- **Site text is CC BY 4.0** (decided Dec 23, 2026): methodology, coverage, corrections, terms, privacy and summaries written for the site. Government data (FEC, Arizona Secretary of State, Congress, lda.gov) is public record and not covered. Stated on Terms, Methodology and in the footer.
 
 ## Roadmap
 
