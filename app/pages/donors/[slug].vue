@@ -3,7 +3,7 @@
  * Donor page for a committee (draft for review; DESIGN.md, Donor page; notes in
  * docs/design-drafts/donors.md): profile header, figures strip, money at a glance, giving over time,
  * top recipients, money by state, funded by, and sources. Every number carries its data date and
- * filing in its ⓘ. Positions (bills, with how recipients voted) join once approved tags and roll-call
+ * filing in its ⓘ. Positions (bills, with how recipients voted) join once confirmed tags and roll-call
  * votes are loaded, as on the record page.
  */
 import { CURRENT_CYCLE } from '#shared/utils/period'

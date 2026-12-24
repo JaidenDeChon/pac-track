@@ -43,7 +43,7 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 
 ## Left out, and why
 
-- **Positions** (bills, with how recipients voted): needs approved tags and roll-call votes, as with "Your issues" on the record page.
+- **Positions** (bills, with how recipients voted): needs confirmed tags and roll-call votes, as with "Your issues" on the record page.
 - **Lobbying** figure: LDA is not loaded and not linked to a committee's connected organization yet.
 - **Individual donor pages**: individuals are named on committee pages only; they have no page of their own, and site search still leaves them out.
 

@@ -1,4 +1,4 @@
-import type { DonorHit, PlaceResult, SearchGroups } from '#shared/types/search'
+import type { PlaceResult, SearchGroups } from '#shared/types/search'
 import {
   billCode, billHref, billSession, committeeKind, donorHref, partyChip, personHref, personMeta,
   STATE_NAMES
@@ -33,10 +33,6 @@ export function placeMeta(place: PlaceResult): string {
   return countLabel(place.officials.length, 'official')
 }
 
-/** "Organization · Virginia". */
-export const donorMeta = (d: DonorHit) =>
-  ['Organization', d.state ? STATE_NAMES[d.state] ?? d.state.toUpperCase() : null].filter(Boolean).join(' · ')
-
 /** Rows in display order: the place first, then People, Donors, Committees and Bills. */
 export function searchItems(groups: SearchGroups, place: PlaceResult | null, query: string): SearchItem[] {
   const items: SearchItem[] = []
@@ -69,7 +65,7 @@ export function searchItems(groups: SearchGroups, place: PlaceResult | null, que
       group: 'Donors',
       href: donorHref(d.slug),
       title: d.name,
-      meta: donorMeta(d),
+      meta: ['Organization', d.state ? STATE_NAMES[d.state] ?? d.state.toUpperCase() : null].filter(Boolean).join(' · '),
       icon: 'donor'
     })
   }

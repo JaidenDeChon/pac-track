@@ -103,7 +103,7 @@ export async function inTransaction<T>(db: Db, work: () => Promise<T>): Promise<
   }
 }
 
-/** An error's message for ingest_runs.error (admins only), at most 2,000 characters. */
+/** An error's message for ingest_runs.error (not public), at most 2,000 characters. */
 export const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 2000)
 
 /**

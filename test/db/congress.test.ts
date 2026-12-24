@@ -112,7 +112,7 @@ describe('congress-bills', () => {
     ])
   })
 
-  it('stores CRS summaries and CBO estimates as published, apart from reviewed summaries', async () => {
+  it('stores CRS summaries and CBO estimates as published', async () => {
     const { rows } = await db.query(`
       select b.slug, d.kind, d.version_code, d.action, d.action_on::text, d.title, d.url, d.text_html, d.as_of::text
       from public.bill_documents d join public.bills b on b.id = d.bill_id order by d.kind, d.version_code`)
@@ -133,7 +133,6 @@ describe('congress-bills', () => {
         text_html: '<p><strong>Example Act</strong></p><p>This bill requires examples &amp; tests.</p>', as_of: '2025-03-05'
       }
     ])
-    expect(await count('bill_summaries')).toBe(0)
   })
 
   it('is incremental and idempotent', async () => {

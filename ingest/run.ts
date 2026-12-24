@@ -18,7 +18,6 @@
 import { readdirSync } from 'node:fs'
 import { closeAbandonedRuns, connect, jobWork, withRun, type Db, type JobFn, type JobModule, type PhasedJob } from './lib/db.ts'
 import { sendAlert } from './lib/alert.ts'
-import { tidySuggestions } from './lib/suggestions.ts'
 import { buildReport, exitCode, publishReport, readFreshness, recordedSkips, recordedWarnings, recordSkip, warn, type Freshness, type JobOutcome } from './lib/report.ts'
 
 interface Job {
@@ -72,7 +71,6 @@ try {
         console.error(`${job.name}: failed`, error)
       }
     }
-    await tidySuggestions(db)
   }
   try {
     freshness = await readFreshness(db)

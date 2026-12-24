@@ -203,7 +203,6 @@ export interface LinkDoubtRow {
   value: string
   reason: 'party_differs' | 'listed_on_thin_evidence'
   note: string
-  status: 'open' | 'confirmed' | 'wrong'
   as_of: string
 }
 
