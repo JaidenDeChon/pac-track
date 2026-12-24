@@ -18,8 +18,9 @@
 // (/api/v2/race/search, /api/v2/race/{id}) and a sample race; anything that does
 // not match is skipped and counted in the job's warnings, never guessed.
 import type { Db, JobResult } from '../lib/db.ts'
-import { download } from '../lib/fetch.ts'
-import { warn } from '../lib/report.ts'
+import { download, isNotFound } from '../lib/fetch.ts'
+import { recordSkip } from '../lib/report.ts'
+import { selected } from '../lib/selection.ts'
 
 /** Run order: see ingest/run.ts. Needs races and candidacies (fec-candidates). */
 export const order = 25
@@ -36,7 +37,7 @@ export function generalElectionDate(year: number): string {
 
 /** ELECTION_YEARS, e.g. "2026"; default: the most recent even year whose general election has passed. */
 export function electionYears(value = process.env.ELECTION_YEARS, now = new Date()): number[] {
-  if (value) return [...new Set(value.split(',').map(v => Number(v.trim())).filter(y => Number.isInteger(y) && y % 2 === 0))].sort()
+  if (value) return selected('ELECTION_YEARS', value, [...new Set(value.split(',').map(v => Number(v.trim())).filter(y => Number.isInteger(y) && y % 2 === 0))].sort())
   const y = now.getUTCFullYear()
   const even = y % 2 === 0 ? y : y - 1
   return [now.toISOString().slice(0, 10) > generalElectionDate(even) ? even : even - 2]
@@ -323,6 +324,7 @@ export async function run(db: Db): Promise<JobResult> {
   let rows = 0
   let asOf: string | null = null
   const skipped: Record<string, number> = {}
+  let unreadable = 0
   const skip = (why: string) => (skipped[why] = (skipped[why] ?? 0) + 1)
 
   for (const year of electionYears()) {
@@ -331,6 +333,7 @@ export async function run(db: Db): Promise<JobResult> {
       `select id as race_id, state, chamber, office_slug from public.races
        where jurisdiction = 'us' and year = $1 order by state, office_slug`, [year])
     const byKey = new Map(races.map(r => [`${r.state}:${r.office_slug}`, r]))
+    if (!races.length) recordSkip('election-results', `no ${year} House or Senate races on file; run fec-candidates first`)
     const states = [...new Set(races.map(r => r.state))]
 
     for (const state of states) {
@@ -339,7 +342,7 @@ export async function run(db: Db): Promise<JobResult> {
         const q = new URLSearchParams({ country: 'US', province: state.toUpperCase(), start_date: date, end_date: date, limit: '500' })
         ids = searchIds(await getJson(`${CIVICAPI}/race/search?${q}`))
       } catch (error) {
-        warn('election-results', `civicAPI search failed for ${state.toUpperCase()} ${year}: ${error instanceof Error ? error.message : String(error)}`)
+        recordSkip('election-results', `civicAPI search failed for ${state.toUpperCase()} ${year}: ${error instanceof Error ? error.message : String(error)}`)
         continue
       }
 
@@ -350,7 +353,9 @@ export async function run(db: Db): Promise<JobResult> {
         repoUrl = `${REPO_RAW}/${state}.csv`
         try {
           repoRows = parseCsv((await download(repoUrl)).body.toString('utf8'))
-        } catch {
+        } catch (error) {
+          // Not every state has a file; its calls then stay unconfirmed.
+          if (!isNotFound(error)) recordSkip('election-results', `${state.toUpperCase()} ${year}: the state's own results could not be read, so no call there is confirmed`)
           repoRows = []
           repoUrl = null
         }
@@ -361,7 +366,7 @@ export async function run(db: Db): Promise<JobResult> {
         try {
           race = toCivicRace(await getJson(`${CIVICAPI}/race/${encodeURIComponent(id)}?light=true`), id)
         } catch {
-          skip('race not readable')
+          unreadable++
           continue
         }
         if (!race) {
@@ -413,6 +418,7 @@ export async function run(db: Db): Promise<JobResult> {
     }
   }
 
+  if (unreadable) recordSkip('election-results', `${unreadable} races could not be read from civicAPI`)
   const notes = Object.entries(skipped).map(([why, n]) => `${why}: ${n}`).join('; ')
   if (notes) console.log(`election-results: skipped ${notes}`)
   return { rows, asOf }

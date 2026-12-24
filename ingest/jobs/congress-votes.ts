@@ -1,4 +1,6 @@
 import { json, type Db, type JobResult } from '../lib/db.ts'
+import { recordSkip } from '../lib/report.ts'
+import { selected } from '../lib/selection.ts'
 import {
   billType, BudgetExhausted, child, childrenNamed, CongressApi, congressNumbers, dateOf, mapLimit, parseXml,
   partyCode, position, sessionsOf, textAt, type BillType, type Position
@@ -113,6 +115,7 @@ export function toHouseRollCall(v: ApiHouseMemberVotes): RollCallRecord {
 /** Reads the House vote list for each Congress and loads new or changed votes within the budget. */
 export async function syncHouseVotes(db: Db, api: CongressApi, congresses: number[], people: PeopleIndex): Promise<{ written: number, pending: number }> {
   let written = 0
+  let cutShort = false
   try {
     for (const c of congresses) {
       for await (const page of api.pages<ApiHouseVote>(`house-vote/${c}`, 'houseRollCallVotes')) {
@@ -127,13 +130,20 @@ export async function syncHouseVotes(db: Db, api: CongressApi, congresses: numbe
       })
       await ensureRollCallBills(db, api, results, people)
       written += await writeRollCalls(db, results, people)
-      if (exhausted) break
+      if (exhausted) {
+        cutShort = true
+        break
+      }
     }
   } catch (error) {
     if (!(error instanceof BudgetExhausted)) throw error
+    cutShort = true
     console.warn(`congress-votes: ${error.message}; the rest waits for the next run`)
   }
-  return { written, pending: (await pendingItems(db, congresses.map(c => `house-vote/${c}/`))).length }
+  const pending = (await pendingItems(db, congresses.map(c => `house-vote/${c}/`))).length
+  // A backlog the next run continues is normal; a run that got nowhere is not.
+  if (!written && (cutShort || (api.exhausted && pending > 0))) recordSkip('congress-votes', 'the Congress.gov request budget or hourly limit ran out before any House vote loaded')
+  return { written, pending }
 }
 
 // Senate ----------------------------------------------------------------------------
@@ -449,8 +459,9 @@ export async function computeVoteStats(db: Db): Promise<number> {
 
 /** Chambers to load: CONGRESS_VOTE_CHAMBERS (comma-separated 'house', 'senate'), default both. */
 export function voteChambers(env = process.env.CONGRESS_VOTE_CHAMBERS): Set<'house' | 'senate'> {
-  const list = (env ?? 'house,senate').split(',').map(s => s.trim().toLowerCase())
-  return new Set(list.filter((s): s is 'house' | 'senate' => s === 'house' || s === 'senate'))
+  const value = env || 'house,senate'
+  const list = value.split(',').map(s => s.trim().toLowerCase())
+  return new Set(selected('CONGRESS_VOTE_CHAMBERS', value, list.filter((s): s is 'house' | 'senate' => s === 'house' || s === 'senate')))
 }
 
 export async function syncVotes(db: Db, opts: {
