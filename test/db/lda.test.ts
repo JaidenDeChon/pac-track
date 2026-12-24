@@ -1,7 +1,9 @@
 import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ingest, JOB, postedSince } from '../../ingest/jobs/lda.ts'
-import { withRun } from '../../ingest/lib/db.ts'
+import { ingest, JOB, load, postedSince } from '../../ingest/jobs/lda.ts'
+import { inTransaction, withRun, type JobResult, type PhasedJob } from '../../ingest/lib/db.ts'
+import type { GetJson } from '../../ingest/lib/lda.ts'
+import { recordedWarnings } from '../../ingest/lib/report.ts'
 import { CONTRIBUTIONS_PAGE, fixtureApi, LIVE_CONTRIBUTIONS_PAGE, LIVE_FILINGS_PAGE } from '../ingest/lda.fixtures'
 import { createTestDb } from './harness'
 
@@ -31,13 +33,19 @@ async function asAnon<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/** The job as it runs nightly: every batch in a transaction of its own. */
+const stored = (get: GetJson, outOfTime?: () => boolean): PhasedJob<JobResult> => ({
+  prepare: d => ingest(d, get, { years: [2026], write: work => inTransaction(d, work), outOfTime }),
+  load
+})
+
 let firstRun: { rows: number, asOf: string | null }
 let firstRequests: string[]
 
 beforeAll(async () => {
   ;({ db, drop } = await createTestDb())
   const api = fixtureApi()
-  firstRun = await withRun(db, JOB, d => ingest(d, api.get, { years: [2025, 2026], since: null, batchSize: 3 }))
+  firstRun = await withRun(db, JOB, d => ingest(d, api.get, { years: [2025, 2026], batchSize: 3 }))
   firstRequests = api.requested
 })
 
@@ -149,21 +157,22 @@ describe('LDA ingest', () => {
     expect(rows).toEqual([{ name: 'ACME WIDGETS INC', as_of: '2026-05-02', source_filing_uuid: '0a1b2c3d-0000-4000-8000-000000000002' }])
   })
 
-  it('runs incrementally from the last successful run and is idempotent', async () => {
-    const since = await postedSince(db)
-    expect(since).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  it('goes on from the day before the newest filing stored for each year, and is idempotent', async () => {
+    expect(await postedSince(db, 'lda_filings', 2026)).toBe('2026-05-01')
+    expect(await postedSince(db, 'lda_contribution_reports', 2026)).toBe('2026-07-29')
+    expect(await postedSince(db, 'lda_filings', 2025)).toBeUndefined()
     const before = await counts()
     const ids = (await db.query(`select id from public.lda_activities order by id`)).rows
 
     const api = fixtureApi()
-    const second = await withRun(db, JOB, d => ingest(d, api.get, { years: [2025, 2026], since }))
+    const second = await withRun(db, JOB, d => ingest(d, api.get, { years: [2025, 2026] }))
     expect(second).toEqual({ rows: 6, asOf: '2026-07-30' })
     expect(api.requested.filter(u => !u.includes('page=2'))).toEqual([
       // 2025 has nothing loaded yet, so it is asked for in full.
       'https://lda.gov/api/v1/filings/?filing_year=2025&ordering=dt_posted&page_size=25',
       'https://lda.gov/api/v1/contributions/?filing_year=2025&ordering=dt_posted&page_size=25',
-      `https://lda.gov/api/v1/filings/?filing_year=2026&filing_dt_posted_after=${since}&ordering=dt_posted&page_size=25`,
-      `https://lda.gov/api/v1/contributions/?filing_year=2026&filing_dt_posted_after=${since}&ordering=dt_posted&page_size=25`
+      `https://lda.gov/api/v1/filings/?filing_year=2026&filing_dt_posted_after=2026-05-01&ordering=dt_posted&page_size=25`,
+      `https://lda.gov/api/v1/contributions/?filing_year=2026&filing_dt_posted_after=2026-07-29&ordering=dt_posted&page_size=25`
     ])
     expect(await counts()).toEqual(before)
     expect((await db.query(`select id from public.lda_activities order by id`)).rows).toEqual(ids)
@@ -173,13 +182,13 @@ describe('LDA ingest', () => {
     const older = { ...CONTRIBUTIONS_PAGE.results[0]!, filing_uuid: '0b000000-0000-4000-8000-000000000009',
       dt_posted: '2026-01-02T09:00:00-05:00', registrant: { ...CONTRIBUTIONS_PAGE.results[0]!.registrant, name: 'OLD NAME' } }
     const api = fixtureApi({ filings: [], contributions: [{ count: 1, next: null, previous: null, results: [older] }] })
-    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026], since: null }))
+    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026] }))
     const { rows } = await db.query(`select name from public.lda_registrants where id = 402200`)
     expect(rows).toEqual([{ name: 'ACME WIDGETS INC' }])
     expect(Number((await db.query(`select count(*) from public.lda_contribution_reports`)).rows[0].count)).toBe(3)
   })
 
-  it('rolls back a run that fails part way', async () => {
+  it('keeps the batches stored before a failure, and records the run as failed', async () => {
     const before = await counts()
     const api = fixtureApi()
     const failing = async (url: string) => {
@@ -187,12 +196,40 @@ describe('LDA ingest', () => {
       return api.get(url)
     }
     await db.query(`delete from public.lda_filings where filing_type = 'RR'`)
-    const afterDelete = await counts()
-    expect(afterDelete.lda_filings).toBe(before.lda_filings - 1)
-    await expect(withRun(db, JOB, d => ingest(d, failing, { years: [2026], since: null }))).rejects.toThrow('HTTP 503')
-    expect(await counts()).toEqual(afterDelete)
+    expect((await counts()).lda_filings).toBe(before.lda_filings! - 1)
+    await expect(withRun(db, JOB, stored(failing))).rejects.toThrow('HTTP 503')
+    expect(await counts()).toEqual(before)
     const { rows } = await db.query(`select status from public.ingest_runs where source = $1 order by id desc limit 1`, [JOB])
     expect(rows).toEqual([{ status: 'failed' }])
+  })
+
+  it('stores nothing of a batch whose writes fail', async () => {
+    const before = await counts()
+    await expect(inTransaction(db, async () => {
+      await db.query(`delete from public.lda_filings`)
+      throw new Error('disk full')
+    })).rejects.toThrow('disk full')
+    expect(await counts()).toEqual(before)
+  })
+
+  it('stops when time runs out, and the next run goes on from what is stored', async () => {
+    await db.query(`truncate ${LDA_TABLES.map(t => `public.${t}`).join(', ')}`)
+    const first = fixtureApi()
+    await withRun(db, JOB, stored(first.get, () => true))
+    expect(first.requested).toEqual(['https://lda.gov/api/v1/filings/?filing_year=2026&ordering=dt_posted&page_size=25'])
+    expect((await counts()).lda_filings).toBe(2)
+    expect((await counts()).lda_contribution_reports).toBe(0)
+    expect(recordedWarnings().at(-1)).toEqual({
+      source: JOB, message: 'time ran out while reading 2026; lobbying data is incomplete until later runs read the rest'
+    })
+    const since = await postedSince(db, 'lda_filings', 2026)
+    expect(since).toBeDefined()
+
+    const second = fixtureApi()
+    await withRun(db, JOB, stored(second.get))
+    expect(second.requested[0]).toContain(`filing_dt_posted_after=${since}`)
+    expect((await counts()).lda_filings).toBe(4)
+    expect((await counts()).lda_contribution_reports).toBe(2)
   })
 })
 
@@ -209,7 +246,7 @@ describe('LDA shapes seen live', () => {
 
   it('loads termination amendments, no-activity reports and registrations as their own kinds', async () => {
     const api = fixtureApi({ filings: [LIVE_FILINGS_PAGE], contributions: [LIVE_CONTRIBUTIONS_PAGE] })
-    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026], since: null }))
+    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026] }))
     const { rows } = await db.query(`
       select f.filing_type, f.filing_period, f.income::text, f.no_activity, f.superseded_by is not null as superseded,
         (select count(*)::int from public.lda_activities a where a.filing_uuid = f.filing_uuid) as activities
@@ -249,7 +286,7 @@ describe('LDA shapes seen live', () => {
 
   it('keeps superseded marks right when a filing is loaded again', async () => {
     const api = fixtureApi()
-    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026], since: null }))
+    await withRun(db, JOB, d => ingest(d, api.get, { years: [2026] }))
     const { rows } = await db.query(`
       select filing_type, superseded_by is not null as superseded from public.lda_filings
       where client_id = 1550001 order by posted_at`)

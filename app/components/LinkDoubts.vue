@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { formatDate } from '~/utils/format'
+import { suggestLink } from '~/utils/suggest'
 import { doubtSourceUrl, openDoubts, type LinkDoubt } from '~/utils/linkDoubts'
 
 const props = defineProps<{
   doubts: LinkDoubt[]
 }>()
 
+const route = useRoute()
 const shown = computed(() => openDoubts(props.doubts))
 </script>
 
@@ -38,7 +40,7 @@ const shown = computed(() => openDoubts(props.doubts))
       </li>
     </ul>
     <NuxtLink
-      to="/suggest"
+      :to="suggestLink('wrong_person', route.fullPath)"
       class="mt-2 inline-block text-toned underline"
     >
       Report a problem with these records

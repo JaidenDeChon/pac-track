@@ -12,12 +12,14 @@
 // After the jobs it checks every source's freshness (public.ingest_freshness)
 // and reports failed jobs, stale sources and warnings to GitHub Actions
 // (lib/report.ts) and, when INGEST_ALERT_WEBHOOK_URL is set, to a chat webhook
-// (lib/alert.ts). Exit code 1 when a job failed, or when a source is stale
-// and INGEST_STALE=fail; 2 for an unknown job name.
+// (lib/alert.ts). Exit code 1 when a job failed, when a load was skipped (a
+// missing DATABASE_URL skips them all), or when a source is stale and
+// INGEST_STALE=fail; 2 for an unknown job name.
 import { readdirSync } from 'node:fs'
 import { closeAbandonedRuns, connect, jobWork, withRun, type Db, type JobFn, type JobModule, type PhasedJob } from './lib/db.ts'
 import { sendAlert } from './lib/alert.ts'
-import { buildReport, exitCode, publishReport, readFreshness, recordedWarnings, warn, type Freshness, type JobOutcome } from './lib/report.ts'
+import { tidySuggestions } from './lib/suggestions.ts'
+import { buildReport, exitCode, publishReport, readFreshness, recordedSkips, recordedWarnings, recordSkip, warn, type Freshness, type JobOutcome } from './lib/report.ts'
 
 interface Job {
   name: string
@@ -49,6 +51,10 @@ if (unknown.length) {
 const outcomes: JobOutcome[] = []
 let freshness: Freshness[] = []
 let db: Db | undefined
+if (!process.env.DATABASE_URL) {
+  recordSkip('ingest', 'DATABASE_URL is not set, so there is no database to load; no job ran')
+  await finish()
+}
 try {
   db = await connect()
   const abandoned = await closeAbandonedRuns(db)
@@ -66,6 +72,7 @@ try {
         console.error(`${job.name}: failed`, error)
       }
     }
+    await tidySuggestions(db)
   }
   try {
     freshness = await readFreshness(db)
@@ -79,7 +86,14 @@ try {
 } finally {
   await db?.end().catch(() => undefined)
 }
-const report = buildReport({ outcomes, freshness, jobs: jobs.map(j => j.name), warnings: recordedWarnings() })
-publishReport(report)
-await sendAlert(report)
-process.exit(exitCode(report))
+await finish()
+
+/** Reports what happened and ends the process. */
+async function finish(): Promise<never> {
+  const report = buildReport({
+    outcomes, freshness, jobs: jobs.map(j => j.name), warnings: recordedWarnings(), skipped: recordedSkips()
+  })
+  publishReport(report)
+  await sendAlert(report)
+  process.exit(exitCode(report))
+}

@@ -20,6 +20,12 @@
     { "name": "Issue with nothing reviewed", "path": "/issues/housing" },
     { "name": "Bills", "path": "/bills" },
     { "name": "Donors", "path": "/donors" },
-    { "name": "Methodology", "path": "/methodology" }
+    { "name": "Donor page (NAR PAC, 2026)", "path": "/donors/national-association-of-realtors-political-action-committee?cycle=2026" },
+    { "name": "Lobbying", "path": "/lobbying" },
+    { "name": "Lobbying organization (Coinbase)", "path": "/lobbying/coinbase" },
+    { "name": "Lobbying firm (Franklin Square Group)", "path": "/lobbying/firms/franklin-square-group" },
+    { "name": "Methodology", "path": "/methodology" },
+    { "name": "Suggest a position", "path": "/suggest" },
+    { "name": "Report something", "path": "/suggest?kind=error" }
   ]
 }

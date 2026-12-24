@@ -137,7 +137,7 @@ const amounts = [
         <li>
           A match that joins two different people can be reported through the
           <NuxtLink
-            to="/suggest"
+            to="/suggest?kind=bad_merge"
             class="underline"
           >suggestion form</NuxtLink>.
         </li>
