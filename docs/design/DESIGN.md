@@ -94,7 +94,7 @@ Used on race pages, side by side. Order from top to bottom:
 Mockup: [`mockups/official-record.html`](mockups/official-record.html). Layout locked by the maintainer on Dec 18, 2026 from the officeholder prototype. Route `/officials/[slug]`; an FEC candidate ID or Bioguide ID in place of the slug redirects to it. Opened from "Full record" on a race card. Top to bottom:
 
 1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills (Incumbent, Challenger or Former; "Since" year; "On 2026 ballot"). Below: a **2026 / Career** switch that applies to the whole page and is written to the URL (`cycle`), and a Share button. Compare, Download CSV and RSS buttons join it when those features exist. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
-   **Records under review**: when one of the person's linked records has an open doubt (`public.link_doubts`), a warning-tint box sits under the header (`LinkDoubts`). Each doubt is one line: its note, a "View filing" link to the record, and its data date. A "Report a problem" link goes to the suggestion form. Settled doubts are not shown.
+   **Records under review**: when one of the person's linked records has an open doubt (`public.link_doubts`), a warning-tint box sits under the header (`LinkDoubts`). Each doubt is one line: its note, a "View filing" link to the record, and its data date. A filing a reviewer found to be someone else's stays, with that finding in place of the note, until its money is separated. A "Report a problem" link goes to the suggestion form. Confirmed links are not shown.
 2. **Overview cards**: Quick facts (office, in office since, term end, races running in, campaign committees), Top PAC contributors (top five, with "See all" opening the PAC table), and Resources (official site, FEC pages, and reference sites from the person's IDs).
 3. **Figures strip**, five separate amounts, never added together: From PACs, From individuals, Via conduits, Outside spending for, Outside spending against. Each has an ⓘ popover with its definition and data stamp. Other figures that are not zero (from party committees, the candidate's own money and loans, joint fundraising transfers, coordinated party spending) follow in a smaller row, each with its own ⓘ. When a person has both federal and state filings, a switch picks whose filings the page shows; they are never combined.
 4. **Money at a glance**: one donut per kind of money, never one donut across kinds. The campaign's reported receipts by report line (its own totals), individual money split into named donors ($1,000 or more) and the rest (Direct and Via conduits shown one at a time), and outside spending by spender (Supporting and Opposing shown one at a time).
@@ -136,6 +136,17 @@ Mockup: [`mockups/pac-money.html`](mockups/pac-money.html). Route `/officials/[s
 3. **Your issues**: one card per chosen issue, with two bars: from PACs on the same side as the official's votes and from PACs on the other side, each with a PAC count. "Bills" links to that issue on the record page.
 4. **Where PACs are based** and **Contribution size**, side by side on desktop.
 5. **All PACs**: name filter, type select, and a table (PAC, type, state, gifts, last gift, amount) sorted by any header. Shows 12 rows, then "Show all". Each amount opens its contributions with filing IDs.
+
+## Admin pages
+
+Routes `/admin` and below. Built from the site's own parts; nothing in the reader's navigation links to them.
+
+1. **Sign-in**: the brass star, title, email and password. The same form shows at any admin address while signed out, then opens the page asked for.
+2. **Frame**: eyebrow and title in the display face, the admin's name and role, Sign out, and tabs with the number waiting (Overview, Suggestions, Records, Donor matches, Positions, Activity).
+3. **Overview**: one card per queue with the number waiting in the display face and the date of the oldest, then the latest decisions.
+4. **Lists**: Waiting and Decided on the left, filter and sort dropdowns at the top right of the content, a count, then one card per item, 25 at a time. Queues open on the oldest; decided lists open on the newest. Every choice is written to the URL.
+5. **Review card**: kind as an eyebrow with its date, the item, then the decisions as buttons with one main action and an optional note. After a decision the card leaves the list and a toast offers Undo.
+6. **Records**: the filing in question beside the person's other records. **Donor matches**: the two records side by side, each kind of money on its own line with its stamp, the parts of the score as pills, and any reader's report in a warning-tint box. **Positions**: the claim, the quoted source, archived copies and the history.
 
 ## Issue picker
 

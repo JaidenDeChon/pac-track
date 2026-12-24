@@ -19,7 +19,7 @@ const kinds = [
   },
   {
     name: 'A record under review',
-    detail: 'Links between a filing and a person that may be wrong are listed on the person\'s page under "Records under review" until a reviewer marks each one confirmed or wrong.'
+    detail: 'Links between a filing and a person that may be wrong are listed on the person\'s page under "Records under review" until a reviewer confirms each one. A filing found to belong to someone else stays listed, with that finding, until its money is separated.'
   }
 ]
 </script>

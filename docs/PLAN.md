@@ -63,6 +63,11 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - PAC logos: shown when one is on file, taken from the PAC's own site to identify it, with a takedown process on request. Initials otherwise.
 - Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
 - Database access: anyone reads published data; admins (sign-ups off) edit reviewed content and see pending items and suggestions; ingest and agents write with the service role. Review history is append-only.
+- Admin sessions: the browser posts the email and password to `/api/admin/session`; the server keeps Supabase's tokens in HttpOnly, SameSite=Strict cookies sent to `/api/admin` only, and ends a session after 12 hours without use. Every admin request is checked in the database and runs as the signed-in account, so row-level security decides; no service key is used. Setup: [`docs/admin.md`](admin.md).
+- Decisions are logged by the database from the signed-in account, by name: `review_events` (positions, summaries, stated reasons), `donor_match_events` (donor matches), `review_decisions` (suggestions, records under review, reports of a bad merge). Every decision can be taken back. An item someone else decided first is not decided again.
+- A filing marked as a different person's stays in "Records under review" on the person's page, with that finding, until the ingest separates its money. Separating it is not built yet.
+- A bill summary, like a tag or a stated reason, needs an archived copy of every source before it can be approved.
+- New tables start closed: a migration grants the access it means to give (Supabase's default grants everything to visitors).
 - Rebuttals from officials and campaigns: maintainer notified first; approval by the maintainer or an approved reviewer.
 - Conduit earmarks (ActBlue, WinRed) counted once, from the recipient's own report (15E), with the conduit named. Memo entries are not counted. Refunds reduce the same donor's gifts to that recipient.
 - Individual contribution totals are itemized money only (FEC indiv file); unitemized gifts are not in it. The methodology page says so.
@@ -142,7 +147,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/settings` | Reader settings, saved in the browser |
 | `/suggest` | Public form to suggest a tag or report an error |
 | `/methodology`, `/coverage`, `/corrections`, `/terms`, `/privacy` | Footer pages |
-| `/admin` | Admin sign-in |
+| `/admin` | Admin sign-in and overview. `/admin/suggestions`, `/admin/records`, `/admin/matches`, `/admin/positions`, `/admin/activity`. Query: `view`, `kind`, `issue`, `state`, `q`, `sort` |
 
 Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue slugs). Slugs come from names, with the district or state added when two people share a name; FEC candidate IDs and Bioguide IDs redirect to the slug.
 - Component library: **Nuxt UI + Tailwind CSS.**
@@ -172,7 +177,7 @@ Votes decide what gets reviewed first, never what is true.
 Tag schema: issue, stance (supports / opposes), evidence URL, archived copy, date, verification status, history.
 
 ### Donor entity resolution
-Merge donor records across sources ("John Smith, Acme" ≈ "J. Smith, ACME Inc") with a confidence score and a public "report a bad merge" flow. Built: rules in `ingest/lib/donor-match.ts`, job `ingest/jobs/donor-resolution.ts`, tables and views in `supabase/migrations/20261220010000_donor_matches.sql`; the decisions above. The report form and the admin review queue (`donor_match_review`) go on the donor page and the admin pages.
+Merge donor records across sources ("John Smith, Acme" ≈ "J. Smith, ACME Inc") with a confidence score and a public "report a bad merge" flow. Built: rules in `ingest/lib/donor-match.ts`, job `ingest/jobs/donor-resolution.ts`, tables and views in `supabase/migrations/20261220010000_donor_matches.sql`; the decisions above. The admin review queue is `/admin/matches`; the report form goes on the donor page.
 
 ### Roles
 - Maintainer (Jaiden)
@@ -214,8 +219,8 @@ Hosting setup is handled separately. Everything else:
 3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
 4. **Database** (schema done): Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags with history, and sources. Row-level security: public read, admin write.
 5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; Parquet upload to Storage, unitemized totals, freshness checks; Arizona from See The Money): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks. A skipped load counts as a failed one: the run fails and names what was skipped.
-6. **Donor entity resolution** (data side done: matching job, confidence scores, reversible merges, history, report table): the reader report form and the admin review screen come with the donor and admin pages.
-7. **Tag pipeline:** proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
+6. **Donor entity resolution** (data side done: matching job, confidence scores, reversible merges, history, report table; admin review at `/admin/matches`): the reader report form comes with the donor page.
+7. **Tag pipeline** (review queue built: `/admin/positions`): proposals, agent verification against the source, archived copies, review queue, re-verification sweeps, monthly AI spend cap. The same review for bill summaries and quoted reasons.
 8. **Search** (built: `public.search_all`, `/api/search`, `/api/place`, header dropdown and home lookup): names, donors, committees and bills; zip and address to districts (Census Geocoder). Individual donors are not searched. ZIP codes map to districts through the Census Bureau's ZCTA relationship files; a ZIP code that crosses a district line lists every district with its share of land. States that redraw for a Congress are listed in `public.district_plan_changes`; elsewhere the previous map carries over.
 9. **Pages:** every route above, with a data date and filing ID on every number. Started: official record and PAC money pages on live data.
 10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.

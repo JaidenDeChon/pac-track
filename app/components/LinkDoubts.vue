@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { formatDate } from '~/utils/format'
-import { doubtSourceUrl, openDoubts, type LinkDoubt } from '~/utils/linkDoubts'
+import { doubtSourceUrl, shownDoubts, type LinkDoubt } from '~/utils/linkDoubts'
 
 const props = defineProps<{
   doubts: LinkDoubt[]
 }>()
 
-const shown = computed(() => openDoubts(props.doubts))
+const shown = computed(() => shownDoubts(props.doubts))
 </script>
 
 <template>
@@ -26,7 +26,12 @@ const shown = computed(() => openDoubts(props.doubts))
         v-for="d in shown"
         :key="`${d.value}-${d.reason}`"
       >
-        {{ d.note }}
+        <template v-if="d.status === 'wrong'">
+          A reviewer found that {{ d.scheme === 'fec_candidate' ? 'FEC filing' : 'record' }} {{ d.value }} belongs to someone else. Its money may still be counted on this page until the records are separated.
+        </template>
+        <template v-else>
+          {{ d.note }}
+        </template>
         <a
           v-if="doubtSourceUrl(d)"
           :href="doubtSourceUrl(d)!"

@@ -1,3 +1,11 @@
+// Admin pages: kept out of search engines, other sites' frames and the referrer of outgoing links.
+const ADMIN_HEADERS = {
+  'X-Robots-Tag': 'noindex, nofollow',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': 'frame-ancestors \'none\'',
+  'Referrer-Policy': 'no-referrer'
+}
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -49,8 +57,8 @@ export default defineNuxtConfig({
     '/methodology': { prerender: true },
     '/coverage': { prerender: true },
     '/corrections': { prerender: true },
-    '/admin': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
-    '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } }
+    '/admin': { ssr: false, headers: ADMIN_HEADERS },
+    '/admin/**': { ssr: false, headers: ADMIN_HEADERS }
   },
 
   compatibilityDate: '2026-06-30',

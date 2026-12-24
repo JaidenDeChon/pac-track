@@ -177,7 +177,7 @@ const amounts = [
       <ul class="mt-3 list-disc space-y-1.5 ps-5">
         <li>Officeholders and candidates are each labeled incumbent, challenger or former.</li>
         <li>A former member who files under a new FEC candidate ID is joined to their record, by rule or from a hand-checked list.</li>
-        <li>When a link between a filing and a person is in doubt, the link is kept and the doubt is shown on the person's page under "Records under review", with the filing, until a reviewer marks it confirmed or wrong. A doubt is recorded when an FEC filing lists the other major party than the person's other records, and for hand-checked links based on a name, committee and address only.</li>
+        <li>When a link between a filing and a person is in doubt, the link is kept and the doubt is shown on the person's page under "Records under review", with the filing, until a reviewer confirms the link. A filing found to belong to someone else stays listed, with that finding, until its money is separated. A doubt is recorded when an FEC filing lists the other major party than the person's other records, and for hand-checked links based on a name, committee and address only.</li>
         <li>A special election has its own race. A House special election held in an even year appears in the regular race, because the FEC files do not separate the two.</li>
         <li>A candidate's ballot status is left blank when it is not known.</li>
       </ul>
