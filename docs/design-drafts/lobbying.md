@@ -75,8 +75,8 @@ Amounts, filing IDs and issue codes were read out of the API's answers by a lang
 No migration is needed for this draft. The pages' code takes a list of reports (`shared/utils/lobbying.ts`), so going live is:
 
 1. Database functions for the lists and the two pages over `lda_filings`, `lda_activities`, `lda_activity_lobbyists`, `lda_activity_government_entities` and `lda_contribution_*`, using `superseded_by` for amendments (the ingest already sets it by the same rule). This is a migration.
-2. **Organizations.** LDA client IDs belong to one firm, so one organization has many, under many names (five spellings of Meta Platforms in one quarter). Group them on a normalized name, with uncertain matches held for the admin review screens, like donor matches.
-3. **PAC link**: from the PAC named on the LD-203 report and the FEC's connected organization, also reviewed.
+2. **Organizations.** LDA client IDs belong to one firm, so one organization has many, under many names (five spellings of Meta Platforms in one quarter). Group them on a normalized name, with uncertain matches left separate, like donor matches.
+3. **PAC link**: from the PAC named on the LD-203 report and the FEC's connected organization.
 4. **Bills named**: link to our own bill pages when they exist, and share the match with the bill page's lobbying tabs.
 5. Search: add organizations and firms.
 6. `LDA_ISSUE_AREAS` and `lobbyFilingLabel` here cover what the bill page draft has in `LDA_ISSUES` and `ldaTypeLabel`; keep one set once both are merged.

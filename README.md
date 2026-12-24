@@ -19,9 +19,11 @@ pnpm test
 pnpm build
 ```
 
-Database: migrations live in `supabase/migrations`. `pnpm test:db` applies them to a fresh database and checks the access rules; it needs a Postgres server in `TEST_DATABASE_URL` (e.g. `postgres://postgres@localhost:5432/postgres`). Deploy with `npx supabase link`, then, on an up-to-date `main`, `npx supabase db push --remote` (current Supabase CLIs push to the local database unless you pass `--remote`). The local stack uses ports 54420 to 54429 so it can run beside other Supabase projects on the default ports. Sign-ups are off: add admins in the Supabase dashboard, then a row in `public.admins`.
+Database: migrations live in `supabase/migrations`. `pnpm test:db` applies them to a fresh database and checks the access rules; it needs a Postgres server in `TEST_DATABASE_URL` (e.g. `postgres://postgres@localhost:5432/postgres`). Deploy with `npx supabase link`, then, on an up-to-date `main`, `npx supabase db push --remote` (current Supabase CLIs push to the local database unless you pass `--remote`). The local stack uses ports 54420 to 54429 so it can run beside other Supabase projects on the default ports. No one signs in; keep sign-ups off in the Supabase dashboard. New tables start closed: a migration grants the access it means to give.
 
 The app reads the database on the server, through Postgres functions called over Supabase's REST API. Set `NUXT_SUPABASE_URL` and `NUXT_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`, or its legacy anon key) in the hosting environment. For local work without the Supabase stack, set `NUXT_DATABASE_URL` to a Postgres database with the migrations applied (for example one loaded by `pnpm ingest`); in `pnpm dev` the functions then run over that connection as the anon role.
+
+Error reports (`/report`) go through Netlify Forms. In the Netlify project, turn on **Forms > Enable form detection** before a deploy, then add an email notification for `error-report` under **Forms > Submission notifications**. Until then the form says that the report could not be sent.
 
 Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in `app/assets/css/main.css`, built from `docs/design/tokens.css`.
 
@@ -43,7 +45,7 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 | `congress-bills` | Bills, CRS summaries, CBO estimates | api.congress.gov |
 | `congress-votes` | Roll calls and member votes | api.congress.gov, senate.gov |
 | `lda` | Lobbying registrations, LD-2 and LD-203 reports | lda.gov API |
-| `donor-resolution` | Matches donor records that are the same person across spellings and ZIP codes, with confidence scores; merges strong matches and queues the rest for review | The donors and totals loaded above (no download) |
+| `donor-resolution` | Matches donor records that are the same person across spellings and ZIP codes, with confidence scores; merges strong matches and leaves the rest separate | The donors and totals loaded above (no download) |
 
 Variables:
 

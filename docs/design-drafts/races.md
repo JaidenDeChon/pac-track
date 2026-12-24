@@ -63,7 +63,7 @@ each row showing the incumbent or "Open seat" and the number of candidates.
   both campaigns' money on both race pages. Rare; not handled.
 - `races.election_date` and `candidacies.result` / `on_ballot` are empty in the current load, so the page shows
   "General, 2026" and no Won or Lost pills. The FEC files do not say who reached the general-election ballot.
-- PAC support by issue needs approved positions; each issue shows as "Issue: Unavailable", the value muted and in
+- PAC support by issue needs confirmed positions; each issue shows as "Issue: Unavailable", the value muted and in
   italics, until then. How positions get filled in: [issues-data-plan.md](issues-data-plan.md).
 - Regular-report outside spending (Schedule E via OpenFEC) needs `API_DATA_GOV_KEY`; the screenshots have
   24/48-hour notices only.

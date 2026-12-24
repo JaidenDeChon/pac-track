@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { formatDate } from '~/utils/format'
-import { suggestLink } from '~/utils/suggest'
-import { doubtSourceUrl, openDoubts, type LinkDoubt } from '~/utils/linkDoubts'
+import { doubtSourceUrl, type LinkDoubt } from '~/utils/linkDoubts'
 
-const props = defineProps<{
+defineProps<{
   doubts: LinkDoubt[]
 }>()
 
 const route = useRoute()
-const shown = computed(() => openDoubts(props.doubts))
 </script>
 
 <template>
   <section
-    v-if="shown.length"
+    v-if="doubts.length"
     aria-labelledby="link-doubts-title"
     class="mt-4 rounded-md border border-warning bg-warning-tint px-4 py-3 text-sm"
   >
@@ -21,11 +19,11 @@ const shown = computed(() => openDoubts(props.doubts))
       id="link-doubts-title"
       class="font-semibold"
     >
-      Records under review
+      Records in doubt
     </h2>
     <ul class="mt-1.5 space-y-1.5">
       <li
-        v-for="d in shown"
+        v-for="d in doubts"
         :key="`${d.value}-${d.reason}`"
       >
         {{ d.note }}
@@ -40,7 +38,7 @@ const shown = computed(() => openDoubts(props.doubts))
       </li>
     </ul>
     <NuxtLink
-      :to="suggestLink('wrong_person', route.fullPath)"
+      :to="{ path: '/report', query: { page: route.fullPath } }"
       class="mt-2 inline-block text-toned underline"
     >
       Report a problem with these records
