@@ -122,7 +122,7 @@ describe('run report', () => {
       warnings: [{ source: 'x', message: '100% done\nnext: line' }]
     })
     expect(annotations(r)).toEqual([
-      '::error title=Ingest failed%3A lda::lda failed; none of its changes were saved. See the log above.',
+      '::error title=Ingest failed%3A lda::lda failed. Jobs that save as they go keep what they had saved. See the log above.',
       '::warning title=Ingest warning%3A x::100%25 done%0Anext: line'
     ])
   })

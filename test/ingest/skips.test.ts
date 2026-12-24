@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,7 @@ import { cycles } from '../../ingest/jobs/fec-committees.ts'
 import { fetchCycle } from '../../ingest/jobs/fec-outside-spending.ts'
 import { years } from '../../ingest/jobs/lda.ts'
 import { OpenFecApi, PER_PAGE } from '../../ingest/lib/openfec.ts'
+import { jobsInPart, PARTS } from '../../ingest/lib/parts.ts'
 import { annotations, buildReport, exitCode, recordedSkips, summaryMarkdown, type JobOutcome } from '../../ingest/lib/report.ts'
 import { IE_CSV, SCHEDULE_E_ROWS } from './fec-outside-spending.fixtures'
 
@@ -42,10 +43,14 @@ interface Step {
   'continue-on-error'?: unknown
 }
 
-const workflow = parse(readFileSync(join(ROOT, '.github/workflows/ingest.yml'), 'utf8')) as {
+const workflowFile = (name: string) => parse(readFileSync(join(ROOT, '.github/workflows', name), 'utf8'))
+const nightly = workflowFile('ingest.yml') as {
+  jobs: Record<string, { 'if'?: unknown, 'continue-on-error'?: unknown, 'needs'?: string | string[], 'with'?: { part: string } }>
+}
+const partWorkflow = workflowFile('ingest-part.yml') as {
   jobs: Record<string, { 'if'?: unknown, 'continue-on-error'?: unknown, 'steps': Step[] }>
 }
-const job = workflow.jobs.ingest!
+const job = partWorkflow.jobs.ingest!
 const step = job.steps.find(s => s.name === 'Ingest')!
 
 /** Skips recorded while `fn` ran. */
@@ -63,7 +68,7 @@ describe('the ingest workflow', () => {
     const { status, stdout } = spawnSync('bash', ['-e', '-c', step.run!], {
       cwd: ROOT,
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, DATABASE_URL: '', JOBS: '', GITHUB_ACTIONS: 'true', GITHUB_STEP_SUMMARY: summary, INGEST_ALERT_FILE: alert }
+      env: { PATH: process.env.PATH, DATABASE_URL: '', PART: 'congress', JOBS: '', GITHUB_ACTIONS: 'true', GITHUB_STEP_SUMMARY: summary, INGEST_ALERT_FILE: alert }
     })
     expect(status).toBe(1)
     expect(stdout).toContain('::error title=Ingest skipped%3A ingest::DATABASE_URL is not set')
@@ -77,7 +82,44 @@ describe('the ingest workflow', () => {
       expect(part.if).toBeUndefined()
       expect(part['continue-on-error']).toBeUndefined()
     }
+    // After `people`, a part starts whether or not `people` succeeded.
+    for (const [name, part] of Object.entries(nightly.jobs)) {
+      if (!part.with) continue
+      expect(part.if).toBe(name === 'people' ? undefined : '${{ !cancelled() }}')
+      expect(part['continue-on-error']).toBeUndefined()
+    }
   })
+
+  it('runs every part, and an alert after all of them', () => {
+    const parts = Object.keys(PARTS)
+    expect(Object.values(nightly.jobs).flatMap(j => j.with?.part ?? [])).toEqual(parts)
+    expect(nightly.jobs.alert).toMatchObject({ needs: parts, if: 'always()' })
+  })
+})
+
+describe('the parts', () => {
+  const order = async (name: string) => (await import(`../../ingest/jobs/${name}.ts`) as { order: number }).order
+
+  it('hold every job once, in run order', async () => {
+    const files = readdirSync(join(ROOT, 'ingest/jobs')).map(f => f.replace(/\.ts$/, ''))
+    expect(Object.values(PARTS).flat().sort()).toEqual(files.sort())
+    for (const jobs of Object.values(PARTS)) {
+      const orders = await Promise.all(jobs.map(order))
+      expect(orders).toEqual([...orders].sort((a, b) => a - b))
+    }
+  })
+
+  it('run only the named jobs that are theirs', () => {
+    expect(jobsInPart('congress', ['congress-votes', 'lda'])).toEqual(['congress-votes'])
+    expect(jobsInPart('money', ['congress-votes', 'lda'])).toEqual([])
+    expect(jobsInPart('lobbying')).toEqual(['lda'])
+  })
+
+  it('leave a run with nothing to do in a part green, and refuse an unknown part', () => {
+    const run = (...args: string[]) => spawnSync('node', ['ingest/run.ts', ...args], { cwd: ROOT, encoding: 'utf8', env: { PATH: process.env.PATH } })
+    expect(run('--part', 'money', 'congress-votes')).toMatchObject({ status: 0, stdout: expect.stringContaining('nothing to do') })
+    expect(run('--part', 'senate')).toMatchObject({ status: 2, stderr: expect.stringContaining('Unknown part: senate') })
+  }, SPAWN_TIMEOUT_MS)
 })
 
 describe('the run report', () => {

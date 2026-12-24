@@ -1,5 +1,13 @@
 // Small samples in the shape of the real sources.
 
+/** A 200 response whose connection closes partway through the body, as fetch reports it. */
+export const cutOffResponse = () => new Response(new ReadableStream({
+  start(controller) {
+    controller.enqueue(new TextEncoder().encode('{"results": ['))
+    controller.error(new TypeError('terminated'))
+  }
+}))
+
 export const LEGISLATORS_CURRENT = `
 - id: { bioguide: C000127, govtrack: 300018, lis: S275, fec: [S8WA00194, H2WA01054], wikidata: Q22250 }
   name: { first: Maria, last: Cantwell, official_full: Maria Cantwell }
