@@ -6,11 +6,14 @@ const EMPTY: SearchGroups = { people: [], donors: [], committees: [], bills: [] 
 /**
  * Search as the reader types: grouped results from /api/search and, for a ZIP
  * code or a street address, the place from /api/place. Waits `delay` ms after
- * the last keystroke; a slower answer to an older query is dropped.
+ * the last keystroke; a slower answer to an older query is dropped. With
+ * `places: false` nothing is looked up as a place, so no text goes to the
+ * Census Geocoder.
  */
-export function useSearch(query: Readonly<Ref<string>>, options: { limit?: number, delay?: number } = {}) {
+export function useSearch(query: Readonly<Ref<string>>, options: { limit?: number, delay?: number, places?: boolean } = {}) {
   const limit = options.limit ?? 5
   const delay = options.delay ?? 200
+  const places = options.places ?? true
 
   const parsed = computed<ParsedQuery>(() => parseQuery(query.value))
   const groups = ref<SearchGroups>(EMPTY)
@@ -25,7 +28,7 @@ export function useSearch(query: Readonly<Ref<string>>, options: { limit?: numbe
   async function run(p: ParsedQuery, id: number) {
     const q = p.kind === 'zip' ? p.zip : p.kind === 'address' ? p.address : p.kind === 'text' ? p.text : ''
     const wantsText = p.kind === 'text' || p.kind === 'address'
-    const wantsPlace = p.kind === 'zip' || p.kind === 'address'
+    const wantsPlace = places && (p.kind === 'zip' || p.kind === 'address')
     const [g, pl] = await Promise.allSettled([
       wantsText ? $fetch<SearchGroups>('/api/search', { query: { q, limit } }) : Promise.resolve(EMPTY),
       wantsPlace ? $fetch<PlaceResult>('/api/place', { query: { q } }) : Promise.resolve(null)

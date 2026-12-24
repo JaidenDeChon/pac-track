@@ -41,7 +41,7 @@ const kinds = [
       <p class="mt-3">
         Use the
         <NuxtLink
-          to="/suggest"
+          to="/suggest?kind=error"
           class="underline"
         >suggestion form</NuxtLink>
         and choose to report an error. Include:

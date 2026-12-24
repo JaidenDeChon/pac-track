@@ -53,7 +53,10 @@ useSeoMeta({
           to="/suggest"
           class="underline"
         >suggestion form</NuxtLink>
-        stores what you send: the kind of report, the page, the source link, your message and, if you give one, your email address. Reviewers see these. Your email address is used only to follow up on your report and is never shown on the site.
+        stores what you send: the kind of report, the page, the position and issue you name, the source link, your message and, if you give one, your email address. Reviewers see these. Your email address is used only to follow up on your report and is never shown on the site.
+      </p>
+      <p class="mt-3">
+        To limit repeated submissions, the form counts how many come from one IP address in a short period. The address itself is not stored: it is turned into a one-way code that is deleted when the count starts over and is not linked to what you send.
       </p>
     </section>
 
