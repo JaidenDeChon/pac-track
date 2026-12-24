@@ -1,11 +1,11 @@
 import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { syncBills } from '../../ingest/jobs/congress-bills.ts'
-import { syncVotes } from '../../ingest/jobs/congress-votes.ts'
+import { senateMenuUrl, syncVotes } from '../../ingest/jobs/congress-votes.ts'
 import { prepare as electionResults } from '../../ingest/jobs/election-results.ts'
 import { CongressApi } from '../../ingest/lib/congress.ts'
-import { recordedSkips } from '../../ingest/lib/report.ts'
-import { BILL_ITEMS, BILL_LIST, fakeCongressFetch, SUMMARIES } from '../ingest/congress.fixtures'
+import { recordedSkips, recordedWarnings } from '../../ingest/lib/report.ts'
+import { BILL_ITEMS, BILL_LIST, fakeCongressFetch, SENATE_FILES, SUMMARIES } from '../ingest/congress.fixtures'
 import { createTestDb } from './harness'
 
 // Loads that get nowhere must fail the run (test/ingest/skips.test.ts has the rest).
@@ -55,6 +55,43 @@ describe('Congress jobs stopped by the request limit', () => {
     expect(api.exhausted).toBe(true)
     const { rows: [bills] } = await db.query<{ n: number }>('select count(*)::int as n from public.bills')
     expect(bills!.n).toBeGreaterThan(0)
+  })
+})
+
+describe('Senate votes the Senate site refuses', () => {
+  const refused = 'GET x: HTTP 403 (server: AkamaiGHost)'
+  const menu = senateMenuUrl(CONGRESS, 1)
+
+  /** Votes as syncVotes loads them, with senate.gov refusing every file after the first `allowed`. */
+  const refusingAfter = (allowed: number) => {
+    const asked: string[] = []
+    const getText = async (url: string) => {
+      asked.push(url)
+      if (asked.length > allowed) throw new Error(refused)
+      return SENATE_FILES[url] ?? null
+    }
+    const api = new CongressApi({ fetch: fakeCongressFetch(BILL_ITEMS, {}).fetch })
+    return { asked, votes: { api, getText, congresses: [CONGRESS], chambers: new Set<'house' | 'senate'>(['senate']), now: NOW } }
+  }
+  const senateVotes = async () => (await db.query<{ n: number }>(`select count(*)::int as n from public.roll_calls where chamber = 'upper'`)).rows[0]!.n
+
+  it('are a skip when none loaded', async () => {
+    const { asked, votes } = refusingAfter(0)
+    expect(await skipsFrom(() => syncVotes(db, votes))).toEqual([
+      { source: 'congress-votes', reason: `could not read every Senate vote (${refused}), and none loaded` }
+    ])
+    expect(asked).toEqual([menu])
+  })
+
+  it('stop the reading, keep what loaded, and are read by the next run', async () => {
+    const { asked, votes } = refusingAfter(2)
+    expect(await skipsFrom(() => syncVotes(db, votes))).toEqual([])
+    expect(asked).toHaveLength(3)
+    expect(await senateVotes()).toBe(1)
+    expect(recordedWarnings().at(-1)?.message).toContain(`could not read every Senate vote (${refused})`)
+
+    expect(await skipsFrom(() => syncVotes(db, refusingAfter(Infinity).votes))).toEqual([])
+    expect(await senateVotes()).toBe(2)
   })
 })
 
