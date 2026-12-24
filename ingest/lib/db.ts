@@ -14,6 +14,9 @@ export async function connect(url = process.env.DATABASE_URL): Promise<Db> {
   const client = ca
     ? new pg.Client({ connectionString: stripSslMode(url), ssl: { ca, rejectUnauthorized: true }, keepAlive: true })
     : new pg.Client({ connectionString: url, keepAlive: true })
+  // Without a listener, a connection lost between queries ends the process with
+  // no report. With one, the next query fails and the run reports it.
+  client.on('error', error => console.error(`database: connection lost: ${error.message}`))
   await client.connect()
   return client
 }
