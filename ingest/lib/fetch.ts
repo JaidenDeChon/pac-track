@@ -16,7 +16,7 @@ const FORBIDDEN = 403
  * and, from Cloudflare, whether it was a bot check ("cf-mitigated: challenge").
  * It tells a site that turns the ingest away apart from a wrong address.
  */
-function refusedBy(res: Response): string {
+export function refusedBy(res: Response): string {
   if (res.status !== FORBIDDEN) return ''
   const check = res.headers.get('cf-mitigated')
   const server = `server: ${res.headers.get('server') ?? 'not named'}`
