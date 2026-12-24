@@ -27,6 +27,7 @@ const amounts = [
   { name: 'Joint fundraising', detail: 'Money that reached the campaign through a joint fundraising committee: transfers in from the committee, and the campaign\'s share of each PAC\'s gift to it. A PAC gift routed this way is not counted as direct PAC money.' },
   { name: 'Self-funding', detail: 'The candidate\'s own contributions, loans and loan repayments, each as its own figure.' },
   { name: 'Coordinated party spending', detail: 'Spending by a party committee in coordination with the campaign.' },
+  { name: 'From the candidate\'s other campaigns', detail: 'Money from the candidate\'s own other campaign committees, such as an earlier campaign or a campaign for another office. It moves within the candidate\'s campaigns, so it is not counted as PAC money, and those committees are not listed as donors.' },
   { name: 'Outside spending for and against', detail: 'Independent expenditures supporting or opposing the candidate, made by spenders other than the campaign.' }
 ]
 </script>

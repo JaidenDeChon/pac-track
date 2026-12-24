@@ -39,6 +39,10 @@
       "path": "/officials"
     },
     {
+      "name": "Record page (Colin Allred, 2026)",
+      "path": "/officials/colin-allred?cycle=2026"
+    },
+    {
       "name": "Officeholder record",
       "path": "/officials/ruben-gallego"
     },
