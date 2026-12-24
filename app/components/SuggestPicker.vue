@@ -23,8 +23,17 @@ const items = computed(() => props.options(groups.value).map(option => ({
   onSelect: () => {
     pick.value = option
     picked.value = option.ref
+    void caretToEnd()
   }
 })))
+
+const root = useTemplateRef('root')
+/** Leaves the caret after a picked name, so typing continues it. */
+async function caretToEnd() {
+  await nextTick()
+  const input = root.value?.querySelector('input')
+  input?.setSelectionRange(input.value.length, input.value.length)
+}
 
 watch(text, (v) => {
   if (pick.value && v !== pick.value.label) {
@@ -35,7 +44,7 @@ watch(text, (v) => {
 </script>
 
 <template>
-  <div>
+  <div ref="root">
     <UInputMenu
       v-model="text"
       mode="autocomplete"
