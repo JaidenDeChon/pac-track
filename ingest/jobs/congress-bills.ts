@@ -215,10 +215,10 @@ export async function markSeen(db: Db, items: { item: string, seen_update: strin
   [json([...latest].map(([item, seen_update]) => ({ item, seen_update })))])
 }
 
-/** Pending items under these prefixes, newest change first. */
-export async function pendingItems(db: Db, prefixes: string[]): Promise<{ item: string, titles_count: number | null }[]> {
-  const { rows } = await db.query<{ item: string, titles_count: number | null }>(`
-    select item, titles_count from public.congress_sync
+/** Pending items under these prefixes, newest change first. `loaded`: an earlier version is stored. */
+export async function pendingItems(db: Db, prefixes: string[]): Promise<{ item: string, titles_count: number | null, loaded: boolean }[]> {
+  const { rows } = await db.query<{ item: string, titles_count: number | null, loaded: boolean }>(`
+    select item, titles_count, loaded_update is not null as loaded from public.congress_sync
     where item like any($1::text[]) and (loaded_update is null or loaded_update < seen_update)
     order by seen_update desc, item`,
   [prefixes.map(p => `${p}%`)])

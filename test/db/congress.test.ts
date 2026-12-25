@@ -285,6 +285,12 @@ describe('congress-votes', () => {
       where rc.chamber = 'upper' and rc.roll_number = 1 and p.slug = 'maria-cantwell'`)
     expect(rows).toEqual([{ yea: 2, nay: 2, as_of: '2025-02-12', position: 'nay' }])
 
+    // A vote never loaded is read before the ones fetched again.
+    await db.query(`update public.congress_sync set loaded_update = null where item = 'senate-vote/119/1/2'`)
+    calls.length = 0
+    await sync(new Date('2025-02-14T12:00:00Z'))
+    expect(calls.slice(1)).toEqual([vote1.replace('00001', '00002'), vote1])
+
     // Every run in the week fetches them again; after it, only the menu is read.
     calls.length = 0
     await sync(new Date('2025-02-16T12:00:00Z'))

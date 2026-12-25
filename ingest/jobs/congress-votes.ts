@@ -16,10 +16,12 @@ import { billItem, ensureBills, markLoaded, markSeen, pendingItems } from './con
 // Senate: www.senate.gov XML. The session's vote menu lists vote numbers; each
 // vote not loaded yet is fetched, and votes from the last SENATE_RECHECK_DAYS
 // days are fetched again, since the Senate keeps editing a vote file after the
-// vote (its modify_date moves, sometimes days later). www.senate.gov answered
-// HTTP 403 after several hundred files read without a pause (2026-12-24), so
-// files are read SENATE_INTERVAL_MS apart, and when one cannot be read the job
-// stops asking, keeps what it has, and leaves the rest to the next run.
+// vote (its modify_date moves, sometimes days later). www.senate.gov
+// answers HTTP 403 partway through a long read: after about 300 files without a
+// pause, and after about 650 and about 130 a second apart (2026-12-24 and 25).
+// So files are read SENATE_INTERVAL_MS apart, votes never loaded come before
+// those fetched again, and when a file cannot be read the job stops asking,
+// keeps what it has, and leaves the rest to the next run.
 // A vote is marked loaded only when its bill (if any) and every member resolve
 // to rows here; otherwise it is retried next run.
 //
@@ -31,8 +33,8 @@ const CONCURRENCY = Number(process.env.CONGRESS_CONCURRENCY) || 4
 const SENATE = 'https://www.senate.gov/legislative/LIS'
 /** Days after a Senate vote during which its file is fetched again each run. */
 export const SENATE_RECHECK_DAYS = 7
-/** Least time between two requests to www.senate.gov, ms. */
-const SENATE_INTERVAL_MS = 1000
+/** Least time between two requests to www.senate.gov, ms. At 5 s, 250 votes take about 21 minutes. */
+const SENATE_INTERVAL_MS = 5000
 /** Votes read before each write. */
 const SENATE_BATCH = 50
 const HOUSE_BATCH = 50
@@ -326,7 +328,7 @@ export function paced(get: GetText, intervalMs: number, sleep = wait): GetText {
 /**
  * Reads each session's vote menu and loads votes not loaded yet, plus votes
  * from the last SENATE_RECHECK_DAYS days (marked as seen now, so they are
- * pending again). When a file cannot be read it stops there and keeps the votes
+ * pending again, after those never loaded). When a file cannot be read it stops there and keeps the votes
  * read so far: a warning, or a skip when there are none.
  */
 export async function syncSenateVotes(db: Db, get: GetText, api: CongressApi, congresses: number[], people: PeopleIndex, now = new Date(), write = plainWrite): Promise<{ written: number, pending: number }> {
@@ -353,7 +355,7 @@ export async function syncSenateVotes(db: Db, get: GetText, api: CongressApi, co
         seen_update: !v.date || v.date >= recheckFrom ? now.toISOString() : v.date
       })))
     }
-    const pending = await pendingItems(db, [`senate-vote/${c}/`])
+    const pending = (await pendingItems(db, [`senate-vote/${c}/`])).sort((a, b) => Number(a.loaded) - Number(b.loaded))
     for (let start = 0; start < pending.length && !failure; start += SENATE_BATCH) {
       const records: RollCallRecord[] = []
       for (const p of pending.slice(start, start + SENATE_BATCH)) {
