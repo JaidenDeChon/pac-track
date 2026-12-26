@@ -1,4 +1,5 @@
-import { errorText, inTransaction, json, type Db, type JobResult } from '../lib/db.ts'
+import { attempts } from '../lib/attempts.ts'
+import { inTransaction, json, plainWrite, type Db, type JobResult, type Write } from '../lib/db.ts'
 import { refusedBy } from '../lib/fetch.ts'
 import { recordSkip, warn } from '../lib/report.ts'
 import { selected } from '../lib/selection.ts'
@@ -18,7 +19,7 @@ import { billItem, ensureBills, markLoaded, markSeen, pendingItems } from './con
 // days are fetched again, since the Senate keeps editing a vote file after the
 // vote (its modify_date moves, sometimes days later). www.senate.gov
 // answers HTTP 403 partway through a long read: after about 300 files without a
-// pause, and after about 650 and about 130 a second apart (2026-12-24 and 25).
+// pause, and after about 650, 130 and 24 a second apart (2026-12-24 to 26).
 // So files are read SENATE_INTERVAL_MS apart, votes never loaded come before
 // those fetched again, and when a file cannot be read the job stops asking,
 // keeps what it has, and leaves the rest to the next run.
@@ -40,10 +41,6 @@ const SENATE_BATCH = 50
 const HOUSE_BATCH = 50
 /** House votes that may fail to load in one run before the job stops asking for more. */
 const MAX_HOUSE_FAILURES = 25
-
-/** Wraps the writes of one batch, e.g. in a transaction of its own. */
-type Write = <T>(work: () => Promise<T>) => Promise<T>
-const plainWrite: Write = work => work()
 
 export interface RollCallRecord {
   item: string
@@ -550,33 +547,25 @@ export async function syncVotes(db: Db, opts: {
   const chambers = opts.chambers ?? new Set(['house', 'senate'])
   const index = await loadIndex(db, opts.congresses)
   let rows = 0
-  const errors: unknown[] = []
-  const attempt = async (work: () => Promise<void>) => {
-    try {
-      await work()
-    } catch (error) {
-      errors.push(error)
-    }
-  }
+  const steps = attempts()
   if (chambers.has('house')) {
-    await attempt(async () => {
+    await steps.run(async () => {
       const house = await syncHouseVotes(db, opts.api, opts.congresses, index, write)
       rows += house.written
       console.log(`congress-votes: House: ${opts.api.requests} API requests, ${house.pending} votes pending`)
     })
   }
   if (chambers.has('senate')) {
-    await attempt(async () => {
+    await steps.run(async () => {
       const senate = await syncSenateVotes(db, opts.getText, opts.api, opts.congresses, index, opts.now, write)
       rows += senate.written
       console.log(`congress-votes: Senate: ${senate.pending} votes pending`)
     })
   }
-  await attempt(async () => {
+  await steps.run(async () => {
     rows += await write(() => computeVoteStats(db))
   })
-  if (errors.length > 1) throw new AggregateError(errors, errors.map(errorText).join('; '))
-  if (errors.length) throw errors[0]
+  steps.rethrow()
   const { rows: [latest] } = await db.query<{ as_of: string | null }>(
     `select max(as_of)::text as as_of from public.roll_calls where jurisdiction = 'us'`)
   return { rows, asOf: latest?.as_of ?? null }

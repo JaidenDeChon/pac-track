@@ -1,4 +1,5 @@
-import { json, type Db, type JobResult } from '../lib/db.ts'
+import { attempts } from '../lib/attempts.ts'
+import { inTransaction, json, plainWrite, type Db, type JobResult, type Write } from '../lib/db.ts'
 import { recordSkip } from '../lib/report.ts'
 import {
   billPageUrl, billSlug, billType, BudgetExhausted, citation, CongressApi, congressNumbers, congressStartYear,
@@ -15,6 +16,9 @@ import {
 //    bill has short titles and their count changed): sponsor, text, CBO cost
 //    estimates. One or two requests per changed bill, newest changes first,
 //    within the run's request budget; the rest wait for the next run.
+//
+// Everything is saved as it is read. A list that cannot be read does not stop
+// the bill details, and its cursor stays put, so the next run reads it again.
 
 const CONCURRENCY = Number(process.env.CONGRESS_CONCURRENCY) || 4
 // Re-read this much of the list before the cursor, for items updated while a run read it.
@@ -404,7 +408,7 @@ export async function fetchBillDetail(api: CongressApi, item: string, storedTitl
 }
 
 /** Loads pending bill details within the budget. */
-export async function loadBillDetails(db: Db, api: CongressApi, congresses: number[]): Promise<{ written: number, pending: number, failed: number, cutShort: boolean }> {
+export async function loadBillDetails(db: Db, api: CongressApi, congresses: number[], write = plainWrite): Promise<{ written: number, pending: number, failed: number, cutShort: boolean }> {
   const pending = await pendingItems(db, congresses.map(c => `bill/${c}/`))
   let written = 0
   let failed = 0
@@ -422,7 +426,7 @@ export async function loadBillDetails(db: Db, api: CongressApi, congresses: numb
         return null
       }
     })
-    written += await writeBillDetails(db, results.filter(d => d !== null))
+    written += await write(() => writeBillDetails(db, results.filter(d => d !== null)))
     if (exhausted) {
       cutShort = true
       break
@@ -432,32 +436,43 @@ export async function loadBillDetails(db: Db, api: CongressApi, congresses: numb
   return { written, pending: left, failed, cutShort: cutShort || (api.exhausted && left > 0) }
 }
 
-/** The whole bills sync. Stops cleanly when the request budget runs out; the rest waits for the next run. */
-export async function syncBills(db: Db, api: CongressApi, congresses: number[], now = new Date()): Promise<JobResult> {
+/**
+ * The whole bills sync. Stops cleanly when the request budget runs out; the rest
+ * waits for the next run. When a list cannot be read the details still load, and
+ * the error is thrown at the end, so the job still fails.
+ */
+export async function syncBills(db: Db, api: CongressApi, congresses: number[], now = new Date(), write = plainWrite): Promise<JobResult> {
   let rows = 0
   const listed = new Set<number>()
   let cutShort = false
-  try {
-    for (const c of congresses) {
-      rows += await listBills(db, api, c, now)
-      listed.add(c)
+  const steps = attempts()
+  await steps.run(async () => {
+    try {
+      for (const c of congresses) {
+        rows += await listBills(db, api, c, now)
+        listed.add(c)
+      }
+      // Summaries attach to bills, so only for Congresses whose bill list is fully read.
+      for (const c of congresses.filter(c => listed.has(c))) {
+        const { written, unmatched } = await listSummaries(db, api, c, now)
+        rows += written
+        if (unmatched) console.warn(`congress-bills: ${unmatched} CRS summaries for bills Congress.gov did not return (Congress ${c})`)
+      }
+    } catch (error) {
+      if (!(error instanceof BudgetExhausted)) throw error
+      cutShort = true
+      console.warn(`congress-bills: ${error.message} while reading lists; the rest waits for the next run`)
     }
-    // Summaries attach to bills, so only for Congresses whose bill list is fully read.
-    for (const c of congresses.filter(c => listed.has(c))) {
-      const { written, unmatched } = await listSummaries(db, api, c, now)
-      rows += written
-      if (unmatched) console.warn(`congress-bills: ${unmatched} CRS summaries for bills Congress.gov did not return (Congress ${c})`)
-    }
-  } catch (error) {
-    if (!(error instanceof BudgetExhausted)) throw error
-    cutShort = true
-    console.warn(`congress-bills: ${error.message} while reading lists; the rest waits for the next run`)
-  }
-  const details = await loadBillDetails(db, api, congresses)
-  rows += details.written
-  console.log(`congress-bills: ${api.requests} API requests, ${details.pending} bills awaiting detail, ${details.failed} failed`)
+  })
+  await steps.run(async () => {
+    const details = await loadBillDetails(db, api, congresses, write)
+    rows += details.written
+    cutShort ||= details.cutShort
+    console.log(`congress-bills: ${api.requests} API requests, ${details.pending} bills awaiting detail, ${details.failed} failed`)
+  })
+  steps.rethrow()
   // A backlog the next run continues is normal; a run that got nowhere is not.
-  if (!rows && (cutShort || details.cutShort)) recordSkip('congress-bills', 'the Congress.gov request budget or hourly limit ran out before anything loaded')
+  if (!rows && cutShort) recordSkip('congress-bills', 'the Congress.gov request budget or hourly limit ran out before anything loaded')
 
   const { rows: [latest] } = await db.query<{ as_of: string | null }>(
     `select max(as_of)::text as as_of from public.bills where jurisdiction = 'us' and session = any($1::text[])`,
@@ -468,6 +483,13 @@ export async function syncBills(db: Db, api: CongressApi, congresses: number[], 
 /** Run order: see ingest/run.ts. After legislators (sponsors are people). */
 export const order = 50
 
-export async function run(db: Db): Promise<JobResult> {
-  return syncBills(db, CongressApi.fromEnv(), congressNumbers())
+/** Reads and stores the lists and details as they arrive, each batch of details in a transaction of its own. */
+export async function prepare(db: Db): Promise<JobResult> {
+  const write: Write = work => inTransaction(db, work)
+  return syncBills(db, CongressApi.fromEnv(), congressNumbers(), new Date(), write)
+}
+
+/** Nothing is left to write: prepare stored everything. */
+export async function load(_db: Db, stored: JobResult): Promise<JobResult> {
+  return stored
 }
