@@ -11,7 +11,7 @@ export default defineEventHandler(async (event): Promise<LatestResult> => {
 
   const result = await latestForSeats(event, seats)
   const complete = result.officials.every(o => o.votes.rows && o.contributions.rows && o.outside.rows)
-  // Data changes once a night, after the ingest. An answer with a part missing is not kept.
-  setResponseHeader(event, 'Cache-Control', complete ? 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' : 'no-store')
+  // An answer with a part missing is not kept.
+  setResponseHeader(event, 'Cache-Control', complete ? NIGHTLY_CACHE : 'no-store')
   return result
 })

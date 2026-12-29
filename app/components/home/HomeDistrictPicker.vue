@@ -18,6 +18,10 @@ const props = defineProps<{
 }>()
 defineEmits<{ pick: [key: string | null] }>()
 
+const choices = computed(() => [
+  { key: null, label: 'Not sure', detail: `Show all ${props.options.length}` },
+  ...props.options.map(o => ({ key: o.key, label: o.label, detail: shareLabel(o.land_share) }))
+])
 const inStates = computed(() => props.states.length > 1 ? ` in ${props.states.map(stateName).join(' and ')}` : '')
 </script>
 
@@ -37,51 +41,22 @@ const inStates = computed(() => props.states.length > 1 ? ` in ${props.states.ma
       />
     </h2>
     <div
-      class="-mx-1 mt-2 flex gap-2 overflow-x-auto p-1"
+      class="-mx-1.5 mt-1.5 flex gap-2 overflow-x-auto p-1.5"
       role="group"
       aria-label="Your district"
     >
-      <button
-        type="button"
-        class="home-district"
-        :class="{ on: !picked }"
-        :aria-pressed="!picked"
-        @click="$emit('pick', null)"
+      <UButton
+        v-for="c in choices"
+        :key="c.key ?? 'all'"
+        :color="c.key === picked ? 'primary' : 'neutral'"
+        :variant="c.key === picked ? 'solid' : 'outline'"
+        :aria-pressed="c.key === picked"
+        class="h-14 min-w-32 flex-none flex-col items-start justify-center gap-0.5 px-3"
+        @click="$emit('pick', c.key)"
       >
-        <span class="font-semibold">Not sure</span>
-        <span class="text-xs text-toned">Show all {{ options.length }}</span>
-      </button>
-      <button
-        v-for="o in options"
-        :key="o.key"
-        type="button"
-        class="home-district"
-        :class="{ on: o.key === picked }"
-        :aria-pressed="o.key === picked"
-        @click="$emit('pick', o.key)"
-      >
-        <span class="font-semibold">{{ o.label }}</span>
-        <span class="text-xs text-toned">{{ shareLabel(o.land_share) }}</span>
-      </button>
+        <span class="font-semibold">{{ c.label }}</span>
+        <span class="text-xs font-normal">{{ c.detail }}</span>
+      </UButton>
     </div>
   </section>
 </template>
-
-<style scoped>
-.home-district {
-  display: grid;
-  flex: none;
-  gap: 2px;
-  min-width: 8rem;
-  padding: 8px 12px;
-  border: 1px solid var(--pt-rule);
-  border-radius: 10px;
-  background: var(--pt-surface);
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--pt-duration-fade), border-color var(--pt-duration-fade);
-}
-.home-district:hover, .home-district.on { background: var(--pt-surface-2); }
-.home-district.on { border-color: var(--pt-ink); }
-</style>

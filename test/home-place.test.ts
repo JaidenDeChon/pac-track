@@ -132,6 +132,10 @@ describe('HOME_BOOT_SCRIPT', () => {
     expect(boot(JSON.stringify(place({ shape: { cards: 4, picker: true } })))).toEqual({ home: 'officials', homeCards: 4, homePicker: true })
   })
 
+  it('holds the usual space for a place saved without a shape', () => {
+    expect(boot(JSON.stringify({ zip: '85016' }))).toEqual({ home: 'officials', homeCards: 3, homePicker: false })
+  })
+
   it('marks nothing on a first visit or with broken storage, and leaves a search as a search', () => {
     expect(boot(null)).toEqual({})
     expect(boot('{oops')).toEqual({})
