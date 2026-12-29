@@ -1,0 +1,32 @@
+record at 600: frame 570, needs 487
+race at 600: frame 402, needs 326
+bill at 600: frame 402, needs 326
+donor at 600: frame 458, needs 405
+record at 340: frame 570, needs 487
+race at 340: frame 402, needs 326
+bill at 340: frame 402, needs 371
+record at 300: frame 570, needs 583
+race at 300: frame 402, needs 384
+bill at 300: frame 402, needs 371
+donor at 340: frame 458, needs 433
+ok follow: keyboard only, copies the address, gives focus back, and the page names its feed
+donor at 300: frame 458, needs 498
+lobbying at 600: frame 402, needs 342
+firm at 600: frame 346, needs 288
+  /officials/ruben-gallego: 8 entries
+  /donors/national-association-of-realtors-political-action-committee: 2 entries
+ok feeds are well-formed, and pages without one have no button
+  chromium: {"origin":"null","storage":"refused","fonts":4}
+ok colors: the select changes the frame and the code
+ok another site, chromium: an embed shows with its fonts and nothing else to reach; our other pages are refused
+lobbying at 340: frame 402, needs 392
+firm at 340: frame 346, needs 330
+ok a link in an embed opens the page in a new tab
+  firefox: {"origin":"null","storage":"refused","fonts":4}
+lobbying at 300: frame 402, needs 392
+firm at 300: frame 346, needs 330
+ok an address with no card says so in the frame
+ok another site, firefox: an embed shows with its fonts and nothing else to reach; our other pages are refused
+PROBLEMS
+record embed at 300 is 12px too tall
+donor embed at 300 is 39px too tall
