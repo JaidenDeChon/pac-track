@@ -1,4 +1,5 @@
 import type { BillListItem } from '#shared/types/bill'
+import { toBillListItem } from '#shared/utils/bills'
 import { billFixture } from '../../fixtures/bill-us-119-s-1582'
 
 /**
@@ -7,7 +8,6 @@ import { billFixture } from '../../fixtures/bill-us-119-s-1582'
  * DESIGN DRAFT: the one fixture bill, until bill pages read the database.
  */
 export default defineEventHandler((event): BillListItem[] => {
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
-  return [billFixture].map(({ jurisdiction, congress, bill_type, slug, label, short_title, title, status }) =>
-    ({ jurisdiction, congress, bill_type, slug, label, short_title, title, status }))
+  setResponseHeader(event, 'Cache-Control', NIGHTLY_CACHE_CONTROL)
+  return [billFixture].map(toBillListItem)
 })
