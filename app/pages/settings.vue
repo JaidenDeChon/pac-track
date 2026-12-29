@@ -9,15 +9,14 @@ const zipForm = useTemplateRef<{ focus: () => void }>('zipForm')
 const savedZip = useTemplateRef<HTMLElement>('savedZip')
 const zipStatus = ref('')
 
-/** Saving or removing the ZIP code swaps what is there, so focus moves to what took its place. */
-async function onZipSaved() {
-  zipStatus.value = 'ZIP code saved'
-  await nextTick()
-  savedZip.value?.focus()
-}
+// Saving or removing the ZIP code swaps what is there, so focus moves to what took its place. Reset keeps it.
+watch(() => place.value?.zip, (zip) => {
+  zipStatus.value = zip ? `ZIP code ${zip} saved` : 'ZIP code removed'
+  if (zip) savedZip.value?.focus()
+}, { flush: 'post' })
+
 async function removeZip() {
   clear()
-  zipStatus.value = 'ZIP code removed'
   await nextTick()
   zipForm.value?.focus()
 }
@@ -144,7 +143,6 @@ const periods = [
       <HomeZipForm
         v-else
         ref="zipForm"
-        @saved="onZipSaved"
       />
       <p
         role="status"

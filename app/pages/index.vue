@@ -35,12 +35,11 @@ const showsSearch = computed(() => !ready.value || !showsOfficials.value)
 const officials = useTemplateRef<{ focus: () => void }>('officials')
 const zipForm = useTemplateRef<{ focus: () => void }>('zipForm')
 
-/** Saving or removing the ZIP code swaps the view, so focus moves to the start of the new one. */
-async function focusView() {
-  await nextTick()
-  if (showsOfficials.value) officials.value?.focus()
+// Saving or removing the ZIP code swaps the view, so focus moves to the start of the new one.
+watch(() => Boolean(homePlace.value), (saved) => {
+  if (saved) officials.value?.focus()
   else zipForm.value?.focus()
-}
+}, { flush: 'post' })
 
 const isPlace = computed(() => parsed.value.kind === 'zip' || parsed.value.kind === 'address')
 
@@ -98,10 +97,7 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
         <p class="mt-1 mb-4 text-sm text-toned">
           Enter your ZIP code to open this page with your senators and representative, and their newest votes and money.
         </p>
-        <HomeZipForm
-          ref="zipForm"
-          @saved="focusView"
-        />
+        <HomeZipForm ref="zipForm" />
       </section>
 
       <section
@@ -271,7 +267,6 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
       ref="officials"
       :ready="ready"
       :class="{ 'home-booting-officials': !ready }"
-      @removed="focusView"
     />
   </div>
 </template>

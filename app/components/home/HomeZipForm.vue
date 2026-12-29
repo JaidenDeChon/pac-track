@@ -7,6 +7,7 @@ import { parseQuery } from '#shared/utils/search'
 import { ZIP_INPUT_LENGTH } from '#shared/utils/seats'
 import type { SaveZipResult } from '~/composables/useHomePlace'
 
+/** Not sent when saving takes this form off the page; a page that swaps it out watches the place instead. */
 const emit = defineEmits<{ saved: [] }>()
 
 const { save } = useHomePlace()
