@@ -24,50 +24,48 @@ defineProps<{
     class="card"
     :aria-labelledby="official ? `official-${official.slug}` : undefined"
   >
-    <header class="flex h-14 items-center gap-3">
+    <header class="flex h-18 items-center gap-3">
       <template v-if="official">
         <span
-          class="grid size-12 shrink-0 place-items-center rounded-lg border-b-3 border-(--party) bg-elevated font-display text-xl text-muted"
+          class="grid size-14 shrink-0 place-items-center rounded-lg border-b-3 border-(--party) bg-elevated font-display text-2xl text-toned"
           :class="partyInfo(official.party).cls"
           aria-hidden="true"
         >{{ initials(official.name) }}</span>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center justify-between gap-2">
-            <h2
-              :id="`official-${official.slug}`"
-              class="truncate text-base leading-snug font-semibold"
+        <div class="min-w-0">
+          <h2
+            :id="`official-${official.slug}`"
+            class="truncate text-base leading-snug font-semibold"
+          >
+            <NuxtLink
+              :to="personHref(official.slug)"
+              class="underline"
             >
-              <NuxtLink
-                :to="personHref(official.slug)"
-                class="underline"
-              >
-                {{ official.name }}
-              </NuxtLink>
-            </h2>
+              {{ official.name }}
+            </NuxtLink>
+          </h2>
+          <p class="truncate text-xs text-muted">
+            {{ office }}
+          </p>
+          <p class="mt-1.5 flex items-center gap-1.5">
+            <PartyChip :party="official.party" />
             <span
               v-if="possible && possible > 1"
               class="rounded-full border border-default px-2 text-xs leading-5 whitespace-nowrap text-toned"
             >1 of {{ possible }} possible</span>
-          </div>
-          <p class="mt-1 flex items-center gap-1.5 text-xs text-muted">
-            <PartyChip
-              :party="official.party"
-              class="flex-none"
-            />
-            <span class="truncate">{{ office }}</span>
           </p>
         </div>
       </template>
       <template v-else>
-        <USkeleton class="size-12 shrink-0 rounded-lg" />
+        <USkeleton class="size-14 shrink-0 rounded-lg" />
         <div class="space-y-2">
           <USkeleton class="h-4 w-36" />
-          <USkeleton class="h-4 w-48" />
+          <USkeleton class="h-3 w-40" />
+          <USkeleton class="h-4 w-24" />
         </div>
       </template>
     </header>
 
-    <div class="mt-4 grid gap-5">
+    <div class="mt-4 grid grid-cols-1 gap-5">
       <HomeLatestList
         title="Newest votes"
         note="Roll-call votes, where each member's vote is recorded by name. Voice votes are not."

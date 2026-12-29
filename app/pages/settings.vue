@@ -3,12 +3,7 @@ useSeoMeta({ title: 'Settings' })
 
 const { settings, save, reset } = useSettings()
 const { place, clear } = useHomePlace()
-
-// The page is drawn on the server first, where no ZIP code is known.
-const ready = ref(!useNuxtApp().isHydrating)
-onMounted(() => {
-  ready.value = true
-})
+const ready = usePageReady()
 
 function resetAll() {
   reset()

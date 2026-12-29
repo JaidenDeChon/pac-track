@@ -18,12 +18,8 @@ useHead({ script: [{ innerHTML: HOME_BOOT_SCRIPT }] })
 const route = useRoute()
 const router = useRouter()
 
-// The prerendered file has no query and no saved ZIP code, so both are read once it is running. A reader who
-// comes from another page of the site has them at once.
-const ready = ref(!useNuxtApp().isHydrating)
-onMounted(() => {
-  ready.value = true
-})
+// The prerendered file has no query and no saved ZIP code, so both are read once it is running.
+const ready = usePageReady()
 const q = computed(() => (ready.value && typeof route.query.q === 'string' ? route.query.q : ''))
 const field = ref('')
 watch(q, (v) => {
@@ -67,6 +63,7 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
 
       <form
         role="search"
+        aria-label="Search by name, ZIP code or address"
         class="flex max-w-2xl gap-2"
         @submit.prevent="submit"
       >
