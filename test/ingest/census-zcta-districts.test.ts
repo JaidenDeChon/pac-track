@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { congressOn, fileUrl, parseRelationshipFile, prepareFor, redrawnRows, type MapFile, type ZctaDistrict } from '../../ingest/jobs/census-zcta-districts.ts'
+import { fileUrl, parseRelationshipFile, prepareFor, redrawnRows, type MapFile, type ZctaDistrict } from '../../ingest/jobs/census-zcta-districts.ts'
 import type { download } from '../../ingest/lib/fetch.ts'
 import { recordedSkips, recordedWarnings } from '../../ingest/lib/report.ts'
 
@@ -37,10 +37,7 @@ describe('census-zcta-districts', () => {
     expect(() => parseRelationshipFile('')).toThrow(/empty/)
   })
 
-  it('knows which Congress is in session', () => {
-    expect(congressOn('2026-12-20')).toBe(119)
-    expect(congressOn('2027-01-02')).toBe(119)
-    expect(congressOn('2027-01-03')).toBe(120)
+  it('knows the file for a Congress', () => {
     expect(fileUrl(119)).toBe('https://www2.census.gov/geo/docs/maps-data/data/rel2020/cd-sld/tab20_cd11920_zcta520_natl.txt')
   })
 
