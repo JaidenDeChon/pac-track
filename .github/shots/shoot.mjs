@@ -221,6 +221,21 @@ check('change and remove, by keyboard', async () => {
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'INPUT')
   assert.equal(await page.evaluate(() => localStorage.getItem('pt-home-place')), null)
 })
+check('a list that could not be read says Unavailable, an empty one says none', async () => {
+  const page = await saved('desktop', 'light', '85004')
+  await page.route('**/api/officials/latest**', async (r) => {
+    const res = await r.fetch()
+    const body = await res.json()
+    body.officials[0].contributions.rows = null
+    body.officials[0].outside.rows = []
+    await r.fulfill({ response: res, json: body })
+  })
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByText('Unavailable').first().waitFor()
+  await page.getByText(/^None on file as of/).first().waitFor()
+  await audit(page, 'missing')
+  await shot(page, 'missing-desktop-light')
+})
 check('a failed load says so, and tries again', async () => {
   const known = problems.length
   const page = await saved('desktop', 'light', '85004')
@@ -228,6 +243,7 @@ check('a failed load says so, and tries again', async () => {
   await page.route('**/api/officials/latest**', r => failing ? r.fulfill({ status: 500 }) : r.continue())
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByText('Your officials could not be loaded.').waitFor()
+  await shot(page, 'failed-desktop-light', {})
   failing = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('link', { name: 'Mark Kelly', exact: true }).waitFor()
