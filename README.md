@@ -38,9 +38,10 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 | `fec-candidates` | Candidates, races (specials under their own `-special` slug), candidacies; joins former members' new FEC IDs to the member | FEC bulk candidate master |
 | `fec-committees` | Committees, candidate-committee links | FEC bulk committee files |
 | `fec-outside-spending` | Independent expenditures | FEC bulk 24/48-hour reports; regular-report Schedule E from api.open.fec.gov (needs `API_DATA_GOV_KEY`, else notices only and the run fails) |
-| `fec-summaries` | Each candidate committee's own report totals (unitemized individual money included), as their own figures | FEC bulk candidate summary file (weball) |
+| `fec-summaries` | Each candidate committee's own report totals (unitemized individual money included), as their own figures; each PAC and party committee's reported total receipts | FEC bulk candidate and PAC summary files (weball, webk) |
 | `election-results` | Unofficial general-election results for House and Senate races; a winner call counts only where it matches the state's own count | civicAPI (keyless, attribution required) and pushbuild/us-2026-election-results (CC0, state results feeds) |
 | `fec-contributions` | Donors, contributions, conduit earmarks, joint fundraising, self-funding, coordinated party spending, rollups | FEC bulk indiv, pas2 and oth files (DuckDB) |
+| `fec-committee-funding` | Who funds each PAC, party and other committee (all but House and Senate campaigns): the 50 largest givers of each kind, and totals over all of them | The indiv and oth Parquet files `fec-contributions` made in the same run; downloaded only when they are missing |
 | `az-contributions` | Arizona candidate committees, candidates, donors, contributions, reports, rollups | See The Money API (Arizona Secretary of State; no key) |
 | `congress-bills` | Bills, CRS summaries, CBO estimates | api.congress.gov |
 | `congress-votes` | Roll calls and member votes | api.congress.gov, senate.gov |
@@ -53,7 +54,7 @@ Variables:
 |---|---|
 | `FEC_CYCLES` | FEC cycles, e.g. `2024,2026`; default the current one |
 | `ELECTION_YEARS` | Election years for `election-results`, e.g. `2026`; default the latest general election that has passed |
-| `INGEST_PARQUET_DIR` | Where `fec-contributions` keeps Parquet; default `.cache/parquet` |
+| `INGEST_PARQUET_DIR` | Where `fec-contributions` keeps Parquet, and `fec-committee-funding` reads it; default `.cache/parquet` |
 | `API_DATA_GOV_KEY` | api.data.gov key, for api.congress.gov and api.open.fec.gov |
 | `OPENFEC_MAX_REQUESTS` | OpenFEC request budget per run; default 900, spaced to stay under its 60 a minute |
 | `CONGRESS_NUMBERS` | Congresses to add to the current one, e.g. `118` |

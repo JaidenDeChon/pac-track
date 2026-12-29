@@ -7,7 +7,7 @@
 import type { OfficialRecord } from '#shared/types/official'
 import type { PageOutputs } from '~/composables/usePageOutputs'
 import { CURRENT_CYCLE } from '#shared/utils/period'
-import { NAMED_DONORS_NOTE } from '~/utils/exports/official'
+import { NAMED_DONORS_NOTE } from '~/utils/exports/common'
 import { isoToday, officialProfile, partyInfo, personInitials, STATUS_LABELS } from '~/utils/record'
 
 const props = defineProps<{

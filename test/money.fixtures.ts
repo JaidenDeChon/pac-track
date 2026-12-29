@@ -1,5 +1,5 @@
 import type { CampaignSummary, CommitteeDonor, IndividualDonor, JurisdictionMoney, MoneyTotals, OfficialRecord } from '../shared/types/official'
-import type { DonorProfile, DonorRecipient } from '../shared/types/donor'
+import type { DonorFunding, DonorProfile, DonorRecipient } from '../shared/types/donor'
 import type { RaceCandidate, RaceRecord } from '../shared/types/race'
 
 const AS_OF = '2026-12-20'
@@ -87,6 +87,23 @@ export const donor: DonorProfile = {
   ],
   gift_months: [{ month: '2026-02', amount: 5000, count: 1, as_of: AS_OF, filing_id: '2030315' }],
   spend_months: [{ month: '2026-10', supports: 90_000, opposes: 0, count: 2, as_of: '2026-12-29', filing_id: '2001198' }]
+}
+
+/** One named donor, one employer, and a committee whose filings give its name and no FEC ID, by two kinds of money. */
+export const funding: DonorFunding = {
+  cycle: 2026,
+  jurisdiction: 'us',
+  loaded_as_of: AS_OF,
+  candidate: null,
+  reported: { receipts: 90_000, coverage_end_on: '2026-11-23', as_of: AS_OF, source_file: 'webk26' },
+  lists: [
+    { giver: 'individual', money: 'direct', amount: 3500, gifts: 1, funders: 1, last_on: '2025-03-01', as_of: AS_OF, filing_id: FILING,
+      rows: [{ name: NAMED_DONOR.name, employer: NAMED_DONOR.employer!, occupation: NAMED_DONOR.occupation!, amount: 3500, gifts: 1, filing_id: FILING }] },
+    { giver: 'employer', money: 'direct', amount: 900, gifts: 3, funders: 2, last_on: '2025-04-01', as_of: AS_OF, filing_id: FILING,
+      rows: [{ name: 'RETIRED', amount: 700, gifts: 2, first_on: '2025-03-01', last_on: '2025-04-01', filing_id: FILING }] },
+    { giver: 'committee', money: 'transfer', amount: 40_000, gifts: 2, funders: 1, last_on: '2025-05-01', as_of: AS_OF, filing_id: FILING,
+      rows: [{ name: 'EASTERN STATES PAC', slug: 'eastern-states-pac', fec_id: 'C00000002', linked_by_name: true, amount: 40_000, gifts: 2, filing_id: FILING }] }
+  ]
 }
 
 const candidate = (over: Partial<RaceCandidate>): RaceCandidate => ({

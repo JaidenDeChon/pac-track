@@ -8,6 +8,7 @@ const contents = [
   { id: 'separate-amounts', label: 'Separate amounts' },
   { id: 'individuals', label: 'Individual contributions' },
   { id: 'donors', label: 'Donor names and matching' },
+  { id: 'funded-by', label: 'Who funds a committee' },
   { id: 'outside-spending', label: 'Outside spending' },
   { id: 'records', label: 'People and their records' },
   { id: 'data-dates', label: 'Data dates and filing IDs' },
@@ -141,6 +142,27 @@ const amounts = [
             class="underline"
           >error report form</NuxtLink>.
         </li>
+      </ul>
+    </section>
+
+    <section
+      id="funded-by"
+      aria-labelledby="h-funded-by"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="h-funded-by"
+        class="font-heading text-xl"
+      >
+        Who funds a committee
+      </h2>
+      <ul class="mt-3 list-disc space-y-1.5 ps-5">
+        <li>"Funded by" on a PAC or party committee's page comes from the money that committee reported receiving, in the FEC's bulk files. A House or Senate campaign's receipts are on the candidate's page.</li>
+        <li>Contributions, contributions through conduits and transfers in are separate amounts. Refunds reduce the same donor's gifts.</li>
+        <li>Individuals are named when they gave the committee $1,000 or more in a cycle. Everyone else is counted by reported employer.</li>
+        <li>The 50 largest donors of each kind are listed. The totals count all of them.</li>
+        <li>When a filing names a PAC without its FEC ID, the PAC is linked only if no other committee has the same name.</li>
+        <li>"Total receipts reported" is the committee's own figure. It can be larger than the itemized amounts, because it includes small gifts, loans, and entries the FEC has not coded for its bulk files yet.</li>
       </ul>
     </section>
 
