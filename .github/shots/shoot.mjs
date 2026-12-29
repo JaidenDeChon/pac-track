@@ -249,6 +249,9 @@ check('a failed load says so, and tries again', async () => {
   await page.getByRole('link', { name: 'Mark Kelly', exact: true }).waitFor()
   problems.splice(known, problems.length, ...problems.slice(known).filter(p => !/status of 500/.test(p)))
 })
-await Promise.all(jobs.map(job => job().catch(e => problems.push(e.message))))
+const AT_ONCE = 6
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (let job = jobs.shift(); job; job = jobs.shift()) await job().catch(e => problems.push(e.message))
+}))
 await browser.close()
 console.log(problems.length ? `PROBLEMS\n${[...new Set(problems)].join('\n')}` : 'NO PROBLEMS')
