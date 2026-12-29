@@ -31,3 +31,6 @@ export const STATES_WITHOUT_SENATORS: ReadonlySet<string> = new Set(['as', 'dc',
 
 /** Digits of a ZIP code sent to look up its districts. The full ZIP code stays in the browser. */
 export const ZIP_PREFIX_LENGTH = 3
+
+/** The longest ZIP code a reader can type: ZIP+4, of which the first five digits are used. */
+export const ZIP_INPUT_LENGTH = '85001-1234'.length

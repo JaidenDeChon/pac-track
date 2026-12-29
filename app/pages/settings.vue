@@ -5,6 +5,23 @@ const { settings, save, reset } = useSettings()
 const { place, clear } = useHomePlace()
 const ready = usePageReady()
 
+const zipForm = useTemplateRef<{ focus: () => void }>('zipForm')
+const savedZip = useTemplateRef<HTMLElement>('savedZip')
+const zipStatus = ref('')
+
+/** Saving or removing the ZIP code swaps what is there, so focus moves to what took its place. */
+async function onZipSaved() {
+  zipStatus.value = 'ZIP code saved'
+  await nextTick()
+  savedZip.value?.focus()
+}
+async function removeZip() {
+  clear()
+  zipStatus.value = 'ZIP code removed'
+  await nextTick()
+  zipForm.value?.focus()
+}
+
 function resetAll() {
   reset()
   clear()
@@ -110,17 +127,31 @@ const periods = [
         v-if="ready && place"
         class="flex items-center gap-3"
       >
-        <span>ZIP code <b class="font-semibold">{{ place.zip }}</b></span>
+        <span
+          ref="savedZip"
+          tabindex="-1"
+          class="outline-none"
+        >ZIP code <b class="font-semibold">{{ place.zip }}</b></span>
         <UButton
           color="neutral"
           variant="outline"
           size="sm"
           label="Remove"
           aria-label="Remove ZIP code"
-          @click="clear"
+          @click="removeZip"
         />
       </div>
-      <HomeZipForm v-else />
+      <HomeZipForm
+        v-else
+        ref="zipForm"
+        @saved="onZipSaved"
+      />
+      <p
+        role="status"
+        class="sr-only"
+      >
+        {{ zipStatus }}
+      </p>
     </section>
 
     <UButton

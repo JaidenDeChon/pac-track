@@ -4,6 +4,7 @@
  * The ZIP code is saved in the browser and never sent (composables/useHomePlace.ts).
  */
 import { parseQuery } from '#shared/utils/search'
+import { ZIP_INPUT_LENGTH } from '#shared/utils/seats'
 import type { SaveZipResult } from '~/composables/useHomePlace'
 
 const emit = defineEmits<{ saved: [] }>()
@@ -55,7 +56,7 @@ defineExpose({ focus })
           v-model="zip"
           inputmode="numeric"
           autocomplete="postal-code"
-          maxlength="10"
+          :maxlength="ZIP_INPUT_LENGTH"
           size="lg"
           class="w-32"
           @update:model-value="error = undefined"
