@@ -74,6 +74,30 @@ describe('campaignReport', () => {
     expect(r.cashEnd).toBe(400)
     expect(r.parts.find(p => p.key === 'individual_contributions')?.amount).toBe(1100)
   })
+  it('counts a campaign once when the FEC lists it under two candidate IDs', () => {
+    const r = campaignReport([summary({ fec_candidate_id: 'H0AZ07043' }), summary({ fec_candidate_id: 'S0AZ00139' })])!
+    expect(r.receipts).toBe(1000)
+    expect(r.disbursements).toBe(800)
+    expect(r.parts.find(p => p.key === 'committee_contributions')?.amount).toBe(300)
+    expect(r.candidateIds).toEqual(['H0AZ07043', 'S0AZ00139'])
+  })
+  it('keeps the fuller row when one candidate ID also covers a second committee', () => {
+    const r = campaignReport([
+      summary({ fec_candidate_id: 'H0AZ07043', cash_start: 200 }),
+      summary({ fec_candidate_id: 'S0AZ00139', cash_start: 200, receipts: 1300, individual_contributions: 900, cash_end: 450 })
+    ])!
+    expect(r.receipts).toBe(1300)
+    expect(r.cashEnd).toBe(450)
+  })
+  it('adds two campaigns that raised their own money in one cycle', () => {
+    const house = summary({ fec_candidate_id: 'H0AZ07043', receipts: 250, individual_contributions: 200, committee_contributions: 50, cash_end: 10 })
+    expect(campaignReport([summary({}), house])!.receipts).toBe(1250)
+  })
+  it('does not treat zeros as a match', () => {
+    const house = summary({ fec_candidate_id: 'H0AZ07043', receipts: 250, individual_contributions: 250, committee_contributions: 0, cash_end: 0 })
+    const senate = summary({ receipts: 700, individual_contributions: 700, committee_contributions: 0, cash_end: 0 })
+    expect(campaignReport([house, senate])!.receipts).toBe(950)
+  })
   it('returns null with no reports', () => {
     expect(campaignReport([])).toBeNull()
   })
