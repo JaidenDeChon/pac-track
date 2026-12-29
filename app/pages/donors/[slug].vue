@@ -12,6 +12,7 @@ import { titleCaseName } from '~/utils/record'
 import { donorCard } from '~/utils/shareCards'
 
 const { profile, cycle, setCycle } = await useDonorProfile()
+const { funding, loading: fundingLoading } = await useDonorFunding(() => profile.value?.committee.slug ?? '', () => cycle.value)
 const periodLabel = computed(() => periodName(cycle.value))
 const empty = computed(() => {
   const t = profile.value?.totals
@@ -88,10 +89,15 @@ useSeoMeta({
       <DonorByState :profile="profile" />
     </template>
     <DonorFundedBy
-      :slug="profile.committee.slug"
+      :committee="profile.committee"
+      :funding="funding"
+      :loading="fundingLoading"
       :cycle="cycle"
     />
 
-    <DonorSources :profile="profile" />
+    <DonorSources
+      :profile="profile"
+      :funding="funding"
+    />
   </div>
 </template>
