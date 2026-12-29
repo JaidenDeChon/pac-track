@@ -82,6 +82,25 @@ useSeoMeta({
     </section>
 
     <section
+      aria-labelledby="p-contact"
+      class="mt-10"
+    >
+      <h2
+        id="p-contact"
+        class="font-heading text-xl"
+      >
+        Contact
+      </h2>
+      <p class="mt-3">
+        Questions about this policy, or about information you sent in a report, can be sent through the
+        <NuxtLink
+          to="/report"
+          class="underline"
+        >error report form</NuxtLink>.
+      </p>
+    </section>
+
+    <section
       aria-labelledby="p-changes"
       class="mt-10"
     >

@@ -137,6 +137,25 @@ useSeoMeta({
     </section>
 
     <section
+      aria-labelledby="t-contact"
+      class="mt-10"
+    >
+      <h2
+        id="t-contact"
+        class="font-heading text-xl"
+      >
+        Contact
+      </h2>
+      <p class="mt-3">
+        Questions about these terms can be sent through the
+        <NuxtLink
+          to="/report"
+          class="underline"
+        >error report form</NuxtLink>.
+      </p>
+    </section>
+
+    <section
       aria-labelledby="t-changes"
       class="mt-10"
     >
