@@ -17,6 +17,8 @@
     { "name": "Races", "path": "/races" },
     { "name": "Issues", "path": "/issues" },
     { "name": "Bills", "path": "/bills" },
+    { "name": "Bill: GENIUS Act (sample)", "path": "/bills/119/s-1582" },
+    { "name": "Bill: GENIUS Act, Senate roll call 318", "path": "/bills/119/s-1582?vote=senate-119-1-318" },
     { "name": "Donors", "path": "/donors" },
     { "name": "Donor page (NAR PAC, 2026)", "path": "/donors/national-association-of-realtors-political-action-committee?cycle=2026" },
     { "name": "Lobbying", "path": "/lobbying" },

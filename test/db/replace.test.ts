@@ -99,6 +99,39 @@ describe('replaceRows', () => {
     expect(await values()).toEqual([OTHER_SOURCE, OLDER, row(2026, 'fec-9', 'first', 9)])
   })
 
+  it('never writes more rows in one statement than its limit', async () => {
+    // Logs how many rows each statement deletes from or inserts into the target.
+    await db.query(`
+      create table public.replace_log (id bigint generated always as identity, op text, n int);
+      create function public.log_replace() returns trigger language plpgsql as $$
+        begin insert into public.replace_log (op, n) select tg_op, count(*) from moved; return null; end $$;
+      create trigger log_delete after delete on public.replace_target referencing old table as moved
+        for each statement execute function public.log_replace();
+      create trigger log_insert after insert on public.replace_target referencing new table as moved
+        for each statement execute function public.log_replace()`)
+    const limit = 2
+    const staged = [1, 2, 3, 4, 5].map(n => row(2026, `fec-${n}`, 'new date', n, '2026-12-27'))
+    try {
+      await db.query('begin')
+      const result = await replaceRows(db, TARGET, async (stage) => {
+        await insert(stage, staged)
+      }, limit)
+      await db.query('commit')
+      expect(result).toEqual({ inserted: 5, deleted: 3 })
+      expect((await db.query(`select op, n from public.replace_log order by id`)).rows).toEqual([
+        { op: 'DELETE', n: 2 }, { op: 'DELETE', n: 1 },
+        { op: 'INSERT', n: 2 }, { op: 'INSERT', n: 2 }, { op: 'INSERT', n: 1 }
+      ])
+      expect(await values()).toEqual([OTHER_SOURCE, OLDER, ...staged])
+    } finally {
+      await db.query(`
+        drop trigger log_delete on public.replace_target;
+        drop trigger log_insert on public.replace_target;
+        drop function public.log_replace();
+        drop table public.replace_log`)
+    }
+  })
+
   it('can run twice in one transaction', async () => {
     await db.query('begin')
     for (const amount of [1, 2]) {

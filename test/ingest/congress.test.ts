@@ -12,6 +12,7 @@ import {
   BILL_ITEMS, BILL_LIST, fakeCongressFetch, HOUSE_MEMBER_VOTES, SENATE_MENU_119_1, SENATE_MENU_EN_BLOC, SENATE_VOTE_119_1_1,
   SENATE_VOTE_119_1_2, SENATE_VOTE_EN_BLOC, SENATE_VOTE_EN_BLOC_BILLS, SENATE_VOTE_ON_AMENDMENT, SENATE_VOTE_TIE, SUMMARIES
 } from './congress.fixtures'
+import { cutOffResponse } from './fixtures'
 
 const noSleep = async () => {}
 
@@ -115,6 +116,13 @@ describe('Congress.gov client', () => {
     await expect(new CongressApi({ fetch: async () => new Response('', { status: 429 }) }).get('x')).rejects.toBeInstanceOf(BudgetExhausted)
     await expect(new CongressApi({ fetch: async () => new Response('', { status: 403 }) }).get('x')).rejects.toThrow(/API_DATA_GOV_KEY/)
     await expect(new CongressApi({ fetch: async () => new Response('', { status: 404 }) }).get('x')).rejects.toThrow(/HTTP 404/)
+  })
+
+  it('asks again when the connection closes partway through a response', async () => {
+    let n = 0
+    const api = new CongressApi({ fetch: async () => (++n < 2 ? cutOffResponse() : new Response('{"ok":true}')), sleep: noSleep })
+    expect(await api.get('x')).toEqual({ ok: true })
+    expect(api.requests).toBe(2)
   })
 
   it('maps with a concurrency limit and stops after BudgetExhausted', async () => {

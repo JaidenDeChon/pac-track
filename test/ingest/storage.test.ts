@@ -82,6 +82,7 @@ function fakeStorage(options: { failPatchOnce?: boolean, rejectUploads?: number 
       if (!upload) return new Response(null, { status: 404 })
       if (method === 'HEAD') return new Response(null, { status: 200, headers: { 'upload-offset': String(upload.offset) } })
       if (method === 'PATCH') {
+        if (objects.has(`${upload.bucket}/${upload.name}`) && headers.get('x-upsert') !== 'true') return json({ message: 'The resource already exists' }, 409)
         if (Number(headers.get('upload-offset')) !== upload.offset) return new Response(null, { status: 409 })
         if (headers.get('content-type') !== 'application/offset+octet-stream') return new Response(null, { status: 415 })
         const last = upload.offset + body.length === upload.length

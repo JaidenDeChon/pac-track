@@ -72,7 +72,10 @@ export class CongressApi {
     return u.toString()
   }
 
-  /** GET one API path, e.g. 'bill/119/hr/2'. Retries network errors and 5xx. */
+  /**
+   * GET one API path, e.g. 'bill/119/hr/2'. Retries network errors, a connection
+   * that closes partway through a response, and 5xx.
+   */
   async get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
     const url = this.url(path, params)
     let lastError: unknown
@@ -82,14 +85,15 @@ export class CongressApi {
       let res: Response
       try {
         res = await this.fetch(url, { headers: this.headers() })
+        const remaining = res.headers.get('x-ratelimit-remaining')
+        if (remaining !== null && remaining !== '') this.remaining = Number(remaining)
+        // Read here, not after the catch: the connection can close mid-body.
+        if (res.ok) return await res.json() as T
       } catch (error) {
         lastError = error
         if (attempt < this.tries) await this.sleep(2 ** attempt * 1000)
         continue
       }
-      const remaining = res.headers.get('x-ratelimit-remaining')
-      if (remaining !== null && remaining !== '') this.remaining = Number(remaining)
-      if (res.ok) return await res.json() as T
       if (res.status === 429) throw new BudgetExhausted('Congress.gov hourly limit reached (HTTP 429)')
       if (res.status === 403) {
         throw new Error(`GET ${url}: HTTP 403. Set API_DATA_GOV_KEY (sent as X-Api-Key) or have the proxy add it.`)
