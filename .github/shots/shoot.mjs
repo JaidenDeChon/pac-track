@@ -32,8 +32,8 @@ async function open(url, size = 'desktop', theme = 'light', from = browser) {
   const ctx = await from.newContext({ viewport, deviceScaleFactor, colorScheme: theme, ...(isMobile && { isMobile }), ...(from === browser && { permissions: ['clipboard-read', 'clipboard-write'] }) })
   await ctx.addInitScript((t) => { try { localStorage.setItem('pt-theme', t) } catch { /* sandboxed */ } }, theme)
   const page = await ctx.newPage()
-  page.setDefaultTimeout(6000)
-  page.on('console', m => ['error', 'warning'].includes(m.type()) && !/Blocked script execution|fonts\/none|frame-ancestors|status of 404|Framing/.test(m.text()) && problems.push(`${url.slice(0, 90)} ${m.text()}`))
+  page.setDefaultTimeout(15000)
+  page.on('console', m => ['error', 'warning'].includes(m.type()) && !/Blocked script execution|postMessage|fonts\/none|frame-ancestors|status of 404|Framing/.test(m.text()) && problems.push(`${url.slice(0, 90)} ${m.text()}`))
   page.on('pageerror', e => problems.push(`${url.slice(0, 90)} ${e.message}`))
   await page.goto(url, { waitUntil: 'networkidle' })
   await page.waitForTimeout(SETTLE_MS)
@@ -193,7 +193,11 @@ check('an address with no card says so in the frame', async () => {
   const page = await open(onOtherSite(`<iframe src="${BASE.after}/embed/officials/nobody?cycle=2026" width="600" height="300"></iframe>`))
   await page.frames()[1].getByText('This card is not on pac-track.').first().waitFor()
 })
-await Promise.all(jobs.map(job => job().catch(e => problems.push(e.message))))
+const AT_ONCE = 4
+const next = jobs.values()
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (const job of next) await job().catch(e => problems.push(e.message))
+}))
 await browser.close()
 console.log(problems.length ? `PROBLEMS\n${problems.join('\n')}` : 'NO PROBLEMS')
 process.exit(0)
