@@ -15,11 +15,10 @@ export function voteSubject(vote: LatestVote): string {
   return vote.question ?? 'Question unavailable'
 }
 
-/** The outcome, then the question when the subject is a bill: "Passed 218–214 · On Passage". */
+/** The count and outcome, then the question when the subject is a bill: "218–214 · Passed · On Passage". */
 export function voteOutcome(vote: LatestVote): string {
   const count = vote.yea !== null && vote.nay !== null ? tally({ yea: vote.yea, nay: vote.nay }) : null
-  const outcome = [vote.result ?? 'Result unavailable', count].filter(Boolean).join(' ')
-  return vote.bill && vote.question ? `${outcome} · ${vote.question}` : outcome
+  return [count, vote.result ?? 'Result unavailable', vote.bill && vote.question].filter(Boolean).join(' · ')
 }
 
 /** "House roll call 383, 119-2" */
@@ -39,7 +38,7 @@ export function emptyReason(list: LatestList<unknown>): string | null {
   return `None on file as of ${formatDate(list.as_of)}`
 }
 
-/** Data date of a list: its rows' own, or the source's when it has none. */
+/** How current a list is: its source's data date, or its newest row's when that is unknown. Each row has its own in its ⓘ. */
 export function listDate(list: LatestList<{ as_of: string }>): string | null {
-  return list.rows?.[0]?.as_of ?? list.as_of
+  return list.as_of ?? list.rows?.[0]?.as_of ?? null
 }

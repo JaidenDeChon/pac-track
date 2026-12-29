@@ -32,14 +32,14 @@ describe('seats as text', () => {
 describe('vote labels', () => {
   it('names the bill, then the outcome and question', () => {
     expect(voteSubject(vote)).toBe('S. 6088 · Export Controls Modernization Act of 2026')
-    expect(voteOutcome(vote)).toBe('Passed 331–0 · On Motion to Suspend the Rules and Pass')
+    expect(voteOutcome(vote)).toBe('331–0 · Passed · On Motion to Suspend the Rules and Pass')
     expect(voteSource(vote)).toBe('House roll call 382, 119-2')
   })
 
   it('names the question when the vote is not on a bill', () => {
     const nomination = { ...vote, bill: null, question: 'On the Nomination PN1429-2', result: 'Nomination Confirmed', yea: 51, nay: 47 }
     expect(voteSubject(nomination)).toBe('On the Nomination PN1429-2')
-    expect(voteOutcome(nomination)).toBe('Nomination Confirmed 51–47')
+    expect(voteOutcome(nomination)).toBe('51–47 · Nomination Confirmed')
   })
 
   it('says what is missing', () => {
@@ -55,9 +55,10 @@ describe('lists and amounts', () => {
     expect(emptyReason({ rows: [vote], as_of: '2026-12-20' })).toBeNull()
   })
 
-  it('dates a list by its rows first', () => {
-    expect(listDate({ rows: [vote], as_of: '2026-12-29' })).toBe('2026-12-22')
-    expect(listDate({ rows: [], as_of: '2026-12-29' })).toBe('2026-12-29')
+  it('dates a list by its source, so an official\'s old rows do not make it look out of date', () => {
+    expect(listDate({ rows: [vote], as_of: '2026-12-29' })).toBe('2026-12-29')
+    expect(listDate({ rows: [vote], as_of: null })).toBe('2026-12-22')
+    expect(listDate({ rows: null, as_of: null })).toBeNull()
   })
 
   it('does not round cents to $0', () => {

@@ -117,14 +117,15 @@ defineProps<{
             >
               {{ titleCaseName(c.from.name) }}
             </NuxtLink>
-            <b class="font-semibold tabular-nums">{{ formatAmount(c.amount) }}</b>
+            <b class="font-semibold whitespace-nowrap tabular-nums">{{ formatAmount(c.amount) }}</b>
           </div>
           <div class="mt-1 flex items-center gap-1 text-xs text-muted">
-            <span>{{ committeeKind(c.from) }}{{ c.amount < 0 ? ' · Refund' : '' }}{{ c.contributed_on ? ` · ${formatDate(c.contributed_on)}` : '' }}</span>
+            <span class="truncate">{{ c.amount < 0 ? 'Refund' : committeeKind(c.from) }}{{ c.contributed_on ? ` · ${formatDate(c.contributed_on)}` : '' }}</span>
             <span class="ml-auto">
               <StampInfo
                 :label="`Source of ${formatAmount(c.amount)} from ${titleCaseName(c.from.name)}`"
                 :title="titleCaseName(c.from.name)"
+                :note="c.amount < 0 ? `${committeeKind(c.from)}. Money the campaign gave back.` : committeeKind(c.from)"
                 :stamps="[{ asOf: c.as_of, source: filingSource(c.from.jurisdiction, c.filing_id) }]"
               />
             </span>
@@ -147,7 +148,7 @@ defineProps<{
             >
               {{ titleCaseName(o.by.name) }}
             </NuxtLink>
-            <b class="font-semibold tabular-nums">{{ formatAmount(o.amount) }}</b>
+            <b class="font-semibold whitespace-nowrap tabular-nums">{{ formatAmount(o.amount) }}</b>
           </div>
           <div class="mt-1 flex items-center gap-1 text-xs text-muted">
             <UIcon
