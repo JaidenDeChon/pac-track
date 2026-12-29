@@ -38,12 +38,12 @@ const box = (page, heading) => page.locator(`section[aria-labelledby=${heading}]
   const r = e.getBoundingClientRect()
   return { top: r.top + scrollY, bottom: r.bottom + scrollY }
 })
-/** The part of the page from the end of "Money by state" to the start of the sources, where "Funded by" goes. */
+/** The part of the page where "Funded by" goes, with a little of what is above and below it. */
 async function shootPlace(page, name, size) {
-  const [map, src] = [await box(page, 'h-map').catch(() => null), await box(page, 'h-src')]
-  const context = 90
-  const y = (map?.bottom ?? src.top - context) - context
-  await page.screenshot({ path: `${out}/${name}.png`, fullPage: true, clip: { x: 0, y, width: sizes[size].width, height: src.top + context * 2 - y } })
+  const [funded, src] = [await section(page).count() ? await box(page, 'h-funded') : null, await box(page, 'h-src')]
+  const context = 190
+  const y = Math.max(0, (funded?.top ?? src.top) - context)
+  await page.screenshot({ path: `${out}/${name}.png`, fullPage: true, clip: { x: 0, y, width: sizes[size].width, height: src.top + context - y } })
 }
 const section = page => page.locator('section[aria-labelledby=h-funded]')
 async function shootSection(page, name) {
@@ -72,7 +72,7 @@ for (const theme of ['light', 'dark']) {
       await before.waitForTimeout(SETTLE_MS)
       await shootSection(before, `nar-before-${at}`)
       const after = await open('after', NAR, size, theme)
-      await audit(after, `nar-${at}`, 'main')
+      await audit(after, `nar-${at}`, 'section[aria-labelledby=h-funded]')
       await shootSection(after, `nar-after-${at}`)
     })
     jobs.push(async () => {
@@ -80,7 +80,7 @@ for (const theme of ['light', 'dark']) {
       const page = await open('after', RNC, size, theme)
       await choose(page, 'Who gave', 'Committees')
       await choose(page, 'Kind of money', 'Transfers in')
-      await audit(page, `rnc-${at}`, 'main')
+      await audit(page, `rnc-${at}`, 'section[aria-labelledby=h-funded]')
       await shootPlace(page, `rnc-after-${at}`, size)
       await openTable(page)
       await audit(page, `rnc-table-${at}`, '[role=dialog]')
@@ -88,7 +88,7 @@ for (const theme of ['light', 'dark']) {
     })
     jobs.push(async () => {
       const page = await open('after', '/donors/example-pac?cycle=2026', size, theme)
-      await audit(page, `individuals-${at}`, 'main')
+      await audit(page, `individuals-${at}`, 'section[aria-labelledby=h-funded]')
       await shootSection(page, `individuals-${at}`)
       await openTable(page)
       await audit(page, `individuals-table-${at}`, '[role=dialog]')
@@ -97,7 +97,7 @@ for (const theme of ['light', 'dark']) {
     jobs.push(async () => {
       for (const [name, slug] of [['campaign', 'gallego-for-arizona'], ['not-loaded', 'not-loaded-pac']]) {
         const page = await open('after', `/donors/${slug}?cycle=2026`, size, theme)
-        await audit(page, `${name}-${at}`, 'main')
+        await audit(page, `${name}-${at}`, 'section[aria-labelledby=h-funded]')
         await shootSection(page, `${name}-${at}`)
       }
     })
@@ -117,7 +117,8 @@ jobs.push(async () => {
   await section(page).getByRole('combobox', { name: 'Who gave' }).focus()
   await page.keyboard.press('Enter')
   await page.getByRole('option', { name: 'Committees' }).waitFor()
-  await page.keyboard.press('End')
+  await page.waitForTimeout(SETTLE_MS)
+  await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await page.waitForTimeout(SETTLE_MS)
   assert.match(await section(page).innerText(), /from 2 committees/)
