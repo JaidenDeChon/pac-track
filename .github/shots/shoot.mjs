@@ -105,6 +105,8 @@ for (const theme of ['light', 'dark']) {
 }
 jobs.push(async () => {
   for (const state of ['before', 'after']) {
+    const donor = await open(state, RNC, 'desktop', 'light')
+    await donor.locator('section[aria-labelledby=h-src]').screenshot({ path: `${out}/sources-${state}-desktop-light.png` })
     const coverage = await open(state, '/coverage', 'desktop', 'light')
     await coverage.screenshot({ path: `${out}/coverage-${state}-desktop-light.png`, fullPage: true })
   }
