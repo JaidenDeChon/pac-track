@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  billPageUrl, billType, BudgetExhausted, citation, CongressApi, congressNumbers, currentCongress, mapLimit, ordinal,
+  billPageUrl, billType, BudgetExhausted, citation, CongressApi, congressNumbers, mapLimit, ordinal,
   parseXml, partyCode, position, sessionsOf, textAt
 } from '../../ingest/lib/congress.ts'
+import { congressOn } from '../../shared/utils/congress'
 import { shortTitle, toBillDetail, toBillRow, toCrsDocument, type ApiBill, type ApiTitle } from '../../ingest/jobs/congress-bills.ts'
 import {
   getText, paced, parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
@@ -18,10 +19,10 @@ const noSleep = async () => {}
 
 describe('Congress numbering', () => {
   it('finds the sitting Congress', () => {
-    expect(currentCongress(new Date('2026-12-17T00:00:00Z'))).toBe(119)
-    expect(currentCongress(new Date('2025-01-03T18:00:00Z'))).toBe(119)
-    expect(currentCongress(new Date('2027-01-02T00:00:00Z'))).toBe(119)
-    expect(currentCongress(new Date('2027-01-03T18:00:00Z'))).toBe(120)
+    expect(congressOn(new Date('2026-12-17T00:00:00Z'))).toBe(119)
+    expect(congressOn(new Date('2025-01-03T18:00:00Z'))).toBe(119)
+    expect(congressOn(new Date('2027-01-02T00:00:00Z'))).toBe(119)
+    expect(congressOn(new Date('2027-01-03T18:00:00Z'))).toBe(120)
   })
 
   it('reads CONGRESS_NUMBERS on top of the current Congress', () => {

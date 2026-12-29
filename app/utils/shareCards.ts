@@ -53,6 +53,8 @@ export interface ShareCard {
 }
 
 const SEPARATE_AMOUNTS = 'Separate amounts, never added together.'
+/** In place of an amount when there are no records of its kind. */
+const NONE_ON_FILE = 'None on file'
 /** Candidates a race card has room for. */
 const RACE_CANDIDATES = 4
 
@@ -85,7 +87,7 @@ export function donorCard(profile: DonorProfile): ShareCard {
     tile: initialsOf(committee.name),
     pills: committee.fec_id ? [committee.fec_id] : [],
     heading: `Money, ${periodName(profile.cycle)}`,
-    figures: donorFigures(totals).map(f => moneyFigure(f, committee.jurisdiction, 'None on file')),
+    figures: donorFigures(totals).map(f => moneyFigure(f, committee.jurisdiction, NONE_ON_FILE)),
     note: SEPARATE_AMOUNTS
   }
 }
@@ -137,7 +139,7 @@ export function billCard(bill: BillPage): ShareCard {
 }
 
 function lobbyFigure(label: string, amount: LobbyAmount | null): ShareCardFigure {
-  if (!amount) return { label, value: 'None on file', stamp: null }
+  if (!amount) return { label, value: NONE_ON_FILE, stamp: null }
   return {
     label,
     value: amount.amount === null ? NO_AMOUNT : compactUsd(amount.amount),

@@ -3,6 +3,7 @@ import type { VotePosition } from '#shared/types/bill'
 import { escapeMarkup } from '#shared/utils/markup'
 import { billCode, donorHref, personHref } from '#shared/utils/search'
 import { POSITION_LABEL, rollCallSource, tally } from '../../app/utils/bill'
+import { NO_FILINGS } from '../../app/utils/csv'
 import { countOf, formatDate, formatStamp, formatUsd } from '../../app/utils/format'
 import { filingSource, titleCaseName } from '../../app/utils/record'
 import type { FeedItem } from './rss'
@@ -192,7 +193,7 @@ function moneyItem<P extends Payment>(site: string, payments: P[], spec: MoneyIt
     link: `${site}${page}?cycle=${cycle}`,
     html: list(listed.map(p => [`${escapeMarkup(spec.line(p))} ${otherEnd(p)}`.trim(), p.on ? formatDate(p.on) : 'date unavailable'].join(', ')))
       + (rest ? paragraph(`The ${PAYMENTS_LISTED} largest are listed. The filing has ${rest.toLocaleString('en-US')} more.`) : '')
-      + paragraph(formatStamp(asOf, filingSource(from.jurisdiction, filingId)!))
+      + paragraph(formatStamp(asOf, filingSource(from.jurisdiction, filingId) ?? NO_FILINGS))
       + (spec.about === 'recipient' ? `<p><a href="${href(donorHref(from.slug))}">${escapeMarkup(nameOf(from))} on pac-track</a></p>` : ''),
     happenedOn: payments.map(p => p.on ?? '').sort().at(-1)!
   }

@@ -4,10 +4,7 @@ import { stateName } from './states'
 
 export type OfficialStatus = 'incumbent' | 'challenger' | 'former'
 
-/** Today as YYYY-MM-DD (UTC), the form terms and races use. */
-export function isoToday(now = new Date()): string {
-  return now.toISOString().slice(0, 10)
-}
+export { isoToday } from '#shared/utils/day'
 
 /** The term in effect on `today`: started on or before it and ending after it (terms end the day the next begins). */
 export function currentTerm(terms: OfficialTerm[], today: string): OfficialTerm | null {
@@ -126,11 +123,6 @@ export function officialProfile(record: Pick<OfficialRecord, 'terms' | 'candidac
     since: term ? inOfficeSince(terms, term).slice(0, YEAR_LENGTH) : null,
     onBallot: running.some(c => c.year === CURRENT_CYCLE && c.on_ballot)
   }
-}
-
-/** The state a person represents, last represented or is running in. */
-export function homeStateOf(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): string | null {
-  return (currentTerm(record.terms, today) ?? latestTerm(record.terms))?.state ?? record.candidacies[0]?.state ?? null
 }
 
 export interface PartyInfo {
