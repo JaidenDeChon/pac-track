@@ -5,6 +5,9 @@
 import type { BillCoverage, CoverageResult, SourceRun, StateCoverage } from '#shared/types/coverage'
 import { CURRENT_CYCLE } from '#shared/utils/period'
 
+/** A campaign that raises or spends more than this must file reports with the FEC. */
+export const REPORT_THRESHOLD = '$5,000'
+
 /** Kinds of records a state publishes itself, apart from federal filings. */
 export type StateRecords = 'money' | 'bills'
 
@@ -50,11 +53,20 @@ export const COVERAGE_SOURCES: CoverageSource[] = [
     cycles: '2026'
   },
   {
-    jobs: ['fec-summaries'],
-    name: 'FEC candidate summary files',
+    jobs: ['fec-committee-funding'],
+    name: 'FEC receipts of PACs and parties (indiv, oth)',
     publisher: 'Federal Election Commission',
-    url: 'https://www.fec.gov/campaign-finance-data/all-candidates-file-description/',
-    covers: 'Each campaign\'s own report totals, including unitemized individual contributions',
+    url: 'https://www.fec.gov/data/browse-data/?tab=bulk-data',
+    covers: 'Who funds each committee that is not a House or Senate campaign: itemized contributions, contributions through conduits, transfers in',
+    jurisdiction: 'Federal',
+    cycles: '2026'
+  },
+  {
+    jobs: ['fec-summaries'],
+    name: 'FEC candidate and committee summary files',
+    publisher: 'Federal Election Commission',
+    url: 'https://www.fec.gov/data/browse-data/?tab=bulk-data',
+    covers: 'Each campaign\'s own report totals, including unitemized individual contributions, and each PAC and party committee\'s total receipts',
     jurisdiction: 'Federal',
     cycles: '2026'
   },
@@ -194,6 +206,10 @@ export const KNOWN_GAPS: Gap[] = [
     detail: 'Campaigns report gifts from one person totaling $200 or less in a cycle as a single total, with no names. pac-track shows that total as its own figure, from the campaign\'s report, and does not add it to itemized money.'
   },
   {
+    title: 'Receipts the FEC has not coded',
+    detail: 'The FEC\'s bulk files leave out some entries that fec.gov already lists, such as money a committee reported as "other receipts", until the FEC codes them. A donor page shows the committee\'s reported total receipts beside its itemized funding, so the difference is visible.'
+  },
+  {
     title: 'Industry',
     detail: 'FEC filings carry no industry field. Employer and occupation are free text as the donor wrote them, so pac-track groups individual money by reported employer and does not assign industries.'
   },
@@ -239,7 +255,7 @@ function reportGap(states: StateCoverage[]): Gap | null {
   if (filed >= candidates) return null
   return {
     title: 'Candidates without a campaign report',
-    detail: `${count(filed)} of ${count(candidates)} candidates registered for ${CURRENT_CYCLE} have a campaign report on file. The FEC requires reports once a campaign raises or spends more than $5,000.`
+    detail: `${count(filed)} of ${count(candidates)} candidates registered for ${CURRENT_CYCLE} have a campaign report on file. The FEC requires reports once a campaign raises or spends more than ${REPORT_THRESHOLD}.`
   }
 }
 

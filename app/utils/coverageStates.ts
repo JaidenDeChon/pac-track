@@ -1,7 +1,7 @@
 // The Coverage page's grid: one row per state, one column per kind of record.
 import type { StateCoverage } from '#shared/types/coverage'
 import { CURRENT_CYCLE } from '#shared/utils/period'
-import { stateSource, type StateRecords } from './coverage'
+import { REPORT_THRESHOLD, stateSource, type StateRecords } from './coverage'
 import { stateName } from './states'
 
 /** States with no vote in the Senate: D.C. and the territories, which elect a delegate only. */
@@ -36,7 +36,7 @@ export const FEDERAL_COLUMNS: CountColumn[] = [
     key: 'reports',
     label: 'Reports filed',
     jobs: ['fec-summaries'],
-    note: 'Candidates whose campaign has filed a report of its totals. The FEC requires one once a campaign raises or spends more than $5,000.',
+    note: `Candidates whose campaign has filed a report of its totals. The FEC requires one once a campaign raises or spends more than ${REPORT_THRESHOLD}.`,
     cell: s => ({ n: s.withReport, of: s.candidates })
   },
   {
