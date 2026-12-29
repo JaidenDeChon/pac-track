@@ -54,6 +54,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // No other site may show our pages in a frame; embeds set a policy of their own (server/utils/framing.ts).
+    '/**': { headers: { 'Content-Security-Policy': 'frame-ancestors \'self\'' } },
     '/': { prerender: true },
     '/methodology': { prerender: true },
     '/coverage': { prerender: true },
@@ -64,7 +66,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-30',
 
   nitro: {
-    // Fonts for share cards (server/utils/shareCardImage.ts), packed with the server.
+    // Fonts for share cards and embeds (server/utils/shareCardImage.ts, server/routes/embed/fonts), packed with the server.
     serverAssets: [{
       baseName: 'card-fonts',
       dir: fileURLToPath(new URL('./node_modules/@fontsource', import.meta.url)),

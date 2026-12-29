@@ -6,6 +6,7 @@
  */
 import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
 import { officialFiles } from '~/utils/exports/official'
+import { officialFeed } from '~/utils/feeds'
 import { officialCard } from '~/utils/shareCards'
 import { currentTerm, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
 
@@ -33,7 +34,8 @@ const outputs = usePageOutputs(() => record.value && {
   query: { cycle: periodLabel.value },
   name: record.value.person.slug,
   card: officialCard(record.value, today),
-  files: page => officialFiles(page, record.value!, money.value)
+  files: page => officialFiles(page, record.value!, money.value),
+  feed: officialFeed(record.value.person.slug, record.value.person.full_name)
 })
 
 useSeoMeta({

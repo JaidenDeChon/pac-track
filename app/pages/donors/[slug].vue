@@ -8,6 +8,7 @@
  */
 import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
 import { donorFiles } from '~/utils/exports/donor'
+import { donorFeed } from '~/utils/feeds'
 import { titleCaseName } from '~/utils/record'
 import { donorCard } from '~/utils/shareCards'
 
@@ -23,7 +24,8 @@ const outputs = usePageOutputs(() => profile.value && {
   query: { cycle: periodLabel.value },
   name: profile.value.committee.slug,
   card: donorCard(profile.value),
-  files: page => donorFiles(page, profile.value!)
+  files: page => donorFiles(page, profile.value!),
+  feed: donorFeed(profile.value.committee.slug, titleCaseName(profile.value.committee.name))
 })
 
 useSeoMeta({

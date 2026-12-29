@@ -55,7 +55,7 @@ export function rollCallLabel(rc: RollCall): string {
 }
 
 /** Stamp source for a roll call, e.g. "Senate vote 119-1-318" or "House roll call 2025-200". */
-export function rollCallSource(rc: RollCall): string {
+export function rollCallSource(rc: Pick<RollCall, 'chamber' | 'session' | 'roll_number' | 'voted_on'>): string {
   return rc.chamber === 'upper' ? `Senate vote ${rc.session}-${rc.roll_number}` : `House roll call ${rc.voted_on.slice(0, 4)}-${rc.roll_number}`
 }
 

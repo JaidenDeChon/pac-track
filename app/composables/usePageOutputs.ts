@@ -1,11 +1,13 @@
 import type { CsvFile } from '~/utils/csv'
+import { pageEmbed, type PageEmbed } from '~/utils/embeds'
 import { exportPage, type ExportPage } from '~/utils/exports/common'
+import type { PageFeed } from '~/utils/feeds'
 import { CARD_SIZE, shareCardText, SITE_CARD_ALT, SITE_CARD_PATH, type ShareCard } from '~/utils/shareCards'
 
 /** Where the site is served, for addresses that leave it: share card images and the Page column of CSV files. */
 export const useSiteUrl = () => useRuntimeConfig().public.siteUrl
 
-/** What a page offers to take away: its share card and its CSV files. */
+/** What a page offers to take away: its share card, its embed, its CSV files and, for some pages, its RSS feed. */
 export interface PageOutputs {
   card: {
     /** Address of the card's picture. */
@@ -14,7 +16,9 @@ export interface PageOutputs {
     /** The view the card shows, added to a shared link so it opens the same one. */
     query: Record<string, string>
   }
+  embed: PageEmbed
   files: CsvFile[]
+  feed: PageFeed | null
 }
 
 export interface PageOutputsSource {
@@ -26,6 +30,7 @@ export interface PageOutputsSource {
   name: string
   card: ShareCard
   files: (page: ExportPage) => CsvFile[]
+  feed?: PageFeed
 }
 
 const cardMeta = (siteUrl: string, image: string, alt: string) => ({
@@ -50,7 +55,9 @@ export function usePageOutputs(source: () => PageOutputsSource | null) {
     const page = source()
     return page && {
       card: { image: `/api/cards${page.path}?${new URLSearchParams(page.query)}`, alt: shareCardText(page.card), query: page.query },
-      files: page.files(exportPage(siteUrl, page.path, page.query, page.name))
+      embed: pageEmbed(page.path, page.query, page.card),
+      files: page.files(exportPage(siteUrl, page.path, page.query, page.name)),
+      feed: page.feed ?? null
     }
   })
 
@@ -59,6 +66,13 @@ export function usePageOutputs(source: () => PageOutputsSource | null) {
     ogTitle: () => source()?.card.title,
     ogImage: () => meta.value?.ogImage,
     ogImageAlt: () => meta.value?.ogImageAlt
+  })
+  // Lets feed readers and browser extensions find the feed from the page's own address.
+  useHead({
+    link: () => {
+      const feed = outputs.value?.feed
+      return feed ? [{ rel: 'alternate', type: 'application/rss+xml', title: `${feed.title} · pac-track`, href: feed.path }] : []
+    }
   })
 
   return outputs
