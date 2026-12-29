@@ -11,7 +11,8 @@ const FONTS: Record<string, string> = {
 const MONTH_SECONDS = 30 * 24 * 60 * 60
 
 export default defineEventHandler(async (event) => {
-  const file = FONTS[getRouterParam(event, 'file') ?? '']
+  const name = getRouterParam(event, 'file') ?? ''
+  const file = Object.hasOwn(FONTS, name) ? FONTS[name] : undefined
   const font = file && await useStorage('assets:card-fonts').getItemRaw<Buffer>(file)
   if (!font) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   setResponseHeaders(event, {
