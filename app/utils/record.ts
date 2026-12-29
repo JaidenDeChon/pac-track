@@ -37,10 +37,16 @@ export const STATUS_LABELS: Record<OfficialStatus, string> = {
   former: 'Former'
 }
 
+/** A district's number, or null for a Senate seat and for a state with one House seat ("at-large", or "00" in FEC files). */
+export function districtNumber(district: string | null): number | null {
+  const n = Number(district)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
 /** "AZ-07"-style district label, or null for at-large and Senate seats. */
 export function districtLabel(state: string, district: string | null): string | null {
-  if (!district || district === '00' || district === '0') return null
-  return `${state.toUpperCase()}-${district.padStart(2, '0')}`
+  const n = districtNumber(district)
+  return n ? `${state.toUpperCase()}-${String(n).padStart(2, '0')}` : null
 }
 
 function ordinal(n: number): string {
@@ -53,9 +59,8 @@ export function officeLabel(term: Pick<OfficialTerm, 'jurisdiction' | 'chamber' 
   const state = stateName(term.state)
   if (term.jurisdiction === 'us') {
     if (term.chamber === 'upper') return `U.S. Senator, ${state}`
-    const n = Number(term.district)
-    if (!term.district || n === 0) return `U.S. Representative, ${state} at large`
-    return `U.S. Representative, ${state}'s ${ordinal(n)} district`
+    const n = districtNumber(term.district)
+    return n ? `U.S. Representative, ${state}'s ${ordinal(n)} district` : `U.S. Representative, ${state} at large`
   }
   const house = term.chamber === 'upper' ? 'State Senator' : 'State Representative'
   return term.district ? `${house}, ${state} District ${Number(term.district) || term.district}` : `${house}, ${state}`

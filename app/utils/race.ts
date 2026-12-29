@@ -1,16 +1,11 @@
 import type { Race, RaceCandidate, RaceRecord } from '#shared/types/race'
 import { campaignReport, type CampaignReport } from './money'
-import { filingSource } from './record'
+import { districtNumber, filingSource } from './record'
 import { stateName } from './states'
 
 function ordinal(n: number): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
   return `${n}${s}`
-}
-
-function districtNumber(district: string | null): number | null {
-  const n = Number(district)
-  return district && Number.isInteger(n) && n > 0 ? n : null
 }
 
 /** Page title for a race: "Arizona's 6th District", "U.S. Senate in Arizona", "Alaska at large". */
