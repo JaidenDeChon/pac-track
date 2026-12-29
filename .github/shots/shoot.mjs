@@ -31,7 +31,8 @@ for (const state of ['before', 'after']) {
     const home = await open(state, '/', 'desktop', theme)
     await shot(home, `sidebar-${state}-desktop-${theme}`)
     if (theme === 'light') {
-      await home.getByRole('button', { name: 'Collapse sidebar' }).click()
+      await home.evaluate(() => localStorage.setItem('pt-nav', '1'))
+      await home.reload({ waitUntil: 'networkidle' })
       await shot(home, `collapsed-${state}-desktop-${theme}`)
     }
     const phone = await open(state, '/', 'phone', theme)
