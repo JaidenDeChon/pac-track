@@ -54,6 +54,14 @@ describe('needsRecheck', () => {
     expect(needsRecheck(place(), new Date('2027-01-02T12:00:00Z'))).toBe(false)
     expect(needsRecheck(place(), new Date('2027-01-03T12:00:00Z'))).toBe(true)
   })
+
+  it('looks again the next day while the new Congress has no map', () => {
+    const waiting = place({ checked_on: '2027-01-03' })
+    expect(needsRecheck(waiting, new Date('2027-01-03T18:00:00Z'))).toBe(false)
+    expect(needsRecheck(waiting, new Date('2027-01-04T12:00:00Z'))).toBe(true)
+    const mapped = place({ checked_on: '2027-01-03', seats: [seat('az', '03', 1, 120)] })
+    expect(needsRecheck(mapped, new Date('2027-01-04T12:00:00Z'))).toBe(false)
+  })
 })
 
 describe('homeView', () => {
