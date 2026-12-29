@@ -58,7 +58,20 @@ const message = computed(() => {
 })
 
 const changing = ref(false)
-watch(() => props.loaded, () => (changing.value = false))
+const picking = ref(false)
+const changeButton = useTemplateRef<{ $el: HTMLElement }>('changeButton')
+function pick(slug: string) {
+  picking.value = true
+  emit('pick', slug)
+}
+// The search field goes away once the pick loads, so keyboard focus moves to the Change button.
+watch(() => props.loaded, async (loaded) => {
+  changing.value = false
+  if (!picking.value || loaded.state !== 'ready') return
+  picking.value = false
+  await nextTick()
+  changeButton.value?.$el.focus({ preventScroll: true })
+})
 </script>
 
 <template>
@@ -77,6 +90,7 @@ watch(() => props.loaded, () => (changing.value = false))
       </span>
       <UButton
         v-if="card"
+        ref="changeButton"
         size="xs"
         color="neutral"
         variant="outline"
@@ -150,7 +164,7 @@ watch(() => props.loaded, () => (changing.value = false))
       :label="label"
       :taken="taken"
       :autofocus="changing"
-      @pick="slug => emit('pick', slug)"
+      @pick="pick"
     />
   </section>
 </template>

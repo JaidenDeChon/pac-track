@@ -13,11 +13,8 @@ import { partyInfo } from '~/utils/record'
 import { candidateReport } from '~/utils/race'
 
 const props = defineProps<{
-  candidates: Pick<RaceCandidate, 'slug' | 'full_name' | 'party' | 'totals' | 'summaries'>[]
-  /** The period the reports cover: a race year, or "career" on the compare page. */
-  year: number | 'career'
-  /** Stretch the cards across the page when there are only a few. */
-  stretch?: boolean
+  candidates: RaceCandidate[]
+  year: number
 }>()
 
 /** One color per report line, the same in every donut. */
@@ -84,7 +81,7 @@ const columns = computed<Column<Row>[]>(() => [
         Where each campaign's money came from
         <StampInfo
           label="About where each campaign's money came from"
-          note="Each campaign's own report totals to the FEC for the period shown, by report line. Each donut is one campaign; they are shown side by side, never combined."
+          note="Each campaign's own report totals to the FEC for the year, by report line. Each donut is one campaign; they are shown side by side, never combined."
           :stamps="withReports.map(x => ({ label: x.c.full_name, asOf: x.report!.asOf, source: `FEC file ${x.report!.sources.join(', ')}` }))"
         />
       </h2>
@@ -102,10 +99,7 @@ const columns = computed<Column<Row>[]>(() => [
       </RecordTableDialog>
     </div>
 
-    <div
-      class="grid gap-4 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 [&_.donut]:grid-cols-1 [&_svg]:max-w-44"
-      :class="stretch ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))]'"
-    >
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 [&_.donut]:grid-cols-1 [&_svg]:max-w-44">
       <div
         v-for="x in shown"
         :key="x.c.slug"

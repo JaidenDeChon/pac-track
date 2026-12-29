@@ -28,7 +28,7 @@ const columns = computed<Column<CompareRow>[]>(() => [
   { key: 'label', label: props.rowLabel },
   ...(['a', 'b'] as const).flatMap((side): Column<CompareRow>[] => [
     { key: side, label: props.names[side], numeric: true, sort: r => r[side]?.amount ?? -Infinity, text: r => r[side]?.exact ?? props.missing },
-    { key: `${side}-stamp`, label: 'Data date and filing', wide: true, sort: r => stamp(r[side]), text: r => stamp(r[side]) }
+    { key: `${side}-stamp`, label: side === 'a' ? 'First side\'s date and filing' : 'Second side\'s date and filing', wide: true, sort: r => stamp(r[side]), text: r => stamp(r[side]) }
   ])
 ])
 </script>

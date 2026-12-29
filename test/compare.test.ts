@@ -4,7 +4,7 @@ import type { DonorRecipient, DonorTotals } from '../shared/types/donor'
 import { compareQueryToRoute, DEFAULT_COMPARE_QUERY, parseCompareQuery } from '../shared/utils/compare'
 import {
   barWidth, chosenFilings, cyclesLabel, donorGroups, donorPeriodNotes, filingOptions, homeStateRows, officialGroups,
-  officialPeriodNotes, partyRows, sharedPacs, sharedRecipients, sortShared, type ComparedDonor, type ComparedOfficial
+  officialPeriodNotes, partyRows, receiptRows, sharedPacs, sharedRecipients, sortShared, type ComparedDonor, type ComparedOfficial
 } from '../app/utils/compare'
 
 const totals = (over: Partial<MoneyTotals> = {}): MoneyTotals => ({
@@ -90,6 +90,15 @@ describe('two officials', () => {
     const moved = { ...plain, b: withMoney('b', { totals: totals({ own_committee_transfers: 300 }) }) }
     expect(row(moved, 'own')).toMatchObject({ label: 'From the candidate\'s other campaigns', a: { amount: 0 }, b: { amount: 300 } })
     expect(row(moved, 'pac')?.b?.amount).toBe(0)
+  })
+  it('shows each campaign\'s receipts as shares of its own total', () => {
+    const rows = receiptRows({
+      a: official('a', { summaries: [report({ individual_contributions: 750, candidate_loans: 250 })] }), b: official('b', { summaries: [] })
+    }, 'us')
+    expect(rows).toMatchObject([
+      { key: 'individual_contributions', a: { text: '75.0%', note: '$750', source: 'FEC file weball26' }, b: null },
+      { key: 'candidate_loans', a: { text: '25.0%' }, b: null }
+    ])
   })
   it('compares the share from each person\'s own state', () => {
     const sides = {
