@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /* Two officials side by side: each kind of money, where it came from, home-state share and shared PACs. */
 import type { SharedSort } from '#shared/utils/compare'
+import { cycleParam } from '#shared/utils/period'
 import {
-  homeStateRows, moneyIn, officialGroups, personName, receiptRows, SHARE_SCALE, sharedPacs, type ComparedOfficial, type Pair
+  homeStateRows, MISSING_OFFICIAL, moneyIn, officialGroups, personName, receiptRows, SHARE_SCALE, sharedPacs, type ComparedOfficial, type Pair
 } from '~/utils/compare'
 import { homeStateOf, isoToday } from '~/utils/record'
 
@@ -14,9 +15,8 @@ const props = defineProps<{
 }>()
 const sort = defineModel<SharedSort>('sort', { required: true })
 
-const MISSING = 'Unavailable'
 const today = isoToday()
-const period = computed(() => props.cycle ?? 'career')
+const period = computed(() => cycleParam(props.cycle))
 const names = computed(() => ({ a: personName(props.sides.a), b: personName(props.sides.b) }))
 
 const groups = computed(() => officialGroups(props.sides, props.jurisdiction))
@@ -42,7 +42,7 @@ const bothFiled = computed(() => Boolean(moneyIn(props.sides.a, props.jurisdicti
       :names="names"
       :groups="groups"
       row-label="Kind of money"
-      :missing="MISSING"
+      :missing="MISSING_OFFICIAL"
     />
     <CompareSection
       v-if="receipts.length"
@@ -52,7 +52,7 @@ const bothFiled = computed(() => Boolean(moneyIn(props.sides.a, props.jurisdicti
       :names="names"
       :groups="[{ key: 'receipts', rows: receipts }]"
       row-label="Report line"
-      :missing="MISSING"
+      :missing="MISSING_OFFICIAL"
       :scale="SHARE_SCALE"
     />
     <CompareSection
@@ -63,7 +63,7 @@ const bothFiled = computed(() => Boolean(moneyIn(props.sides.a, props.jurisdicti
       :names="names"
       :groups="[{ key: 'home', rows: homes }]"
       row-label="Kind of individual money"
-      :missing="MISSING"
+      :missing="MISSING_OFFICIAL"
       :scale="SHARE_SCALE"
     />
     <CompareShared
@@ -75,6 +75,7 @@ const bothFiled = computed(() => Boolean(moneyIn(props.sides.a, props.jurisdicti
       :shared="shared"
       row-label="PAC"
       :summary="summary"
+      :missing="MISSING_OFFICIAL"
     />
   </div>
 </template>

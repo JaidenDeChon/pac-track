@@ -14,6 +14,8 @@ const props = defineProps<{
   rowLabel: string
   /** One sentence with the counts, or that there are none. */
   summary: string
+  /** Words for a side with nothing on file. */
+  missing: string
 }>()
 const sort = defineModel<SharedSort>('sort', { required: true })
 
@@ -40,7 +42,7 @@ const sorts = computed<{ label: string, value: SharedSort }[]>(() => [
     :table-rows="sorted"
     :row-label="rowLabel"
     :scale="scaleOf(sorted)"
-    missing="None on file"
+    :missing="missing"
   >
     <template #controls>
       <slot name="controls" />

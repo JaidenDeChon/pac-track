@@ -1,6 +1,7 @@
-import type { DonorProfileResult } from '#shared/types/donor'
-import type { OfficialRecordResult } from '#shared/types/official'
+import type { DonorProfile } from '#shared/types/donor'
+import type { OfficialRecord } from '#shared/types/official'
 import type { CompareType } from '#shared/utils/compare'
+import { cycleParam } from '#shared/utils/period'
 import type { ComparedDonor, ComparedOfficial } from '~/utils/compare'
 
 /** One side of the comparison as loaded: not chosen yet, not found, not reachable, or ready. */
@@ -11,12 +12,13 @@ export type CompareSideState
 
 const NOT_FOUND = 404
 
+const isRedirect = (found: object): found is { redirect: string } => 'redirect' in found
+
 /** Follows an outside ID (FEC or Bioguide) to the slug it belongs to. */
-async function fetchFollowing<T extends object>(path: string, slug: string, cycle: number | null): Promise<Exclude<T, { redirect: string }>> {
-  const query = { cycle: cycle ?? 'career' }
+async function fetchFollowing<T extends object>(path: string, slug: string, cycle: number | null): Promise<T> {
+  const query = { cycle: cycleParam(cycle) }
   const found = await $fetch<T | { redirect: string }>(`${path}/${slug}`, { query })
-  const record = 'redirect' in found ? await $fetch<T>(`${path}/${found.redirect}`, { query }) : found
-  return record as Exclude<T, { redirect: string }>
+  return isRedirect(found) ? await $fetch<T>(`${path}/${found.redirect}`, { query }) : found
 }
 
 /** Only what the comparison shows is kept, so named individual donors never reach the page's payload. */
@@ -24,10 +26,10 @@ async function loadSide(type: CompareType, slug: string | null, cycle: number | 
   if (!slug) return { state: 'empty' }
   try {
     if (type === 'donors') {
-      const { committee, cycle: period, cycles, totals, recipients } = await fetchFollowing<NonNullable<DonorProfileResult>>('/api/donors', slug, cycle)
+      const { committee, cycle: period, cycles, totals, recipients } = await fetchFollowing<DonorProfile>('/api/donors', slug, cycle)
       return { state: 'ready', type, profile: { committee, cycle: period, cycles, totals, recipients } }
     }
-    const r = await fetchFollowing<NonNullable<OfficialRecordResult>>('/api/officials', slug, cycle)
+    const r = await fetchFollowing<OfficialRecord>('/api/officials', slug, cycle)
     return {
       state: 'ready',
       type,
@@ -53,7 +55,7 @@ async function loadSide(type: CompareType, slug: string | null, cycle: number | 
  */
 export async function useCompareSides(query: Readonly<Ref<{ type: CompareType, a: string | null, b: string | null }>>, cycle: Readonly<Ref<number | null>>) {
   const load = (side: 'a' | 'b') => useAsyncData(
-    () => ['compare', side, query.value.type, query.value[side] ?? '', cycle.value ?? 'career'].join(':'),
+    () => ['compare', side, query.value.type, query.value[side] ?? '', cycleParam(cycle.value)].join(':'),
     () => loadSide(query.value.type, query.value[side], cycle.value)
   )
   const [a, b] = await Promise.all([load('a'), load('b')])

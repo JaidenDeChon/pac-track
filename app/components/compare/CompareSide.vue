@@ -5,6 +5,7 @@
  * An official gets the initials tile with the party line; a donor gets the ink tile (DESIGN.md).
  */
 import type { CompareType } from '#shared/utils/compare'
+import { cycleParam } from '#shared/utils/period'
 import type { CompareSideState } from '~/composables/useCompareSides'
 import { donorName } from '~/utils/compare'
 import { DONOR_KIND_SINGULAR } from '~/utils/donor'
@@ -24,7 +25,7 @@ const today = isoToday()
 const card = computed(() => {
   const s = props.loaded
   if (s.state !== 'ready') return null
-  const query = { cycle: String(props.cycle ?? 'career') }
+  const query = { cycle: cycleParam(props.cycle) }
   if (s.type === 'donors') {
     const { committee } = s.profile
     return {
@@ -95,7 +96,7 @@ watch(() => props.loaded, async (loaded) => {
         color="neutral"
         variant="outline"
         :label="changing ? 'Cancel' : 'Change'"
-        :aria-label="changing ? `Keep ${card.name}` : `Change ${card.name}`"
+        :aria-label="changing ? `Cancel changing ${card.name}` : `Change ${card.name}`"
         @click="changing = !changing"
       />
     </div>

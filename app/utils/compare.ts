@@ -48,6 +48,10 @@ export interface CompareRow {
   b: SideValue | null
 }
 
+/** Words for a side with nothing on file. An official's figure may only not be loaded; a donor's was not found. */
+export const MISSING_OFFICIAL = 'Unavailable'
+export const MISSING_DONOR = 'None on file'
+
 export interface CompareGroup {
   key: string
   title?: string
@@ -224,6 +228,13 @@ export function sharedPacs(sides: Pair<ComparedOfficial>, jurisdiction: string):
 
 export const donorName = (d: ComparedDonor) => titleCaseName(d.committee.name)
 
+/** The kinds candidates in common are listed by. */
+export const SHARED_KIND_TEXT: Record<SharedKind, { label: string, about: string }> = {
+  direct: { label: 'To candidates', about: 'Candidates both gave to directly, net of refunds.' },
+  supports: { label: 'Spent supporting', about: 'Candidates both made independent expenditures for.' },
+  opposes: { label: 'Spent opposing', about: 'Candidates both made independent expenditures against.' }
+}
+
 const people = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'candidate' : 'candidates'}`
 
 export function donorGroups(sides: Pair<ComparedDonor>): CompareGroup[] {
@@ -237,15 +248,15 @@ export function donorGroups(sides: Pair<ComparedDonor>): CompareGroup[] {
     })
   })
   const gifts = [
-    row('direct', 'To candidates', 'Direct contributions to candidates\' committees, net of refunds. Transfers to the committee\'s own candidate are not included.',
+    row('direct', SHARED_KIND_TEXT.direct.label, 'Direct contributions to candidates\' committees, net of refunds. Transfers to the committee\'s own candidate are not included.',
       ({ totals: t }) => ({ amount: t.direct, count: t.direct_recipients, asOf: t.direct_as_of, filing: t.direct_filing_id })),
     row('jfc', 'Through joint fundraising', 'The committee\'s share of its gifts to joint fundraising committees that reached candidates. Kept apart from direct contributions.',
       ({ totals: t }) => ({ amount: t.jfc, count: t.jfc_recipients, asOf: t.jfc_as_of, filing: t.jfc_filing_id }))
   ]
   const outside = [
-    row('supports', 'Spent supporting', 'Independent expenditures supporting candidates. Spent by the committee, not given to the campaigns.',
+    row('supports', SHARED_KIND_TEXT.supports.label, 'Independent expenditures supporting candidates. Spent by the committee, not given to the campaigns.',
       ({ totals: t }) => ({ amount: t.supports, count: t.supports_recipients, asOf: t.outside_as_of, filing: t.outside_filing_id })),
-    row('opposes', 'Spent opposing', 'Independent expenditures opposing candidates.',
+    row('opposes', SHARED_KIND_TEXT.opposes.label, 'Independent expenditures opposing candidates.',
       ({ totals: t }) => ({ amount: t.opposes, count: t.opposes_recipients, asOf: t.outside_as_of, filing: t.outside_filing_id }))
   ]
   return [

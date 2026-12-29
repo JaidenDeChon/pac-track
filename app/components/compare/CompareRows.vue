@@ -7,7 +7,6 @@
  */
 import type { Stamp } from '../StampInfo.vue'
 import { barWidth, scaleOf, type CompareGroup, type CompareRow, type Pair } from '~/utils/compare'
-import { partyInfo } from '~/utils/record'
 
 const props = defineProps<{
   names: Pair<string>
@@ -19,8 +18,8 @@ const props = defineProps<{
 }>()
 
 const SIDES = [
-  { key: 'a', cell: '@xl:col-start-1 @xl:flex-row', bar: 'ml-auto rounded-l-[4px] bg-(--pt-chart-1)', swatch: 'bg-(--pt-chart-1)' },
-  { key: 'b', cell: 'text-right @xl:col-start-3 @xl:flex-row-reverse', bar: 'rounded-r-[4px] bg-(--pt-chart-3)', swatch: 'bg-(--pt-chart-3)' }
+  { key: 'a', cell: '@xl:col-start-1 @xl:flex-row', bar: 'ml-auto rounded-l-[3px] bg-(--pt-chart-1)', swatch: 'bg-(--pt-chart-1)' },
+  { key: 'b', cell: 'text-right @xl:col-start-3 @xl:flex-row-reverse', bar: 'rounded-r-[3px] bg-(--pt-chart-3)', swatch: 'bg-(--pt-chart-3)' }
 ] as const
 
 const width = (row: CompareRow, side: 'a' | 'b') => barWidth(row[side], props.scale ?? scaleOf([row]))
@@ -79,12 +78,12 @@ const stamps = (row: CompareRow): Stamp[] => SIDES.flatMap(({ key }) => {
         >
           <div class="col-span-2 min-w-0 text-center @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
             <span class="inline-flex max-w-full items-center justify-center gap-1.5">
-              <b
+              <PartyChip
                 v-if="row.party !== undefined"
-                class="inline-grid size-[18px] shrink-0 place-items-center rounded-full bg-(--party) text-[11px] text-(--pt-surface)"
-                :class="partyInfo(row.party).cls"
-                :title="partyInfo(row.party).name"
-              >{{ partyInfo(row.party).letter }}</b>
+                :party="row.party"
+                short
+                class="shrink-0"
+              />
               <NuxtLink
                 v-if="row.to"
                 :to="row.to"
@@ -127,7 +126,7 @@ const stamps = (row: CompareRow): Stamp[] => SIDES.flatMap(({ key }) => {
               >{{ missing }}</span>
             </span>
             <span
-              class="h-2.5 w-full min-w-0 overflow-hidden rounded-[4px] bg-elevated @xl:flex-1"
+              class="h-2.5 w-full min-w-0 overflow-hidden rounded-[3px] bg-elevated @xl:flex-1"
               aria-hidden="true"
             >
               <span

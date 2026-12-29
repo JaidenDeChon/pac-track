@@ -6,7 +6,7 @@
 import {
   compareQueryToRoute, DEFAULT_COMPARE_QUERY, parseCompareQuery, type CompareQuery, type CompareType
 } from '#shared/utils/compare'
-import { CURRENT_CYCLE, parseCycle } from '#shared/utils/period'
+import { CURRENT_CYCLE, cycleParam, parseCycle } from '#shared/utils/period'
 import {
   chosenFilings, donorName, donorPeriodNotes, filingOptions, officialPeriodNotes, personName
 } from '~/utils/compare'
@@ -24,7 +24,7 @@ const cycle = computed<number | null>(() => {
 const { a, b, pending, refresh } = await useCompareSides(query, cycle)
 
 function show(next: Partial<CompareQuery>, nextCycle = cycle.value) {
-  return router.replace({ query: { ...compareQueryToRoute({ ...query.value, ...next }), cycle: String(nextCycle ?? 'career') } })
+  return router.replace({ query: { ...compareQueryToRoute({ ...query.value, ...next }), cycle: cycleParam(nextCycle) } })
 }
 const showType = (type: CompareType) => (type === query.value.type ? undefined : show({ ...DEFAULT_COMPARE_QUERY, type }))
 const swap = () => show({ a: query.value.b, b: query.value.a })
@@ -37,9 +37,11 @@ const donors = computed(() => a.value.state === 'ready' && b.value.state === 're
   : null)
 const ready = computed(() => Boolean(officials.value || donors.value))
 /** Both sides are one person or donor, for example a slug on one side and its FEC ID on the other. */
-const same = computed(() => officials.value?.a.person.slug === officials.value?.b.person.slug
-  && donors.value?.a.committee.slug === donors.value?.b.committee.slug
-  && ready.value)
+const same = computed(() => {
+  if (officials.value) return officials.value.a.person.slug === officials.value.b.person.slug
+  if (donors.value) return donors.value.a.committee.slug === donors.value.b.committee.slug
+  return false
+})
 
 const filings = computed(() => (officials.value ? chosenFilings(officials.value, query.value.filings) : null))
 const agencies = computed(() => (officials.value ? filingOptions(officials.value) : []))
@@ -67,19 +69,7 @@ const PERIODS = [
   { value: null, label: 'Career' }
 ]
 
-const COPIED_MS = 2000
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) return await navigator.share({ title: title.value, url })
-    await navigator.clipboard.writeText(url)
-    copied.value = true
-    setTimeout(() => (copied.value = false), COPIED_MS)
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
+const { copied, share } = useShareLink(title)
 </script>
 
 <template>
@@ -134,6 +124,10 @@ async function share() {
           :title="copied ? 'Link copied' : 'Share this comparison'"
           @click="share"
         />
+        <span
+          class="sr-only"
+          role="status"
+        >{{ copied ? 'Link copied' : '' }}</span>
       </div>
     </PageHeader>
 
