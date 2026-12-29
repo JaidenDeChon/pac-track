@@ -3,13 +3,12 @@ import type {
   LatestCommittee, LatestContribution, LatestList, LatestOfficial, LatestOutsideSpending, LatestResult, LatestVote
 } from '#shared/types/latest'
 import type { MappedSeat, PlaceOfficial, SeatLookup } from '#shared/types/search'
+import { isoToday } from '#shared/utils/day'
 import { LATEST_ROWS } from '#shared/utils/latest'
 import type { TableFilter, TableRead } from './tables'
 
 /** Ingest jobs behind each list (public.ingest_freshness), for the data date of a list with no rows. */
 const SOURCES = { votes: 'congress-votes', contributions: 'fec-contributions', outside: 'fec-outside-spending' } as const
-
-const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length
 
 const COMMITTEE_COLUMNS = ['slug', 'name', 'committee_type', 'designation', 'jurisdiction', 'state'] as const
 
@@ -110,9 +109,15 @@ async function readOutsideSpending(event: H3Event, personId: string, today: stri
     .slice(0, LATEST_ROWS)
 }
 
+/** For a read the page can do without: logs why it failed, and answers `instead`. */
+const orElse = <T>(what: string, instead: T) => (error: unknown): T => {
+  console.error(`Latest officials: could not read ${what}`, error)
+  return instead
+}
+
 /** One list that failed to load leaves the others standing. */
-async function listOf<T>(rows: Promise<T[]>, asOf: string | null): Promise<LatestList<T>> {
-  return { rows: await rows.catch(() => null), as_of: asOf }
+async function listOf<T>(source: string, rows: Promise<T[]>, asOf: string | null): Promise<LatestList<T>> {
+  return { rows: await rows.catch(orElse(source, null)), as_of: asOf }
 }
 
 /** The officials for a set of House districts, with each one's newest votes, contributions and outside spending. */
@@ -130,9 +135,9 @@ export async function latestForSeats(event: H3Event, seats: MappedSeat[]): Promi
       columns: ['source', 'data_as_of'],
       where: [{ column: 'source', op: 'in', value: Object.values(SOURCES) }],
       limit: Object.keys(SOURCES).length
-    }).catch(() => [])
+    }).catch(orElse('data dates', []))
   ])
-  const today = new Date().toISOString().slice(0, ISO_DAY_LENGTH)
+  const today = isoToday()
   const personIds = new Map(people.map(p => [p.slug, p.id]))
   const asOf = (source: string) => sources.find(s => s.source === source)?.data_as_of ?? null
 
@@ -140,9 +145,9 @@ export async function latestForSeats(event: H3Event, seats: MappedSeat[]): Promi
     const id = personIds.get(official.slug)
     if (!id) throw createError({ statusCode: 500, statusMessage: 'An official has no record' })
     const [votes, contributions, outside] = await Promise.all([
-      listOf(readVotes(event, id), asOf(SOURCES.votes)),
-      listOf(readContributions(event, id, today), asOf(SOURCES.contributions)),
-      listOf(readOutsideSpending(event, id, today), asOf(SOURCES.outside))
+      listOf(SOURCES.votes, readVotes(event, id), asOf(SOURCES.votes)),
+      listOf(SOURCES.contributions, readContributions(event, id, today), asOf(SOURCES.contributions)),
+      listOf(SOURCES.outside, readOutsideSpending(event, id, today), asOf(SOURCES.outside))
     ])
     return { ...official, votes, contributions, outside }
   })

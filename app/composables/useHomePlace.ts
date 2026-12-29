@@ -1,7 +1,7 @@
 import type { ZipDistricts } from '#shared/types/latest'
+import { isoToday } from '#shared/utils/day'
 import { ZIP_PREFIX_LENGTH } from '#shared/utils/seats'
 import { DEFAULT_SHAPE, HOME_PLACE_KEY, needsRecheck, parseHomePlace, type HomePlace, type HomeShape } from '../utils/homePlace'
-import { isoToday } from '../utils/record'
 
 export type SaveZipResult = 'saved' | 'unknown' | 'failed'
 

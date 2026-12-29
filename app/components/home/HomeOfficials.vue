@@ -5,6 +5,7 @@
  */
 import type { HomeShape } from '~/utils/homePlace'
 import { DEFAULT_SHAPE, homeView, MAX_CARDS } from '~/utils/homePlace'
+import { countLabel } from '~/utils/searchItems'
 
 const props = defineProps<{ ready: boolean }>()
 const emit = defineEmits<{ removed: [] }>()
@@ -16,6 +17,11 @@ const place = computed(() => props.ready ? saved.value : null)
 const view = computed(() => place.value && data.value ? homeView(place.value, data.value) : null)
 // Before the page is running, its own styles trim these to what the reader last saw (pages/index.vue).
 const shape = computed<HomeShape>(() => place.value?.shape ?? { cards: MAX_CARDS, picker: true })
+/** For screen readers: loading, then how many cards show, again after each pick. */
+const announcement = computed(() => {
+  if (error.value) return ''
+  return view.value ? `Showing ${countLabel(view.value.cards.length, 'official')}` : 'Loading your officials'
+})
 const title = useTemplateRef<HTMLElement>('title')
 
 onMounted(recheck)
@@ -43,6 +49,13 @@ defineExpose({ focus: () => title.value?.focus() })
         <HomeZipMenu @removed="emit('removed')" />
       </PageHeader>
     </div>
+
+    <p
+      role="status"
+      class="sr-only"
+    >
+      {{ announcement }}
+    </p>
 
     <div
       v-if="error"
@@ -115,11 +128,7 @@ defineExpose({ focus: () => title.value?.focus() })
       </p>
     </template>
 
-    <div
-      v-else
-      role="status"
-    >
-      <span class="sr-only">Loading your officials</span>
+    <div v-else>
       <div
         v-if="shape.picker"
         class="home-skeleton-picker mb-5"
@@ -128,11 +137,11 @@ defineExpose({ focus: () => title.value?.focus() })
         <div class="flex h-6 items-center">
           <USkeleton class="h-4 w-64" />
         </div>
-        <div class="mt-2 flex gap-2 overflow-hidden p-1">
+        <div class="-mx-1.5 mt-1.5 flex gap-2 overflow-hidden p-1.5">
           <USkeleton
             v-for="n in DEFAULT_SHAPE.cards"
             :key="n"
-            class="h-14.5 w-32 shrink-0 rounded-lg"
+            class="h-14 w-32 shrink-0 rounded-lg"
           />
         </div>
       </div>

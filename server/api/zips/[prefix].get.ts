@@ -25,7 +25,7 @@ export default defineEventHandler(async (event): Promise<ZipDistricts> => {
     if (!newest || as_of > newest.as_of) newest = { as_of, source_url }
   }
 
-  // The Census files change only when districts are redrawn; checked once a night.
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=3600, s-maxage=86400')
+  // The Census files change only when districts are redrawn.
+  setResponseHeader(event, 'Cache-Control', DAILY_CACHE)
   return { zips, as_of: newest?.as_of ?? null, source_url: newest?.source_url ?? null }
 })

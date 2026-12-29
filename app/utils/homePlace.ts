@@ -90,9 +90,10 @@ export const HOME_BOOT_SCRIPT = `(function () {
     if (new URLSearchParams(location.search).get('q')) return void (root.dataset.home = 'results')
     var place = JSON.parse(localStorage.getItem('${HOME_PLACE_KEY}'))
     if (!place || !place.zip) return
+    var shape = place.shape || ${JSON.stringify(DEFAULT_SHAPE)}
     root.dataset.home = 'officials'
-    root.dataset.homeCards = place.shape.cards
-    root.dataset.homePicker = place.shape.picker
+    root.dataset.homeCards = shape.cards
+    root.dataset.homePicker = shape.picker
   } catch (e) {}
 })()`
 
