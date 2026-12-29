@@ -150,7 +150,11 @@ const loadFonts = () => fonts ??= Promise.all(FONT_FILES.map(async ({ name, weig
   const data = await useStorage('assets:card-fonts').getItemRaw<Buffer>(file)
   if (!data) throw new Error(`Share card font not found: ${file}`)
   return { name, weight, style: 'normal' as const, data }
-}))
+})).catch((error) => {
+  // Try again for the next card in place of keeping the failure.
+  fonts = undefined
+  throw error
+})
 
 /** The PNG for a card, or for the site when there is none. `host` is the address printed on it. */
 export async function shareCardImage(card: ShareCard | null, host: string): Promise<Buffer> {

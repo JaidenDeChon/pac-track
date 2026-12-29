@@ -6,7 +6,7 @@
  */
 import type { CommitteeDonor } from '#shared/types/official'
 import type { Column } from '~/components/record/DataTable.vue'
-import { periodName } from '~/utils/exports/common'
+import { periodName } from '#shared/utils/period'
 import { pacContributorsFile } from '~/utils/exports/official'
 import { formatDate } from '~/utils/format'
 import { committeeTypeLabel, compactUsd, directPacs, pacSizeGroups, signedUsd, SOLO_MIN, sumUsd, totalsBy } from '~/utils/money'

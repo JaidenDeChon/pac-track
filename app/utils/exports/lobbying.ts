@@ -2,7 +2,8 @@
 import type { LobbyAmount, LobbyEngagement, LobbyFilingRow, LobbyFirmProfile, LobbyOrgProfile, LobbySample } from '#shared/types/lobbying'
 import { stampColumns, type CsvColumn, type CsvFile } from '../csv'
 import { amountStamp, filerName, issueAreaName, lobbyFilingLabel, lobbySource, NO_AMOUNT } from '../lobbying'
-import { countOf, csvFile, presentFiles, type ExportPage } from './common'
+import { countOf } from '../format'
+import { csvFile, presentFiles, type ExportPage } from './common'
 
 export const issueAreas = (codes: string[]) => codes.map(issueAreaName).join('; ')
 
@@ -49,8 +50,11 @@ function engagementsFile(page: ExportPage, spec: { key: string, label: string, n
   })
 }
 
+/** For the amount a filing doesn't ask for: a firm reports income, an organization its own expenses. */
+const NOT_THIS_KIND = 'Not this kind of report'
+
 function filingsFile(page: ExportPage, rows: LobbyFilingRow[], sample: LobbySample | null): CsvFile | null {
-  const reported = (r: LobbyFilingRow, amount: number | null, other: number | null) => amount ?? (other === null ? NO_AMOUNT : 'Not this kind of report')
+  const reported = (amount: number | null, other: number | null) => amount ?? (other === null ? NO_AMOUNT : NOT_THIS_KIND)
   return csvFile<LobbyFilingRow>(page, {
     key: 'filings',
     label: 'Filings',
@@ -62,8 +66,8 @@ function filingsFile(page: ExportPage, rows: LobbyFilingRow[], sample: LobbySamp
       { header: 'Client', value: r => filerName(r.client) },
       { header: 'Filing type', value: r => lobbyFilingLabel(r.filing_type) },
       { header: 'Year', value: r => r.year },
-      { header: 'Firm\'s income from the client (USD)', value: r => reported(r, r.income, r.expenses) },
-      { header: 'Organization\'s own expenses (USD)', value: r => reported(r, r.expenses, r.income) },
+      { header: 'Firm\'s income from the client (USD)', value: r => reported(r.income, r.expenses) },
+      { header: 'Organization\'s own expenses (USD)', value: r => reported(r.expenses, r.income) },
       { header: 'Replaced by a later filing', value: r => (r.superseded ? 'Yes' : 'No') },
       ...stampColumns<LobbyFilingRow>(r => r.posted_on, r => lobbySource(r.filing_uuid)),
       ...sampleColumns<LobbyFilingRow>(sample)

@@ -8,11 +8,12 @@ import type { DonorProfile } from '#shared/types/donor'
 import type { LobbyAmount, LobbyFirmProfile, LobbyOrgProfile } from '#shared/types/lobbying'
 import type { OfficialRecord } from '#shared/types/official'
 import type { RaceCandidate, RaceRecord } from '#shared/types/race'
+import { periodName } from '#shared/utils/period'
 import { billEyebrow, chamberName, rollCallSource, STATUS_LABEL, tally } from './bill'
 import { NO_FILINGS, UNAVAILABLE } from './csv'
 import { DONOR_KIND_SINGULAR } from './donor'
 import { donorFigures, mainFigures, type MoneyFigure } from './figures'
-import { formatDate, formatStamp } from './format'
+import { countOf, formatDate, formatStamp } from './format'
 import { amountStamp, filerName, NO_AMOUNT, quarterName } from './lobbying'
 import { compactUsd } from './money'
 import { candidateResult, hasMoney, raceEyebrow, raceTitle, sortCandidates, splitFinalists } from './race'
@@ -55,8 +56,6 @@ const SEPARATE_AMOUNTS = 'Separate amounts, never added together.'
 /** Candidates a race card has room for. */
 const RACE_CANDIDATES = 4
 
-const periodLabel = (cycle: number | null) => (cycle === null ? 'career' : String(cycle))
-
 function moneyFigure(figure: MoneyFigure, jurisdiction: string, missing = UNAVAILABLE): ShareCardFigure {
   const { label, amount, asOf, filing } = figure
   if (!asOf) return { label, value: missing, stamp: null }
@@ -72,9 +71,9 @@ export function officialCard(record: OfficialRecord, today: string): ShareCard {
     tile: personInitials(record.person.first_name, record.person.last_name),
     party: profile.party,
     pills: [STATUS_LABELS[profile.status], ...(profile.since ? [`Since ${profile.since}`] : [])],
-    heading: `Campaign money, ${periodLabel(record.cycle)}`,
+    heading: `Campaign money, ${periodName(record.cycle)}`,
     figures: money ? mainFigures(money.totals).map(f => moneyFigure(f, money.jurisdiction)) : [],
-    note: money ? SEPARATE_AMOUNTS : `No campaign finance filings on file for ${periodLabel(record.cycle)}.`
+    note: money ? SEPARATE_AMOUNTS : `No campaign finance filings on file for ${periodName(record.cycle)}.`
   }
 }
 
@@ -85,7 +84,7 @@ export function donorCard(profile: DonorProfile): ShareCard {
     title: titleCaseName(committee.name),
     tile: initialsOf(committee.name),
     pills: committee.fec_id ? [committee.fec_id] : [],
-    heading: `Money, ${periodLabel(profile.cycle)}`,
+    heading: `Money, ${periodName(profile.cycle)}`,
     figures: donorFigures(totals).map(f => moneyFigure(f, committee.jurisdiction, 'None on file')),
     note: SEPARATE_AMOUNTS
   }
@@ -113,10 +112,10 @@ export function raceCard(record: RaceRecord): ShareCard {
     eyebrow: raceEyebrow(race),
     title: raceTitle(race),
     tile: race.state.toUpperCase(),
-    pills: [`${record.candidates.length} ${record.candidates.length === 1 ? 'candidate' : 'candidates'} filed`],
+    pills: [`${countOf(record.candidates.length, 'candidate')} filed`],
     heading: `From PACs, ${race.year}`,
     figures: shown.map(c => candidateFigure(c, race.jurisdiction)),
-    note: `Direct contributions from PACs only.${others ? ` ${others} more ${others === 1 ? 'candidate is' : 'candidates are'} on the page.` : ''}`
+    note: `Direct contributions from PACs only.${others ? ` ${countOf(others, 'more candidate is', 'more candidates are')} on the page.` : ''}`
   }
 }
 
@@ -166,7 +165,7 @@ export function lobbyFirmCard(profile: LobbyFirmProfile): ShareCard {
     pills: [quarterName(profile.period)],
     heading: 'Lobbying reported',
     figures: [lobbyFigure('Income from clients', profile.income)],
-    note: `From ${profile.clients.length} ${profile.clients.length === 1 ? 'client' : 'clients'} with a report for the quarter.`
+    note: `From ${countOf(profile.clients.length, 'client')} with a report for the quarter.`
   }
 }
 

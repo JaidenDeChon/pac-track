@@ -34,25 +34,33 @@ async function save(file: CsvFile) {
 </script>
 
 <template>
-  <UDropdownMenu
+  <div
     v-if="files.length"
-    :items="items"
-    :content="{ align: 'end' }"
-    :ui="{ content: 'w-80 max-w-[calc(100vw-2rem)]' }"
+    class="contents"
   >
-    <UButton
-      icon="i-lucide-download"
-      color="neutral"
-      variant="ghost"
-      square
-      aria-label="Download CSV"
-      title="Download CSV"
-      :loading="building"
-    />
-    <template #content-bottom>
-      <p class="border-t border-default px-3 py-2 text-xs text-muted">
-        Each row carries its data date and filing ID. {{ note }}
-      </p>
-    </template>
-  </UDropdownMenu>
+    <UDropdownMenu
+      :items="items"
+      :content="{ align: 'end' }"
+      :ui="{ content: 'w-80 max-w-[calc(100vw-2rem)]' }"
+    >
+      <UButton
+        icon="i-lucide-download"
+        color="neutral"
+        variant="ghost"
+        square
+        aria-label="Download CSV"
+        title="Download CSV"
+        :loading="building"
+      />
+      <template #content-bottom>
+        <p class="border-t border-default px-3 py-2 text-xs text-muted">
+          Each row carries its data date and filing ID. {{ note }}
+        </p>
+      </template>
+    </UDropdownMenu>
+    <span
+      class="sr-only"
+      role="status"
+    >{{ building ? 'Making the file' : '' }}</span>
+  </div>
 </template>

@@ -4,8 +4,7 @@
  * quick facts, top PACs and resources, figures strip, money donuts, PAC contributors, money by state,
  * individual donors, and sources. Every number carries its data date and filing in its ⓘ.
  */
-import { CURRENT_CYCLE } from '#shared/utils/period'
-import { periodName } from '~/utils/exports/common'
+import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
 import { officialFiles } from '~/utils/exports/official'
 import { officialCard } from '~/utils/shareCards'
 import { currentTerm, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
@@ -27,11 +26,11 @@ const homeState = computed(() => {
 })
 
 const pacs = useTemplateRef<{ showBand: (key: string) => void }>('pacs')
-const periodLabel = computed(() => (cycle.value === null ? 'career' : String(cycle.value)))
+const periodLabel = computed(() => periodName(cycle.value))
 
 const outputs = usePageOutputs(() => record.value && {
   path: `/officials/${record.value.person.slug}`,
-  query: { cycle: periodName(cycle.value) },
+  query: { cycle: periodLabel.value },
   name: record.value.person.slug,
   card: officialCard(record.value, today),
   files: page => officialFiles(page, record.value!, money.value)
