@@ -98,10 +98,14 @@ jobs.push(async () => {
   const page = await open(ctx, 'after', '/settings')
   await enter(page, '85004')
   await page.getByText('ZIP code 85004').waitFor()
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'ZIP code 85004')
   await audit(page, 'settings')
   await shot(page, 'settings-after-desktop-light')
   await page.getByRole('button', { name: 'Remove ZIP code' }).click()
   assert.equal(await page.evaluate(() => localStorage.getItem('pt-home-place')), null)
+  await page.waitForTimeout(SETTLE_MS)
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'INPUT')
+  console.log('ok settings keeps focus')
 })
 const check = (name, fn) => jobs.push(async () => {
   try {
