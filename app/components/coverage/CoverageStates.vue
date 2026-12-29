@@ -137,19 +137,12 @@ function stateRecord(state: string, kind: StateRecords): string | null {
                 :note="c.note"
               />
             </span>
-            <span class="mt-0.5 flex items-center gap-1 font-normal whitespace-nowrap">
-              <UIcon
-                v-if="c.freshness.status === 'late'"
-                :name="STATUS_INFO.late.icon"
-                class="size-3.5 shrink-0 text-warning"
-                aria-hidden="true"
-              />
-              {{ c.freshness.asOf ? formatDate(c.freshness.asOf) : STATUS_INFO.missing.label }}
-              <span
-                v-if="c.freshness.status === 'late'"
-                class="sr-only"
-              >({{ STATUS_INFO.late.label }})</span>
-            </span>
+            <span class="mt-0.5 block font-normal whitespace-nowrap">{{ c.freshness.asOf ? formatDate(c.freshness.asOf) : STATUS_INFO.missing.label }}</span>
+            <CoverageStatus
+              v-if="c.freshness.status === 'late'"
+              :status="c.freshness.status"
+              class="font-normal"
+            />
           </th>
           <th
             v-for="c in STATE_COLUMNS"
@@ -165,7 +158,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
                 :note="c.note"
               />
             </span>
-            <span class="mt-0.5 flex items-center gap-1 font-normal whitespace-nowrap">Per state</span>
+            <span class="mt-0.5 block font-normal whitespace-nowrap">Per state</span>
           </th>
         </tr>
       </thead>
