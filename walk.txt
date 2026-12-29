@@ -1,0 +1,31 @@
+two states: Mark R. Warner, Tim Kaine, James C. Justice, Shelley Moore Capito, Ben Cline, Suhas Subramanyam, Riley M. Moore
+ok settings keeps focus
+ok the ZIP code is in no request, address or history entry
+  85004 desktop: 3 cards held, layout shift 0.0001 [[0.00008464050292968751,["nav-foot"]]]
+ok no flash and no jump on a return visit: 85004, desktop
+  85016 desktop: 4 cards held, layout shift 0.0002 [[0.000077587890625,["relative inline-flex items-center w-full","rounded-md font-medium inline-flex items-center disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-75 aria-disabled:opacity-75 transition-colors px-2.5 py-1.5 text-sm gap-1.5 ring ring-inset ring-accented text-default bg-default hover:bg-elevated active:bg-elevated disabled:bg-default aria-disabled:bg-default outline-inverted/25 focus-visible:outline-3 focus-visible:ring-inverted"]],[0.00008464050292968751,["nav-foot"]]]
+ok no flash and no jump on a return visit: 85016, desktop
+ok no flash with a slow answer
+ok a search link stays a search
+  85004 phone: 3 cards held, layout shift 0.0000 []
+ok no flash and no jump on a return visit: 85004, phone
+  20001 phone: 1 cards held, layout shift 0.0000 []
+ok no flash and no jump on a return visit: 20001, phone
+  85016 phone: 4 cards held, layout shift 0.0000 []
+ok no flash and no jump on a return visit: 85016, phone
+ok ZIP codes that do not work say why, and keep focus on the field
+ok no representative is guessed; a pick narrows, holds on return, and can be undone
+ok a failed load says so, and tries again
+ok a list that could not be read says Unavailable, an empty one says none
+ok change and remove, by keyboard
+PROBLEMS
+after/ [Vue warn]: Hydration attribute mismatch on JSHandle@node 
+  - rendered on server: href="/report?page=/"
+  - expected on client: href="/report?page=/?q=85004"
+  Note: this mismatch is check-only. The DOM will not be rectified in production due to performance overhead.
+  You should fix the source of the mismatch. [Vue warn]: Hydration attribute mismatch on http://localhost:3300/report?page=/ 
+  - rendered on server: href="/report?page=/"
+  - expected on client: href="/report?page=/?q=85004"
+  Note: this mismatch is check-only. The DOM will not be rectified in production due to performance overhead.
+  You should fix the source of the mismatch. at http://localhost:3300/?q=85004
+after/ Hydration completed but contains mismatches. Hydration completed but contains mismatches. at http://localhost:3300/?q=85004
