@@ -58,11 +58,15 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
 - Race card bill per issue: the most recent bill in that issue with a recorded vote. Readers can choose another rule on `/settings`.
 - Topics a reader adds stay in that reader's browser.
+- Home page: a reader can save a ZIP code, and the page then opens with their two senators and their representative, each with their three newest roll-call votes, three newest PAC and party contributions and three newest outside expenditures (maintainer, Dec 29, 2026). Kinds of money are separate lists with no totals; individual donors are left to the record page. A first visit keeps the search page and offers the ZIP entry under the search field.
+- The saved ZIP code stays in the browser (local storage, no account). It is never sent: the browser asks for the districts of every ZIP code with the same first three digits (`/api/zips/[prefix]`), finds its own, and then asks for officials by district (`/api/officials/latest`). Unlike other view state, it is never in the URL.
+- A ZIP code in more than one House district shows every possible representative, marked as such, until the reader picks a district. Districts are looked up again after 30 days and when a new Congress starts.
+- The home page reads tables through Supabase's REST API (`server/utils/tables.ts`), with the same public access as the functions, so it needed no new database function.
 - Error reports (`/report`): no account. A report needs only a description; the page, a source link and an email address are optional. Netlify Forms receives it, filters spam and emails it to the maintainer, so nothing is stored in the database. The form is registered at build time from `public/__forms.html`. Form detection and the notification address are Netlify settings.
 - Vote timing popover: totals and contribution counts from PACs on each side in the 90 days before a vote. No days-before gap.
 - Record page: an "All issues" row under the reader's issues expands the rest.
 - PACs show their initials, not logos.
-- Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
+- Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), ZIP code, theme. Shared links still carry their state in the URL.
 - Database access: anyone reads published data with the public key; ingest and agents write with the service role.
 - Conduit earmarks (ActBlue, WinRed) counted once, from the recipient's own report (15E), with the conduit named. Memo entries are not counted. Refunds reduce the same donor's gifts to that recipient.
 - Individual contribution totals are itemized money only (FEC indiv file); unitemized gifts are not in it. The methodology page says so.
@@ -125,7 +129,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 
 | Route | Page |
 |---|---|
-| `/` | Home: search, zip/address lookup |
+| `/` | Home: search, zip/address lookup; the reader's own officials once a ZIP code is saved |
 | `/officials` | Officials & Candidates directory. Query: `state`, `party`, `chamber`, `status`, `ballot`, `sort`, `dir` |
 | `/officials/[slug]` | Record |
 | `/officials/[slug]/pac-money` | PAC money breakdown |

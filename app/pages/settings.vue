@@ -2,6 +2,18 @@
 useSeoMeta({ title: 'Settings' })
 
 const { settings, save, reset } = useSettings()
+const { place, clear } = useHomePlace()
+
+// The page is drawn on the server first, where no ZIP code is known.
+const ready = ref(!useNuxtApp().isHydrating)
+onMounted(() => {
+  ready.value = true
+})
+
+function resetAll() {
+  reset()
+  clear()
+}
 
 function toggleIssue(slug: string) {
   const current = settings.value.issues
@@ -89,12 +101,39 @@ const periods = [
       </UFieldGroup>
     </section>
 
+    <section
+      class="mt-10"
+      aria-labelledby="s-zip"
+    >
+      <h2
+        id="s-zip"
+        class="mb-3 font-heading text-xl"
+      >
+        Your officials
+      </h2>
+      <div
+        v-if="ready && place"
+        class="flex items-center gap-3"
+      >
+        <span>ZIP code <b class="font-semibold">{{ place.zip }}</b></span>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          label="Remove"
+          aria-label="Remove ZIP code"
+          @click="clear"
+        />
+      </div>
+      <HomeZipForm v-else />
+    </section>
+
     <UButton
       class="mt-10"
       label="Reset"
       color="neutral"
       variant="ghost"
-      @click="reset"
+      @click="resetAll"
     />
   </div>
 </template>
