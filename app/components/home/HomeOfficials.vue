@@ -4,11 +4,13 @@
  * votes and money. Until the page is running it is a skeleton: the prerendered file knows no ZIP code.
  */
 import type { HomeShape } from '~/utils/homePlace'
-import { DEFAULT_SHAPE, homeView, MAX_CARDS } from '~/utils/homePlace'
+import { homeView, MAX_CARDS } from '~/utils/homePlace'
 import { countLabel } from '~/utils/searchItems'
 
 const props = defineProps<{ ready: boolean }>()
-const emit = defineEmits<{ removed: [] }>()
+
+/** Buttons in the picker's skeleton: "Not sure" and the two districts of most ZIP codes that have a picker. */
+const SKELETON_DISTRICTS = 3
 
 const { place: saved, recheck, pick, setShape } = useHomePlace()
 const { data, error, refresh } = useLatestOfficials(saved)
@@ -17,10 +19,11 @@ const place = computed(() => props.ready ? saved.value : null)
 const view = computed(() => place.value && data.value ? homeView(place.value, data.value) : null)
 // Before the page is running, its own styles trim these to what the reader last saw (pages/index.vue).
 const shape = computed<HomeShape>(() => place.value?.shape ?? { cards: MAX_CARDS, picker: true })
-/** For screen readers: loading, then how many cards show, again after each pick. */
+/** For screen readers: loading, then what shows, again after each pick or change of ZIP code. */
 const announcement = computed(() => {
   if (error.value) return ''
-  return view.value ? `Showing ${countLabel(view.value.cards.length, 'official')}` : 'Loading your officials'
+  if (!view.value) return 'Loading your officials'
+  return `Showing ${countLabel(view.value.cards.length, 'official')} for ZIP code ${place.value?.zip}`
 })
 const title = useTemplateRef<HTMLElement>('title')
 
@@ -46,7 +49,7 @@ defineExpose({ focus: () => title.value?.focus() })
         title="Your officials"
         :eyebrow="place ? `ZIP code ${place.zip}` : 'ZIP code'"
       >
-        <HomeZipMenu @removed="emit('removed')" />
+        <HomeZipMenu />
       </PageHeader>
     </div>
 
@@ -139,7 +142,7 @@ defineExpose({ focus: () => title.value?.focus() })
         </div>
         <div class="-mx-1.5 mt-1.5 flex gap-2 overflow-hidden p-1.5">
           <USkeleton
-            v-for="n in DEFAULT_SHAPE.cards"
+            v-for="n in SKELETON_DISTRICTS"
             :key="n"
             class="h-14 w-32 shrink-0 rounded-lg"
           />

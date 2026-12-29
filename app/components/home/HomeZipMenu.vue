@@ -1,14 +1,11 @@
 <script setup lang="ts">
 /* Changes or removes the saved ZIP code, from the head of the "Your officials" page. */
-const emit = defineEmits<{ removed: [] }>()
-
 const { clear } = useHomePlace()
 const open = ref(false)
 
 function remove() {
   open.value = false
   clear()
-  emit('removed')
 }
 </script>
 
