@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /* Two donors side by side: giving and outside spending, the split by party, and candidates in common. */
-import type { SharedKind, SharedSort } from '#shared/utils/compare'
-import { donorGroups, donorName, partyRows, SHARE_SCALE, sharedRecipients, type ComparedDonor, type Pair } from '~/utils/compare'
+import { SHARED_KINDS, type SharedKind, type SharedSort } from '#shared/utils/compare'
+import { cycleParam } from '#shared/utils/period'
+import {
+  donorGroups, donorName, MISSING_DONOR, partyRows, SHARE_SCALE, SHARED_KIND_TEXT, sharedRecipients, type ComparedDonor, type Pair
+} from '~/utils/compare'
 
 const props = defineProps<{
   sides: Pair<ComparedDonor>
@@ -10,18 +13,12 @@ const props = defineProps<{
 const sort = defineModel<SharedSort>('sort', { required: true })
 const kind = defineModel<SharedKind>('kind', { required: true })
 
-const MISSING = 'None on file'
-const period = computed(() => props.cycle ?? 'career')
+const period = computed(() => cycleParam(props.cycle))
 const names = computed(() => ({ a: donorName(props.sides.a), b: donorName(props.sides.b) }))
 const parties = computed(() => partyRows(props.sides))
 const shared = computed(() => sharedRecipients(props.sides, kind.value))
 
-const KINDS: { value: SharedKind, label: string, about: string }[] = [
-  { value: 'direct', label: 'To candidates', about: 'Candidates both gave to directly, net of refunds.' },
-  { value: 'supports', label: 'Spent supporting', about: 'Candidates both made independent expenditures for.' },
-  { value: 'opposes', label: 'Spent opposing', about: 'Candidates both made independent expenditures against.' }
-]
-const chosen = computed(() => KINDS.find(k => k.value === kind.value)!)
+const kinds = SHARED_KINDS.map(value => ({ value, label: SHARED_KIND_TEXT[value].label }))
 const summary = computed(() => {
   const { rows, onlyA, onlyB } = shared.value
   const count = (n: number) => n.toLocaleString('en-US')
@@ -38,7 +35,7 @@ const summary = computed(() => {
       :names="names"
       :groups="donorGroups(sides)"
       row-label="Kind of money"
-      :missing="MISSING"
+      :missing="MISSING_DONOR"
     />
     <CompareSection
       v-if="parties.length"
@@ -48,22 +45,23 @@ const summary = computed(() => {
       :names="names"
       :groups="[{ key: 'parties', rows: parties }]"
       row-label="Candidates' party"
-      :missing="MISSING"
+      :missing="MISSING_DONOR"
       :scale="SHARE_SCALE"
     />
     <CompareShared
       v-model:sort="sort"
       title="Candidates in common"
-      :about="`${chosen.about} Every bar is on the same scale.`"
+      :about="`${SHARED_KIND_TEXT[kind].about} Every bar is on the same scale.`"
       :names="names"
       :shared="shared"
       row-label="Candidate"
       :summary="summary"
+      :missing="MISSING_DONOR"
     >
       <template #controls>
         <USelect
           v-model="kind"
-          :items="KINDS.map(({ value, label }) => ({ value, label }))"
+          :items="kinds"
           size="sm"
           icon="i-lucide-filter"
           aria-label="Kind of money"
