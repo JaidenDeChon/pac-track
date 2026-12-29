@@ -55,6 +55,9 @@ useSeoMeta({
         >error report form</NuxtLink>
         sends what you enter: the page, your message, the source link and, if you give one, your email address. Netlify, the site's host, receives the report, checks it for spam with a service named Akismet, stores it and emails it to the maintainer. Your email address is used only to follow up on your report and is never shown on the site.
       </p>
+      <p class="mt-3">
+        Netlify keeps each report until the maintainer deletes it.
+      </p>
     </section>
 
     <section

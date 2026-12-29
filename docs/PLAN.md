@@ -14,6 +14,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - **Open source, AGPL-3.0.**
 - **Site text is CC BY 4.0** (decided Dec 23, 2026): methodology, coverage, corrections, terms, privacy and summaries written for the site. Government data (FEC, Arizona Secretary of State, Congress, lda.gov) is public record and not covered. Stated on Terms, Methodology and in the footer.
 - **Contact is the error report form** (decided Dec 29, 2026): Terms and Privacy point to `/report`; no email address is shown on the site.
+- **Error reports are kept until the maintainer deletes them** (decided Dec 29, 2026): no automatic cleanup; Privacy says so.
 
 ## Roadmap
 
