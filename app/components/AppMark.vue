@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import { MARK_PATH } from '#shared/utils/mark'
+</script>
+
 <template>
   <NuxtLink
     to="/"
@@ -8,7 +12,7 @@
       viewBox="0 0 24 24"
       aria-hidden="true"
     >
-      <path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.1L12 17.6 5.7 21.3l1.7-7.1L2 9.5l7.1-.6z" />
+      <path :d="MARK_PATH" />
     </svg>
     pac-track
   </NuxtLink>

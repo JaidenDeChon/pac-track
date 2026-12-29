@@ -1,3 +1,4 @@
+import { MARK_PATH } from '#shared/utils/mark'
 import { escapeMarkup } from '#shared/utils/markup'
 import type { EmbedTheme } from '../../app/utils/embeds'
 import { partyInfo } from '../../app/utils/record'
@@ -61,7 +62,7 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .message { display: grid; place-items: center; min-height: 100px; text-align: center }`
 
 /** The star of AppMark. */
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.1L12 17.6 5.7 21.3l1.7-7.1L2 9.5l7.1-.6z"/></svg>'
+const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MARK_PATH}"/></svg>`
 
 const PARTY_CLASS = { 'p-dem': 'dem', 'p-rep': 'rep', 'p-oth': 'oth' }
 

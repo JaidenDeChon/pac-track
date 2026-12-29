@@ -251,8 +251,13 @@ async function readContributionsTo(event: H3Event, site: string, person: Person 
   const rows = await readTable<ContributionRow & { donor: { committee_id: string } }>(event, contributionsTo(person.id))
   const filings = byFiling(rows, r => r.donor.committee_id)
   const payers = await byId<Committee & { id: string }>(event, 'committees', COMMITTEE_COLUMNS.slice(1), filings.map(([r]) => r!.donor.committee_id))
+  const payerOf = (id: string) => {
+    const payer = payers.get(id)
+    if (!payer) throw new Error(`Committee ${id} made a contribution and is not on file`)
+    return payer
+  }
   return filings.map(filing => contributionItem(site, 'recipient',
-    filing.map(r => payment(r, r.contributed_on, payers.get(r.donor.committee_id)!, person))))
+    filing.map(r => payment(r, r.contributed_on, payerOf(r.donor.committee_id), person))))
 }
 
 async function readOutsideSpendingOn(event: H3Event, site: string, person: Person & { id: string }): Promise<FeedItem[]> {

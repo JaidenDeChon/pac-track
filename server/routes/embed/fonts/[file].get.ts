@@ -1,9 +1,11 @@
+import { FONT_FILE } from '../../../utils/fontFile'
+
 /** The embeds' fonts, from the files packed for share cards (nitro.serverAssets in nuxt.config.ts). */
 const FONTS: Record<string, string> = {
-  'text.woff': 'public-sans/files/public-sans-latin-400-normal.woff',
-  'text-strong.woff': 'public-sans/files/public-sans-latin-600-normal.woff',
-  'display.woff': 'libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff',
-  'mono.woff': 'ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff'
+  'text.woff': FONT_FILE.text,
+  'text-strong.woff': FONT_FILE.textStrong,
+  'display.woff': FONT_FILE.display,
+  'mono.woff': FONT_FILE.mono
 }
 
 const MONTH_SECONDS = 30 * 24 * 60 * 60
