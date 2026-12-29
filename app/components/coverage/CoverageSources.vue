@@ -15,7 +15,8 @@ const rows = computed(() => props.sources.map(source => ({
   source,
   freshness: props.runs ? sourceFreshness(source.jobs, props.runs) : null
 })))
-const HEADINGS = ['Source', 'Covers', 'Years', 'Last load', 'Data date', 'Status']
+/** Column headers, and the labels of the same cells on narrow screens. */
+const HEADINGS = { source: 'Source', covers: 'Covers', years: 'Years', lastLoad: 'Last load', dataDate: 'Data date', status: 'Status' }
 const date = (iso: string | null | undefined) => iso ? formatDate(iso) : '—'
 </script>
 
@@ -71,20 +72,20 @@ const date = (iso: string | null | undefined) => iso ? formatDate(iso) : '—'
             {{ source.covers }}
           </td>
           <td
-            :data-l="HEADINGS[2]"
+            :data-l="HEADINGS.years"
             role="cell"
           >
             {{ source.cycles }}
           </td>
           <td
-            :data-l="HEADINGS[3]"
+            :data-l="HEADINGS.lastLoad"
             role="cell"
             class="whitespace-nowrap"
           >
             {{ date(freshness?.loadedOn) }}
           </td>
           <td
-            :data-l="HEADINGS[4]"
+            :data-l="HEADINGS.dataDate"
             role="cell"
             class="whitespace-nowrap"
           >
@@ -95,7 +96,7 @@ const date = (iso: string | null | undefined) => iso ? formatDate(iso) : '—'
             >Expected: {{ dataAgeLabel(freshness.maxDataAgeDays) }}</span>
           </td>
           <td
-            :data-l="HEADINGS[5]"
+            :data-l="HEADINGS.status"
             role="cell"
           >
             <CoverageStatus

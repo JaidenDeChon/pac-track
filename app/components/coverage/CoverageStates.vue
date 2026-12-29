@@ -48,8 +48,6 @@ function stateRecord(state: string, kind: StateRecords): string | null {
 }
 </script>
 
-<!-- Classes from this file's scoped <style>, which the Tailwind class check cannot see. -->
-<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section aria-labelledby="h-states">
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -92,7 +90,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
     </div>
 
     <!-- Narrow screens have no column headers, so what each count is and its data date go here. -->
-    <details class="legend mt-3 rounded-md border border-default bg-default px-3.5 py-2.5 text-sm">
+    <details class="mt-3 hidden rounded-md border border-default bg-default px-3.5 py-2.5 text-sm max-stack:block">
       <summary class="cursor-pointer font-semibold">
         About these counts
       </summary>
@@ -139,7 +137,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
                 :note="c.note"
               />
             </span>
-            <span class="stamp">
+            <span class="mt-0.5 flex items-center gap-1 font-normal whitespace-nowrap">
               <UIcon
                 v-if="c.freshness.status === 'late'"
                 :name="STATUS_INFO.late.icon"
@@ -167,7 +165,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
                 :note="c.note"
               />
             </span>
-            <span class="stamp">Per state</span>
+            <span class="mt-0.5 flex items-center gap-1 font-normal whitespace-nowrap">Per state</span>
           </th>
         </tr>
       </thead>
@@ -200,7 +198,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
             :key="r.key"
             role="cell"
             :data-l="r.label"
-            :class="{ 'no-source': r.text === null }"
+            :class="{ 'max-stack:hidden': r.text === null }"
           >
             <template v-if="r.text">
               {{ r.text }}
@@ -240,12 +238,3 @@ function stateRecord(state: string, kind: StateRecords): string | null {
     </div>
   </section>
 </template>
-
-<style scoped>
-.legend { display: none; }
-.stamp { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-weight: 400; white-space: nowrap; }
-@media (max-width: 1100px) {
-  .legend { display: block; }
-  .no-source { display: none; }
-}
-</style>

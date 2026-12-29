@@ -7,6 +7,9 @@
  */
 
 @theme {
+  /* Below this width a stack-table turns into blocks. */
+  --breakpoint-stack: 1101px;
+
   --font-sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Libre Caslon Display", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -244,7 +247,7 @@
   & thead th { font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--pt-ink-2); background: var(--pt-surface-2); }
   & tbody th, & tbody td { border-top: 1px solid var(--pt-rule); }
 
-  @media (max-width: 1100px) {
+  @variant max-stack {
     &, & tbody { display: block; }
     & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     & tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--stack-col, 140px), 1fr)); gap: 10px 14px; padding: 12px 14px; border-top: 1px solid var(--pt-rule); }
