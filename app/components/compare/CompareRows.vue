@@ -75,7 +75,7 @@ const stamps = (row: CompareRow): Stamp[] => SIDES.flatMap(({ key }) => {
         <li
           v-for="row in group.rows"
           :key="row.key"
-          class="grid grid-cols-2 items-center gap-x-3 gap-y-1 text-sm @xl:grid-cols-[minmax(0,1fr)_13rem_minmax(0,1fr)]"
+          class="grid grid-cols-2 items-end gap-x-3 gap-y-1 text-sm @xl:items-center @xl:grid-cols-[minmax(0,1fr)_13rem_minmax(0,1fr)]"
         >
           <div class="col-span-2 min-w-0 text-center @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
             <span class="inline-flex max-w-full items-center justify-center gap-1.5">
