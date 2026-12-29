@@ -199,3 +199,6 @@ export interface BillPage {
   status_url: string
   as_of: string
 }
+
+/** One bill on the bills index (/bills). */
+export type BillListItem = Pick<BillPage, 'jurisdiction' | 'congress' | 'bill_type' | 'slug' | 'label' | 'short_title' | 'title' | 'status'>
