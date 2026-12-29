@@ -12,7 +12,7 @@ jobs:
       - run: |
           B=https://deploy-preview-88--pactrack.netlify.app
           N=national-association-of-realtors-political-action-committee
-          for p in officials/ruben-gallego/feed.xml officials/juan-ciscomani/feed.xml donors/$N/feed.xml donors/lcv-victory-fund/feed.xml officials/nobody/feed.xml "embed/officials/ruben-gallego?cycle=2026" "embed/donors/$N?cycle=career&theme=dark" embed/races/az/house-06/2026 embed/fonts/display.woff embed/nope officials/ruben-gallego methodology "api/cards/officials/ruben-gallego?cycle=2026"; do
+          for p in officials/ruben-gallego/feed.xml donors/lcv-victory-fund/feed.xml methodology/ "embed/bills/119/s-1582"; do
             echo "=== $p"; curl -s -o out -D head -w '%{http_code} %{time_total}s %{size_download}b\n' "$B/$p"; grep -iE '^(content-security|content-type|x-frame|netlify-vary)' head || true
-            case $p in *feed.xml) grep -o '<item>' out | wc -l; python3 -c "import xml.dom.minidom as m;d=m.parse('out');[print('  ',t.firstChild.data[:170]) for t in d.getElementsByTagName('title')[:9]]" || head -c 300 out;; esac
+            case $p in *feed.xml) grep -o '<item>' out | wc -l; python3 -c "import xml.dom.minidom as m;d=m.parse('out');[print('  ',t.firstChild.data[:170]) for t in d.getElementsByTagName('title')[-32:]]" || head -c 300 out;; esac
           done
