@@ -125,11 +125,6 @@ export function officialProfile(record: Pick<OfficialRecord, 'terms' | 'candidac
   }
 }
 
-/** The state a person represents, last represented or is running in. */
-export function homeStateOf(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): string | null {
-  return (currentTerm(record.terms, today) ?? latestTerm(record.terms))?.state ?? record.candidacies[0]?.state ?? null
-}
-
 export interface PartyInfo {
   code: string | null
   letter: string
