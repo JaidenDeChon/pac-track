@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { byFiling, contributionItem, outsideItem, voteItem } from '../server/utils/feedItems'
-import { escapeMarkup, feedXml } from '../server/utils/rss'
+import { feedXml } from '../server/utils/rss'
+import { escapeMarkup } from '../shared/utils/markup'
 
 const SITE = 'https://pac-track.com'
 const pac = { slug: 'widget-pac', name: 'WIDGET & SONS PAC', jurisdiction: 'us' }
@@ -27,7 +28,7 @@ describe('money in a feed', () => {
 
   it('lists the payments of one filing apart, with no total', () => {
     const item = contributionItem(SITE, 'payer', [payment({ amount: 1000 }), payment({ to: other, amount: 2500, on: null })])
-    expect(item.title).toBe('Widget & Sons PAC: 2 contributions to candidates')
+    expect(item.title).toBe('Widget & Sons PAC: 2 contributions to 2 candidates')
     expect(item.html).toContain('<li>$2,500 to <a href="https://pac-track.com/officials/sam-senator">Sam Senator</a>, date unavailable</li><li>$1,000 to')
     expect(item.html).not.toContain('3,500')
     expect(item.happenedOn).toBe('2026-11-03')
@@ -37,6 +38,11 @@ describe('money in a feed', () => {
     const item = contributionItem(SITE, 'recipient', [payment(), payment({ amount: -1000 })])
     expect(item.title).toBe('Widget & Sons PAC: 1 contribution and 1 refund, Ray Rep')
     expect(item.html).toContain('<li>$1,000 refunded, Nov 3, 2026</li>')
+  })
+
+  it('names the candidate when a filing has several payments about just one', () => {
+    expect(outsideItem(SITE, 'payer', [spending(), spending()]).title).toBe('Widget & Sons PAC: 2 payments of outside spending on Ray Rep')
+    expect(outsideItem(SITE, 'payer', [spending(), spending({ to: other })]).title).toBe('Widget & Sons PAC: 2 payments of outside spending on 2 candidates')
   })
 
   it('writes out the largest payments of a long filing and counts the rest', () => {

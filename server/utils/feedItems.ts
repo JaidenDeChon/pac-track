@@ -1,10 +1,11 @@
 import type { H3Event } from 'h3'
 import type { VotePosition } from '#shared/types/bill'
+import { escapeMarkup } from '#shared/utils/markup'
 import { billCode, donorHref, personHref } from '#shared/utils/search'
 import { POSITION_LABEL, rollCallSource, tally } from '../../app/utils/bill'
 import { countOf, formatDate, formatStamp, formatUsd } from '../../app/utils/format'
 import { filingSource, titleCaseName } from '../../app/utils/record'
-import { escapeMarkup, type FeedItem } from './rss'
+import type { FeedItem } from './rss'
 import type { TableFilter, TableRead } from './tables'
 
 /*
@@ -197,6 +198,12 @@ function moneyItem<P extends Payment>(site: string, payments: P[], spec: MoneyIt
   }
 }
 
+/** The one candidate the payments are for or about, or how many there are. */
+function recipientsOf(payments: Payment[]): string {
+  const slugs = new Set(payments.map(p => p.to.slug))
+  return slugs.size === 1 ? payments[0]!.to.full_name : countOf(slugs.size, 'candidate')
+}
+
 export const contributionItem = (site: string, about: About, payments: Payment[]): FeedItem => moneyItem(site, payments, {
   kind: 'contributions',
   about,
@@ -205,9 +212,8 @@ export const contributionItem = (site: string, about: About, payments: Payment[]
     : `${nameOf(p.from)} contributed ${usd(p.amount)} to ${p.to.full_name}`,
   heading: (ps) => {
     const refunds = ps.filter(p => p.amount < 0).length
-    const counts = [countOf(ps.length - refunds, 'contribution'), ...(refunds ? [countOf(refunds, 'refund')] : [])].join(' and ')
-    const candidates = about === 'payer' ? 'candidates' : ps[0]!.to.full_name
-    return refunds ? `${nameOf(ps[0]!.from)}: ${counts}, ${candidates}` : `${nameOf(ps[0]!.from)}: ${counts} to ${candidates}`
+    if (refunds) return `${nameOf(ps[0]!.from)}: ${countOf(ps.length - refunds, 'contribution')} and ${countOf(refunds, 'refund')}, ${recipientsOf(ps)}`
+    return `${nameOf(ps[0]!.from)}: ${countOf(ps.length, 'contribution')} to ${recipientsOf(ps)}`
   },
   line: p => [usd(p.amount), p.amount < 0 ? 'refunded' : '', about === 'payer' ? (p.amount < 0 ? 'by' : 'to') : ''].filter(Boolean).join(' ')
 })
@@ -216,9 +222,7 @@ export const outsideItem = (site: string, about: About, payments: OutsidePayment
   kind: 'outside-spending',
   about,
   sentence: p => `${nameOf(p.from)} spent ${usd(p.amount)} ${STANCE[p.stance]} ${p.to.full_name}`,
-  heading: ps => about === 'payer'
-    ? `${nameOf(ps[0]!.from)}: outside spending on candidates, ${countOf(ps.length, 'payment')}`
-    : `${nameOf(ps[0]!.from)}: outside spending on ${ps[0]!.to.full_name}, ${countOf(ps.length, 'payment')}`,
+  heading: ps => `${nameOf(ps[0]!.from)}: ${countOf(ps.length, 'payment')} of outside spending on ${recipientsOf(ps)}`,
   line: p => `${usd(p.amount)} ${STANCE[p.stance]}${about === 'payer' ? '' : ` ${p.to.full_name}`}`
 })
 

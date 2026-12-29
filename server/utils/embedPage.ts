@@ -1,7 +1,7 @@
+import { escapeMarkup } from '#shared/utils/markup'
 import type { EmbedTheme } from '../../app/utils/embeds'
 import { partyInfo } from '../../app/utils/record'
 import type { ShareCard, ShareCardFigure } from '../../app/utils/shareCards'
-import { escapeMarkup } from './rss'
 
 /*
  * Writes an embed (DESIGN.md, Embeds): a page's share card as plain HTML with no script, for a frame on

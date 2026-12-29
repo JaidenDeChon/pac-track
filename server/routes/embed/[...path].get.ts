@@ -1,6 +1,8 @@
 import { DEFAULT_THEME, EMBED_THEMES } from '../../../app/utils/embeds'
 
+const MOVED = 301
 const NOT_FOUND = 404
+const UNAVAILABLE = 503
 
 /**
  * A page's share card for a frame on another site: /embed plus the page's own path (server/utils/pageCard.ts).
@@ -17,7 +19,7 @@ export default defineEventHandler(async (event) => {
     const asked = readCardQuery(query)
     if (!asked) throw createError({ statusCode: NOT_FOUND })
     const found = await readPageCard(event, path, asked)
-    if ('redirect' in found) return await sendRedirect(event, `/embed/${found.redirect}&theme=${theme}`, 301)
+    if ('redirect' in found) return await sendRedirect(event, `/embed/${found.redirect}&theme=${theme}`, MOVED)
 
     setResponseHeaders(event, { 'Cache-Control': NIGHTLY_CACHE_CONTROL, 'Netlify-Vary': `${CARD_VARIES_BY}|theme` })
     const search = new URLSearchParams(asked).toString()
@@ -25,7 +27,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     const isMissing = (error as { statusCode?: number }).statusCode === NOT_FOUND
     if (!isMissing) console.error(`Embed failed: ${path}`, error)
-    setResponseStatus(event, isMissing ? NOT_FOUND : 503)
+    setResponseStatus(event, isMissing ? NOT_FOUND : UNAVAILABLE)
     setResponseHeader(event, 'Cache-Control', 'no-store')
     return embedMessage(isMissing ? 'This card is not on pac-track.' : 'This card could not be loaded.', { theme, siteUrl, pageUrl: siteUrl })
   }

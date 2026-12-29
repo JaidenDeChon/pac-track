@@ -1,3 +1,4 @@
+import { escapeMarkup } from '#shared/utils/markup'
 import type { ShareCard } from './shareCards'
 
 /*
@@ -38,10 +39,8 @@ export function themedPath(embed: PageEmbed, theme: EmbedTheme): string {
   return `${embed.path}${embed.path.includes('?') ? '&' : '?'}theme=${theme}`
 }
 
-const attribute = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-
 /** The code to paste into another site. */
 export function embedCode(siteUrl: string, embed: PageEmbed, theme: EmbedTheme): string {
   const src = new URL(themedPath(embed, theme), siteUrl).href
-  return `<iframe src="${attribute(src)}" title="${attribute(embed.title)}" width="${EMBED_WIDTH}" height="${embed.height}" style="max-width: 100%; border: 0" loading="lazy"></iframe>`
+  return `<iframe src="${escapeMarkup(src)}" title="${escapeMarkup(embed.title)}" width="${EMBED_WIDTH}" height="${embed.height}" style="max-width: 100%; border: 0" loading="lazy"></iframe>`
 }

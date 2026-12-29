@@ -56,7 +56,7 @@ describe('the code to paste', () => {
   it('frames the page\'s own card, with a name for screen readers', () => {
     const code = embedCode(SITE, embed, 'auto')
     expect(code).toMatch(/^<iframe src="https:\/\/pac-track\.com\/embed\/officials\/pat-oneil\?cycle=2026" title="[^"]*" [^<]*><\/iframe>$/)
-    expect(code).toContain('title="Pat &quot;&lt;b>&quot; O\'Neil, Campaign money, 2026, from pac-track"')
+    expect(code).toContain('title="Pat &quot;&lt;b&gt;&quot; O&#39;Neil, Campaign money, 2026, from pac-track"')
   })
 
   it('adds a theme only when one is picked', () => {
