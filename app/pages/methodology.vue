@@ -309,13 +309,13 @@ const amounts = [
       <p class="mt-3">
         The text of this page is licensed under
         <a
-          href="https://creativecommons.org/licenses/by/4.0/"
+          :href="CC_BY_URL"
           class="underline"
           target="_blank"
           rel="license noopener"
         >Creative Commons Attribution 4.0 (CC BY 4.0)</a>. Data from the FEC, the Arizona Secretary of State, Congress and lda.gov is public record and is not covered by this license. See
         <NuxtLink
-          to="/terms#t-content"
+          :to="SITE_CONTENT_LICENSE_PATH"
           class="underline"
         >Terms</NuxtLink>.
       </p>

@@ -91,7 +91,7 @@ useSeoMeta({
     </section>
 
     <section
-      id="t-content"
+      :id="SITE_CONTENT_ID"
       aria-labelledby="t-content-h"
       class="mt-10 scroll-mt-24"
     >
@@ -104,7 +104,7 @@ useSeoMeta({
       <p class="mt-3">
         The text that pac-track writes, including the Methodology, Coverage, Corrections, Terms and Privacy pages and summaries written for the site, is licensed under
         <a
-          href="https://creativecommons.org/licenses/by/4.0/"
+          :href="CC_BY_URL"
           class="underline"
           target="_blank"
           rel="license noopener"

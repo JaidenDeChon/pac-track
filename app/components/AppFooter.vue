@@ -29,7 +29,7 @@ const reportLink = computed(() => (route.path === REPORT ? REPORT : { path: REPO
     <span class="ms-auto">
       Text
       <NuxtLink
-        to="/terms#t-content"
+        :to="SITE_CONTENT_LICENSE_PATH"
         class="text-toned underline"
       >CC BY 4.0</NuxtLink>
       · Code AGPL-3.0
