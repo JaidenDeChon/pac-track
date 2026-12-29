@@ -151,8 +151,7 @@ const inert = computed(() => isDrawer.value && !open.value)
       </NuxtLink>
       <button
         type="button"
-        class="foot-link collapse"
-        :aria-pressed="collapsed"
+        class="foot-link collapse-btn"
         :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
         @click="collapsed = !collapsed"
       >
@@ -200,7 +199,7 @@ const inert = computed(() => isDrawer.value && !open.value)
   .collapsed .lbl { display: inline; }
   .collapsed .links a, .collapsed .foot-link { justify-content: flex-start; padding: 8px 10px; }
   .collapsed .seg { flex-direction: row; }
-  .collapse { display: none; }
+  .collapse-btn { display: none; }
   .drawer-head { display: flex; align-items: center; gap: 12px; min-height: calc(var(--head-h, 57px) - 1px); margin: 0 -12px 0 calc(-1 * max(12px, env(safe-area-inset-left))); padding-left: max(16px, env(safe-area-inset-left)); border-bottom: 1px solid var(--pt-rule); }
 }
 @media (max-width: 959px) and (prefers-reduced-motion: no-preference) {
