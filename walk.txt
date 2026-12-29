@@ -1,0 +1,13 @@
+before record desktop $9.68M $5.62M $2.24M $9.68M $7.79M $1.01M
+before race desktop $26.37M $14.56M $5.37M $124K $5.85M $467K
+before cards phone $2.36M $15.95M $45K $28K
+after cards desktop $2.36M $15.95M $45K $28K
+before cards desktop $2.36M $15.95M $45K $28K
+before race phone $26.37M $14.56M $5.37M $124K $5.85M $467K
+before record phone $9.68M $5.62M $2.24M $9.68M $7.79M $1.01M
+after record desktop $4.84M $2.81M $2.24M $4.84M $3.89M $503K
+after race desktop $13.22M $7.29M $2.69M $62K $2.95M $233K
+after race phone $13.22M $7.29M $2.69M $62K $2.95M $233K
+after record phone $4.84M $2.81M $2.24M $4.84M $3.89M $503K
+after cards phone $2.36M $15.95M $45K $28K
+NO PROBLEMS
