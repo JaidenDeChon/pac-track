@@ -57,8 +57,8 @@ jobs:
           export NUXT_SUPABASE_URL=http://localhost:54322 NUXT_SUPABASE_ANON_KEY=local
           PORT=3300 nohup node .output/server/index.mjs > /tmp/after.log 2>&1 &
           PORT=3301 nohup node /tmp/main/.output/server/index.mjs > /tmp/before.log 2>&1 &
-          sleep 5
-          curl -sf localhost:3300/api/zips/850 > /dev/null && curl -sf localhost:3301/ > /dev/null
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:3300/api/zips/850 > /dev/null
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:3301/ > /dev/null
       - name: Walk through and shoot
         run: cd /tmp && node shoot.mjs /tmp/shots | tee /tmp/walk.txt
       - name: Push images
