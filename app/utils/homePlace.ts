@@ -77,11 +77,18 @@ export function parseHomePlace(raw: string | null | undefined): HomePlace | null
 const DAY_MS = 86_400_000
 /** Districts can change in the middle of a Congress, when a court orders a new map. */
 const RECHECK_AFTER_DAYS = 30
+/** Data loads once a night, so a missing map can be there the next day. */
+const RECHECK_MISSING_MAP_AFTER_DAYS = 1
 
-/** True when the saved districts are due another look: after a month, or once a new Congress has started. */
+/**
+ * True when the saved districts are due another look: after a month, once a new Congress has started,
+ * or the next day while they have none on the map of the Congress in session.
+ */
 export function needsRecheck(place: HomePlace, now: Date): boolean {
   const checked = new Date(`${place.checked_on}T00:00:00Z`)
-  return now.getTime() - checked.getTime() > RECHECK_AFTER_DAYS * DAY_MS || congressOn(now) !== congressOn(checked)
+  const congress = congressOn(now)
+  const days = place.seats.some(s => s.congress === congress) ? RECHECK_AFTER_DAYS : RECHECK_MISSING_MAP_AFTER_DAYS
+  return now.getTime() - checked.getTime() > days * DAY_MS || congress !== congressOn(checked)
 }
 
 /**
