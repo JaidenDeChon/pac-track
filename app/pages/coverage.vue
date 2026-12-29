@@ -14,7 +14,7 @@ useSeoMeta({
 
 const { data, error, refresh, status } = await useFetch<CoverageResult>('/api/coverage')
 
-const groups = (['Federal', 'Arizona'] as const).map(jurisdiction => ({
+const groups = JURISDICTIONS.map(jurisdiction => ({
   jurisdiction,
   sources: COVERAGE_SOURCES.filter(s => s.jurisdiction === jurisdiction)
 }))
@@ -22,8 +22,8 @@ const groups = (['Federal', 'Arizona'] as const).map(jurisdiction => ({
 const checked = computed(() => COVERAGE_SOURCES.map(source => ({ source, freshness: sourceFreshness(source.jobs, data.value?.runs ?? []) })))
 /** Sources that are late or not loaded, late ones first. */
 const attention = computed(() => checked.value
-  .filter(c => c.freshness.status !== 'current')
-  .sort((a, b) => a.freshness.status.localeCompare(b.freshness.status)))
+  .filter(c => ATTENTION_ORDER.includes(c.freshness.status))
+  .sort((a, b) => ATTENTION_ORDER.indexOf(a.freshness.status) - ATTENTION_ORDER.indexOf(b.freshness.status)))
 const onSchedule = computed(() => checked.value.length - attention.value.length)
 
 const gaps = computed(() => [...(data.value ? measuredGaps(data.value) : []), ...KNOWN_GAPS])

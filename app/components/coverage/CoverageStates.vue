@@ -114,6 +114,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
 
     <table
       role="table"
+      aria-labelledby="h-states"
       class="stack-table mt-3 w-full [--stack-col:96px] overflow-hidden rounded-md border border-default bg-default text-sm tabular-nums"
     >
       <thead role="rowgroup">

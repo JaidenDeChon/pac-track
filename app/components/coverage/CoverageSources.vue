@@ -29,6 +29,7 @@ const date = (iso: string | null | undefined) => iso ? formatDate(iso) : '—'
     </h3>
     <table
       role="table"
+      :aria-labelledby="`h-${title}`"
       class="stack-table mt-2 w-full overflow-hidden rounded-md border border-default bg-default text-sm tabular-nums"
     >
       <thead role="rowgroup">

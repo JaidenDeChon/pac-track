@@ -8,6 +8,9 @@ import { CURRENT_CYCLE } from '#shared/utils/period'
 /** Kinds of records a state publishes itself, apart from federal filings. */
 export type StateRecords = 'money' | 'bills'
 
+/** Whose filings a source holds, in the order the page lists them. */
+export const JURISDICTIONS = ['Federal', 'Arizona'] as const
+
 export interface CoverageSource {
   /** Ingest jobs that load this source (ingest/jobs). */
   jobs: string[]
@@ -15,7 +18,7 @@ export interface CoverageSource {
   publisher: string
   url: string
   covers: string
-  jurisdiction: 'Federal' | 'Arizona'
+  jurisdiction: typeof JURISDICTIONS[number]
   cycles: string
   /** For a state's own records: the state (two-letter code, lower case) and the kind. */
   state?: string
@@ -134,6 +137,9 @@ export const COVERAGE_SOURCES: CoverageSource[] = [
 
 /** Where a source stands: loaded within its expected age, older than that, or not loaded so far. */
 export type SourceStatus = 'current' | 'late' | 'missing'
+
+/** Statuses that need a mention at the top of the page, in that order. */
+export const ATTENTION_ORDER: SourceStatus[] = ['late', 'missing']
 
 export const STATUS_INFO: Record<SourceStatus, { label: string, icon: string, tone: string }> = {
   current: { label: 'On schedule', icon: 'i-lucide-circle-check', tone: 'text-muted' },
