@@ -2,9 +2,9 @@
 /* Two officials side by side: each kind of money, where it came from, home-state share and shared PACs. */
 import type { SharedSort } from '#shared/utils/compare'
 import {
-  homeStateRows, moneyIn, officialGroups, personName, SHARE_SCALE, sharedPacs, type ComparedOfficial, type Pair
+  homeStateRows, moneyIn, officialGroups, personName, receiptRows, SHARE_SCALE, sharedPacs, type ComparedOfficial, type Pair
 } from '~/utils/compare'
-import { homeStateOf, isoToday, officialProfile } from '~/utils/record'
+import { homeStateOf, isoToday } from '~/utils/record'
 
 const props = defineProps<{
   sides: Pair<ComparedOfficial>
@@ -20,6 +20,7 @@ const period = computed(() => props.cycle ?? 'career')
 const names = computed(() => ({ a: personName(props.sides.a), b: personName(props.sides.b) }))
 
 const groups = computed(() => officialGroups(props.sides, props.jurisdiction))
+const receipts = computed(() => receiptRows(props.sides, props.jurisdiction))
 const homes = computed(() => homeStateRows(props.sides, {
   a: homeStateOf(props.sides.a, today), b: homeStateOf(props.sides.b, today)
 }, props.jurisdiction))
@@ -30,14 +31,6 @@ const summary = computed(() => {
   return `${count(rows.length)} ${rows.length === 1 ? 'PAC' : 'PACs'} gave to both. Only to ${names.value.a}: ${count(onlyA)}. Only to ${names.value.b}: ${count(onlyB)}.`
 })
 const bothFiled = computed(() => Boolean(moneyIn(props.sides.a, props.jurisdiction) && moneyIn(props.sides.b, props.jurisdiction)))
-
-const campaigns = computed(() => [props.sides.a, props.sides.b].map(o => ({
-  slug: o.person.slug,
-  full_name: o.person.full_name,
-  party: officialProfile(o, today).party,
-  totals: null,
-  summaries: props.jurisdiction === 'us' ? o.summaries : []
-})))
 </script>
 
 <template>
@@ -51,10 +44,16 @@ const campaigns = computed(() => [props.sides.a, props.sides.b].map(o => ({
       row-label="Kind of money"
       :missing="MISSING"
     />
-    <RaceReceiptDonuts
-      :candidates="campaigns"
-      :year="period"
-      stretch
+    <CompareSection
+      v-if="receipts.length"
+      id="h-receipts"
+      title="Where each campaign's money came from"
+      about="Each campaign's own report totals to the FEC, by report line, as shares of its own receipts. Bars run from 0 to 100%. These are the campaigns' figures, kept apart from the itemized amounts above."
+      :names="names"
+      :groups="[{ key: 'receipts', rows: receipts }]"
+      row-label="Report line"
+      :missing="MISSING"
+      :scale="SHARE_SCALE"
     />
     <CompareSection
       v-if="homes.length"

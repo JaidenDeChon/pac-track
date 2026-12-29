@@ -35,10 +35,11 @@ const officials = computed(() => a.value.state === 'ready' && b.value.state === 
 const donors = computed(() => a.value.state === 'ready' && b.value.state === 'ready' && a.value.type === 'donors' && b.value.type === 'donors'
   ? { a: a.value.profile, b: b.value.profile }
   : null)
+const ready = computed(() => Boolean(officials.value || donors.value))
 /** Both sides are one person or donor, for example a slug on one side and its FEC ID on the other. */
 const same = computed(() => officials.value?.a.person.slug === officials.value?.b.person.slug
   && donors.value?.a.committee.slug === donors.value?.b.committee.slug
-  && Boolean(officials.value || donors.value))
+  && ready.value)
 
 const filings = computed(() => (officials.value ? chosenFilings(officials.value, query.value.filings) : null))
 const agencies = computed(() => (officials.value ? filingOptions(officials.value) : []))
@@ -137,7 +138,8 @@ async function share() {
     </PageHeader>
 
     <div
-      class="relative grid grid-cols-2 gap-3"
+      class="relative grid gap-3"
+      :class="ready ? 'grid-cols-2' : 'sm:grid-cols-2'"
       :aria-busy="pending"
     >
       <CompareSide
@@ -159,7 +161,7 @@ async function share() {
         @retry="refresh"
       />
       <UButton
-        v-if="query.a && query.b"
+        v-if="ready"
         icon="i-lucide-arrow-left-right"
         color="neutral"
         variant="outline"
@@ -232,7 +234,7 @@ async function share() {
       </p>
 
       <p
-        v-if="officials || donors"
+        v-if="ready"
         class="mt-6 text-sm text-toned"
       >
         Each amount's data date and filing are in its ⓘ and in the tables. What each kind of money is and how it is counted is on the

@@ -40,7 +40,7 @@ const stamps = (row: CompareRow): Stamp[] => SIDES.flatMap(({ key }) => {
         v-for="s in SIDES"
         :key="s.key"
         class="flex min-w-0 items-center gap-1.5"
-        :class="s.key === 'a' ? '' : '@xl:col-start-3 justify-end'"
+        :class="s.key === 'a' ? '' : 'justify-end text-right @xl:col-start-3'"
       >
         <i
           class="size-3 shrink-0 rounded-[3px]"

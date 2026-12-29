@@ -137,10 +137,13 @@ export interface CompareKind {
   value: (c: MoneySubject, jurisdiction: string) => KindValue | null
 }
 
+/** Stamp source for a campaign's report totals. */
+export const reportSource = (r: CampaignReport) => `FEC file ${r.sources.join(', ')}`
+
 function reportValue(c: MoneySubject, pick: (r: CampaignReport) => number): KindValue | null {
   const r = candidateReport(c)
   if (!r) return null
-  return { amount: pick(r), count: null, asOf: r.asOf, source: `FEC file ${r.sources.join(', ')}` }
+  return { amount: pick(r), count: null, asOf: r.asOf, source: reportSource(r) }
 }
 
 export function totalsValue(c: MoneySubject, jurisdiction: string, amount: keyof NonNullable<RaceCandidate['totals']>, count: keyof NonNullable<RaceCandidate['totals']>,

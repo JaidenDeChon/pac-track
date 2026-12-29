@@ -9,7 +9,7 @@ import type { SharedKind, SharedSort } from '#shared/utils/compare'
 import { byParty, PARTY_GROUP_LABELS, seatLabel, type PartyGroup } from './donor'
 import { formatDate } from './format'
 import { campaignReport, committeeTypeLabel, compactUsd, directPacs, formatShare, signedUsd, sumUsd } from './money'
-import { COMPARE_KINDS, totalsValue, type CompareKind } from './race'
+import { COMPARE_KINDS, reportSource, totalsValue, type CompareKind } from './race'
 import { filingSource, titleCaseName } from './record'
 import { stateName } from './states'
 
@@ -63,6 +63,10 @@ const both = <T, R>(pair: Pair<T>, fn: (side: T) => R): Pair<R> => ({ a: fn(pair
 const usd = (amount: number, asOf: string | null, source: string | null, note?: string): SideValue =>
   ({ amount, text: compactUsd(amount), exact: signedUsd(amount), note, asOf, source })
 
+/** Gifts from one donor to one person are small enough to show in full. */
+const gift = (amount: number, asOf: string | null, source: string | null): SideValue =>
+  ({ ...usd(amount, asOf, source), text: signedUsd(amount) })
+
 const PERCENT = 100
 const share = (part: number, whole: number, note: string, asOf: string | null, source: string | null): SideValue =>
   ({ amount: (part / whole) * PERCENT, text: formatShare(part, whole), exact: `${formatShare(part, whole)} (${signedUsd(part)})`, note, asOf, source })
@@ -109,7 +113,7 @@ const MORE_KINDS: CompareKind[] = [
 const REPORT_GROUP = 'reports'
 /** The kinds in reading order, in groups that keep the campaign's own totals apart from itemized money. */
 const OFFICIAL_GROUPS: { key: string, title: string, kinds: string[], optional?: boolean }[] = [
-  { key: REPORT_GROUP, title: 'The campaign\'s own reports', kinds: ['raised', 'spent', 'cash'] },
+  { key: REPORT_GROUP, title: 'Campaign reports', kinds: ['raised', 'spent', 'cash'] },
   { key: 'gifts', title: 'Itemized contributions', kinds: ['pac', 'ind', 'conduit'] },
   { key: 'outside', title: 'Outside spending', kinds: ['ofor', 'oagainst'] },
   { key: 'other', title: 'Other money', kinds: ['party', 'self', 'loans', 'repay', 'jfc', 'own', 'coord'], optional: true }
@@ -158,6 +162,18 @@ export function officialGroups(sides: Pair<ComparedOfficial>, jurisdiction: stri
   })).filter(group => group.rows.length)
 }
 
+/** Each campaign's reported receipts by report line, as shares of its own receipts. */
+export function receiptRows(sides: Pair<ComparedOfficial>, jurisdiction: string): CompareRow[] {
+  const reports = both(sides, o => campaignReport(reportsIn(o, jurisdiction)))
+  const lines = new Map([reports.a, reports.b].flatMap(r => r?.parts ?? []).filter(p => p.amount !== 0).map(p => [p.key, p.label]))
+  const value = (report: typeof reports.a, key: string): SideValue | null => {
+    if (!report || report.receipts <= 0) return null
+    const amount = report.parts.find(p => p.key === key)?.amount ?? 0
+    return share(amount, report.receipts, compactUsd(amount), report.asOf, reportSource(report))
+  }
+  return [...lines].map(([key, label]) => ({ key, label, a: value(reports.a, key), b: value(reports.b, key) }))
+}
+
 /** Share of itemized individual money from donors in each person's own state, one kind to a row. */
 export function homeStateRows(sides: Pair<ComparedOfficial>, homes: Pair<string | null>, jurisdiction: string): CompareRow[] {
   const value = (o: ComparedOfficial, home: string | null, kind: 'direct' | 'earmarked'): SideValue | null => {
@@ -198,7 +214,7 @@ function sharedOf<T extends { slug: string }>(sides: Pair<T[]>, row: (a: T, b: T
 /** PACs with direct contributions to both people, after refunds. */
 export function sharedPacs(sides: Pair<ComparedOfficial>, jurisdiction: string): Shared {
   const givers = both(sides, o => directPacs(moneyIn(o, jurisdiction)?.pacs ?? []).filter(p => p.direct > 0))
-  const value = (p: CommitteeDonor) => usd(p.direct, p.as_of, filingSource(jurisdiction, p.filing_id))
+  const value = (p: CommitteeDonor) => gift(p.direct, p.as_of, filingSource(jurisdiction, p.filing_id))
   return sharedOf(givers, (a, b) => ({
     key: a.slug, label: titleCaseName(a.name), sub: committeeTypeLabel(a.committee_type), to: `/donors/${a.slug}`, a: value(a), b: value(b)
   }))
@@ -258,7 +274,7 @@ export function partyRows(sides: Pair<ComparedDonor>): CompareRow[] {
 export function sharedRecipients(sides: Pair<ComparedDonor>, kind: SharedKind): Shared {
   const jurisdiction = both(sides, d => d.committee.jurisdiction)
   const value = (r: DonorRecipient, j: string) => kind === 'direct'
-    ? usd(r.direct, r.gift_as_of, filingSource(j, r.gift_filing_id))
+    ? gift(r.direct, r.gift_as_of, filingSource(j, r.gift_filing_id))
     : usd(r[kind], r.spend_as_of, filingSource(j, r.spend_filing_id))
   return sharedOf(both(sides, d => d.recipients.filter(r => r[kind] > 0)), (a, b) => ({
     key: a.slug, label: a.full_name, sub: seatLabel(a), to: `/officials/${a.slug}`, party: a.party,
