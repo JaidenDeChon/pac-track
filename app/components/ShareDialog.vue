@@ -72,7 +72,7 @@ async function openShareSheet() {
         v-model="tab"
         :items="TABS"
         color="neutral"
-        :ui="{ content: 'pt-3' }"
+        :ui="{ content: 'pt-3', trigger: 'data-[state=inactive]:text-toned' }"
       >
         <template #card>
           <div
