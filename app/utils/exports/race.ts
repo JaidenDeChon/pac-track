@@ -81,7 +81,7 @@ export function raceFiles(page: ExportPage, record: RaceRecord): CsvFile[] {
     }),
     csvFile<CommitteeRow<SharedMoney>>(page, {
       key: 'committees-in-common',
-      label: 'Committees that gave to more than one candidate',
+      label: 'Gave to more than one candidate',
       detail: countOf(record.shared_pacs.length, 'committee'),
       rows: shared,
       columns: [
