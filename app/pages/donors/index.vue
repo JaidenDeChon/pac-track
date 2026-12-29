@@ -186,7 +186,6 @@ const subline = (r: DonorDirectoryRow) => [
           :aria-label="q.desc ? 'Sorted high to low' : 'Sorted low to high'"
           @click="update({ desc: !q.desc })"
         />
-        <DownloadMenu :files="files" />
       </div>
     </div>
 
@@ -200,6 +199,9 @@ const subline = (r: DonorDirectoryRow) => [
         size="sm"
         @click="clearFilters"
       />
+      <div class="ml-auto">
+        <DownloadMenu :files="files" />
+      </div>
     </div>
 
     <div

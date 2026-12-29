@@ -119,7 +119,7 @@ Mockup: [`mockups/donor.html`](mockups/donor.html). Opened from a PAC avatar, a 
 
 ## Downloads and sharing
 
-Two icon buttons at the right end of every record, donor, race, bill and lobbying header (`PageActions`); list pages have Download at the end of the sort and filter row.
+Two icon buttons at the right end of every record, donor, race, bill and lobbying header (`PageActions`); list pages have Download at the right end of the row that counts the results, so it is in view on phones.
 
 - **Download** opens a menu of the page's CSV files, one line each: what the file holds and how many rows. Under them, a line says what every row carries and, on record pages, that named donors are on the page only. A page with nothing to download has no button.
 - **Share** opens a dialog with the page's share card, then Copy link, Save image and, where the device has a share sheet, More ways to share. The copied link spells out the period or quarter shown.
