@@ -4,6 +4,8 @@
 // API docs: https://github.com/LibraryOfCongress/api.congress.gov (Documentation/*.md)
 // and the OpenAPI page at https://api.congress.gov.
 
+import { congressOn } from '../../shared/utils/congress.ts'
+
 export const API_ROOT = 'https://api.congress.gov/v3'
 
 /** Thrown when this run's request budget or the hourly-limit floor is reached. */
@@ -156,20 +158,13 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 
 // Congress numbering --------------------------------------------------------
 
-/** The Congress sitting on `date` (a new one starts January 3 of odd years). */
-export function currentCongress(date = new Date()): number {
-  let year = date.getUTCFullYear()
-  if (date.getUTCMonth() === 0 && date.getUTCDate() < 3) year -= 1
-  return Math.floor((year - 1789) / 2) + 1
-}
-
 /** Year the Congress's first session starts. */
 export const congressStartYear = (congress: number) => 1789 + 2 * (congress - 1)
 
 /** The current Congress plus any in CONGRESS_NUMBERS (comma-separated), oldest first. */
 export function congressNumbers(env = process.env.CONGRESS_NUMBERS, date = new Date()): number[] {
   const extra = (env ?? '').split(',').map(s => Number(s.trim())).filter(n => Number.isInteger(n) && n >= 93)
-  return [...new Set([currentCongress(date), ...extra])].sort((a, b) => a - b)
+  return [...new Set([congressOn(date), ...extra])].sort((a, b) => a - b)
 }
 
 /** Sessions of a Congress that have started by `date` (1, then 2 in its second year). */

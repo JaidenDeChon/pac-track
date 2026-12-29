@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LatestVote } from '../shared/types/latest'
-import { congressOn, mappedSeatKey, parseSeatList } from '../shared/utils/seats'
+import { congressOn } from '../shared/utils/congress'
+import { mappedSeatKey, parseSeatList } from '../shared/utils/seats'
 import { emptyReason, formatAmount, listDate, voteOutcome, voteSource, voteSubject } from '../app/utils/latest'
 import { restQuery, sqlQuery, type TableRead } from '../server/utils/tables'
 
