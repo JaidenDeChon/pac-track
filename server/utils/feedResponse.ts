@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import { FEC_NOTICE, FEC_NOTICE_CITATION } from '../../app/utils/fecNotice'
 import type { PageFeed } from '../../app/utils/feeds'
 import { FEED_TYPE, feedXml, type FeedItem } from './rss'
+import { isSlug } from './slug'
 
 const FEED_FILE = '/feed.xml'
 const NOT_FOUND = 404
@@ -27,6 +28,3 @@ export async function feedResponse(
     items: found.items
   })
 }
-
-const MAX_SLUG_LENGTH = 160
-const isSlug = (text: string) => text.length <= MAX_SLUG_LENGTH && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(text)

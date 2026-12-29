@@ -74,6 +74,7 @@ async function openShareSheet() {
         color="neutral"
         :ui="{ content: 'pt-3', trigger: 'data-[state=inactive]:text-toned' }"
       >
+<<<<<<< HEAD
         <template #card>
           <div
             class="relative overflow-hidden rounded-md border border-default bg-elevated"
@@ -108,6 +109,31 @@ async function openShareSheet() {
           <EmbedPanel :embed="embed" />
         </template>
       </UTabs>
+=======
+        <USkeleton
+          v-if="picture === 'loading'"
+          class="absolute inset-0 rounded-none"
+        />
+        <p
+          v-if="picture === 'failed'"
+          class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted"
+          role="alert"
+        >
+          The card could not be drawn. The link still works.
+        </p>
+        <img
+          v-else
+          :src="card.image"
+          :alt="card.alt"
+          :width="CARD_SIZE.width"
+          :height="CARD_SIZE.height"
+          class="block h-auto w-full transition-opacity duration-(--pt-duration-fade) motion-reduce:transition-none"
+          :class="picture === 'ready' ? 'opacity-100' : 'opacity-0'"
+          @load="picture = 'ready'"
+          @error="picture = 'failed'"
+        >
+      </div>
+>>>>>>> claude/csv-share-cards
     </template>
     <template
       v-if="tab === 'card'"

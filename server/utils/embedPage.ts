@@ -98,7 +98,7 @@ interface EmbedPage {
   body: string
 }
 
-function document({ title, theme, pageUrl, siteUrl, body }: EmbedPage): string {
+function embedHtml({ title, theme, pageUrl, siteUrl, body }: EmbedPage): string {
   return `<!DOCTYPE html>
 <html lang="en" data-theme="${theme}">
 <head>
@@ -117,8 +117,8 @@ function document({ title, theme, pageUrl, siteUrl, body }: EmbedPage): string {
 }
 
 export const embedPage = (card: ShareCard, page: Omit<EmbedPage, 'title' | 'body'>): string =>
-  document({ ...page, title: card.title, body: cardBody(card, page.pageUrl) })
+  embedHtml({ ...page, title: card.title, body: cardBody(card, page.pageUrl) })
 
 /** Shown in the frame when there is no card, so a site that holds an old address doesn't show a broken frame. */
 export const embedMessage = (message: string, page: Omit<EmbedPage, 'title' | 'body'>): string =>
-  document({ ...page, title: message, body: `<p class="message">${escapeMarkup(message)}</p>` })
+  embedHtml({ ...page, title: message, body: `<p class="message">${escapeMarkup(message)}</p>` })

@@ -6,6 +6,7 @@ import type { OfficialRecord } from '#shared/types/official'
 import type { RaceRecord } from '#shared/types/race'
 import { isoToday } from '../../app/utils/record'
 import { billCard, donorCard, lobbyFirmCard, lobbyOrganizationCard, officialCard, raceCard, type ShareCard } from '../../app/utils/shareCards'
+import { SLUG_PATTERN } from './slug'
 
 /*
  * The card of a page, for its picture (/api/cards) and its embed (/embed). Both take the page's own path, and the
@@ -13,7 +14,7 @@ import { billCard, donorCard, lobbyFirmCard, lobbyOrganizationCard, officialCard
  * its address.
  */
 
-const slug = '[a-z0-9]+(?:-[a-z0-9]+)*'
+const slug = SLUG_PATTERN
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- each builder takes the type its own API route returns */
 const CARDS: { path: RegExp, card: (data: any) => ShareCard }[] = [
   { path: new RegExp(`^officials/${slug}$`, 'i'), card: (data: OfficialRecord) => officialCard(data, isoToday()) },
