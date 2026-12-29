@@ -7,6 +7,7 @@
  * votes are loaded, as on the record page.
  */
 import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
+import { NAMED_DONORS_NOTE } from '~/utils/exports/common'
 import { donorFiles } from '~/utils/exports/donor'
 import { titleCaseName } from '~/utils/record'
 import { donorCard } from '~/utils/shareCards'
@@ -24,8 +25,9 @@ const outputs = usePageOutputs(() => profile.value && {
   query: { cycle: periodLabel.value },
   name: profile.value.committee.slug,
   card: donorCard(profile.value),
-  files: page => donorFiles(page, profile.value!)
+  files: page => donorFiles(page, profile.value!, funding.value)
 })
+const namesDonors = computed(() => funding.value?.lists.some(l => l.giver === 'individual' && l.rows.length > 0) ?? false)
 
 useSeoMeta({
   title: () => (profile.value ? titleCaseName(profile.value.committee.name) : 'Donor'),
@@ -41,6 +43,7 @@ useSeoMeta({
       :profile="profile"
       :cycle="cycle"
       :outputs="outputs"
+      :download-note="namesDonors ? NAMED_DONORS_NOTE : undefined"
       @cycle="setCycle"
     />
 

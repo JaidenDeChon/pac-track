@@ -43,6 +43,9 @@ export function csvFile<Row>(page: ExportPage, { key, label, detail, rows, colum
 
 export const presentFiles = (files: (CsvFile | null)[]): CsvFile[] => files.filter(f => f !== null)
 
+/** Said in the Download menu of a page that names individual donors. */
+export const NAMED_DONORS_NOTE = 'Named individual donors are listed on the page only.'
+
 /** Two-letter state code as readers write it. */
 export const stateCode = (state: string | null | undefined): CsvValue => state?.toUpperCase()
 

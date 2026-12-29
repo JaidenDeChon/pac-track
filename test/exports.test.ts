@@ -12,7 +12,7 @@ import { donorFiles } from '../app/utils/exports/donor'
 import { lobbyFirmFiles, lobbyOrganizationFiles } from '../app/utils/exports/lobbying'
 import { campaignsOnce, officialFiles } from '../app/utils/exports/official'
 import { raceFiles } from '../app/utils/exports/race'
-import { donor, listedTwice, money, NAMED_DONOR, race, record, summary } from './money.fixtures'
+import { donor, funding, listedTwice, money, NAMED_DONOR, race, record, summary } from './money.fixtures'
 
 const page = exportPage('https://pac-track.com', '/officials/ruben-gallego', { cycle: '2026' }, 'ruben-gallego')
 
@@ -47,7 +47,7 @@ describe('csvCell', () => {
 describe('every file', () => {
   const lobbyList = (view: string) => buildDirectory(lobbyingFixture, parseLobbyQuery({ view }), undefined)
   const all = [
-    ...officialFiles(page, record, money), ...donorFiles(page, donor), ...raceFiles(page, race), ...billFiles(page, billFixture),
+    ...officialFiles(page, record, money), ...donorFiles(page, donor, funding), ...raceFiles(page, race), ...billFiles(page, billFixture),
     ...lobbyOrganizationFiles(page, buildOrganization(lobbyingFixture, 'coinbase', undefined)!),
     ...lobbyFirmFiles(page, buildFirm(lobbyingFixture, 'franklin-square-group', undefined)!),
     ...lobbyingDirectoryFiles(page, lobbyList('organizations')), ...lobbyingDirectoryFiles(page, lobbyList('firms'))
@@ -66,7 +66,7 @@ describe('every file', () => {
     }
   })
   it('of campaign money carries the FEC notice and names no individual donor', async () => {
-    for (const file of [...officialFiles(page, record, money), ...donorFiles(page, donor), ...raceFiles(page, race)]) {
+    for (const file of [...officialFiles(page, record, money), ...donorFiles(page, donor, funding), ...raceFiles(page, race)]) {
       const text = await file.build()
       expect(text).toContain('52 U.S.C. § 30111(a)(4)')
       expect(text.toUpperCase()).not.toContain('EXAMPLE')
@@ -103,6 +103,26 @@ describe('official files', () => {
   })
   it('has no files when no money is on file', () => {
     expect(officialFiles(page, record, null)).toEqual([])
+  })
+})
+
+describe('donor files', () => {
+  const files = donorFiles(page, donor, funding)
+  it('lists who funded the committee without the named individual, each kind of money on its own row', async () => {
+    const rows = await read(files, 'funded-by')
+    expect(rows.map(r => [r['Kind of giver'], r['Kind of money'], r['Amount (USD, each kind of money separate)']])).toEqual([
+      ['Individuals under $1,000, by reported employer', 'Contributions', '700'],
+      ['Committee', 'Transfers', '40000']
+    ])
+    expect(rows[1]).toMatchObject({ 'FEC committee ID': 'C00000002', 'Committee matched by name only': 'Yes', 'First gift': UNAVAILABLE })
+    expect(files.find(f => f.key === 'funded-by')!.detail).toBe('Largest 2 givers')
+  })
+  it('keeps kinds of money received apart, and says Unavailable for one with nothing on file', async () => {
+    const amounts = (await read(files, 'money-received')).map(r => r['Amount (USD, each row a separate kind)'])
+    expect(amounts).toEqual(['4400', UNAVAILABLE, UNAVAILABLE, UNAVAILABLE, '40000'])
+  })
+  it('leaves both out while the funding is not loaded', () => {
+    expect(donorFiles(page, donor, null).map(f => f.key)).not.toEqual(expect.arrayContaining(['funded-by']))
   })
 })
 
