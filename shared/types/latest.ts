@@ -70,7 +70,7 @@ export interface LatestOutsideSpending {
 export interface LatestList<T> {
   /** Null when the rows could not be read. */
   rows: T[] | null
-  /** Data date of the source, for a list with no rows. Null when unknown. */
+  /** Data date of the source as a whole. Null when unknown. */
   as_of: string | null
 }
 
