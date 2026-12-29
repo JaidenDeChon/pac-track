@@ -4,7 +4,8 @@ import { stampColumns, type CsvColumn, type CsvFile } from '../csv'
 import { committeeTypeLabel } from '../money'
 import { COMPARE_KINDS, hasMoney, type CompareKind, type KindValue } from '../race'
 import { filingSource, partyInfo, titleCaseName } from '../record'
-import { countOf, csvFile, presentFiles, type ExportPage } from './common'
+import { countOf } from '../format'
+import { csvFile, presentFiles, type ExportPage } from './common'
 import { campaignsOnce } from './official'
 
 interface CandidateKind {

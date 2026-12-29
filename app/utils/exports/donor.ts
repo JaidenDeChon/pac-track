@@ -4,7 +4,8 @@ import { stampColumns, type CsvColumn, type CsvFile } from '../csv'
 import { seatLabel } from '../donor'
 import { donorFigures, donorJointFundraising } from '../figures'
 import { filingSource, partyInfo } from '../record'
-import { countOf, csvFile, figureColumns, presentFiles, type ExportPage } from './common'
+import { countOf } from '../format'
+import { csvFile, figureColumns, presentFiles, type ExportPage } from './common'
 
 const candidateColumns: CsvColumn<DonorRecipient>[] = [
   { header: 'Candidate', value: r => r.full_name },

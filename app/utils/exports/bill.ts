@@ -4,7 +4,8 @@ import { chamberName, ldaTypeLabel, POSITION_LABEL, rollCallSource } from '../bi
 import { stampColumns, type CsvFile } from '../csv'
 import { filerName, lobbySource, NO_AMOUNT } from '../lobbying'
 import { partyInfo } from '../record'
-import { countOf, csvFile, presentFiles, stateCode, type ExportPage } from './common'
+import { countOf } from '../format'
+import { csvFile, presentFiles, stateCode, type ExportPage } from './common'
 import { issueAreas } from './lobbying'
 
 interface MemberVote {

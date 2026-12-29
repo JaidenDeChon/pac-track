@@ -12,7 +12,8 @@ import { filerName } from '../lobbying'
 import { committeeTypeLabel } from '../money'
 import { filingSource, titleCaseName } from '../record'
 import { stateName } from '../states'
-import { countOf, csvFile, presentFiles, stateCode, type ExportPage } from './common'
+import { countOf } from '../format'
+import { csvFile, presentFiles, stateCode, type ExportPage } from './common'
 import { issueAreas, lobbyAmountColumns, sampleColumns } from './lobbying'
 
 /** Requests in flight at once while a file's rows load. */

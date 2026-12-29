@@ -25,26 +25,32 @@ const CARDS: { path: RegExp, card: (data: any) => ShareCard }[] = [
   { path: new RegExp(`^lobbying/${slug}$`), card: (data: LobbyOrgProfile) => lobbyOrganizationCard(data) }
 ]
 
-/** Query values that change what a card shows. */
-const CARD_QUERY = ['cycle', 'quarter']
+const MINUTE = 60
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+/** Data changes once a night, after the ingest: the host asks again within the hour, and shows the old card meanwhile. */
+const CARD_CACHE = `public, max-age=${5 * MINUTE}, s-maxage=${HOUR}, stale-while-revalidate=${DAY}`
 
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') ?? ''
   const { host } = new URL(useRuntimeConfig(event).public.siteUrl)
   const kind = CARDS.find(c => c.path.test(path))
-  if (!kind && path !== SITE_CARD) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  const asked = readCardQuery(getQuery(event))
+  if ((!kind && path !== SITE_CARD) || !asked) throw createError({ statusCode: 404, statusMessage: 'Not found' })
 
-  const asked = Object.fromEntries(Object.entries(getQuery(event)).filter(([key]) => CARD_QUERY.includes(key)))
   const data = kind ? await event.$fetch<Record<string, unknown>>(`/api/${path}`, { query: asked }).catch(rethrow) : null
   // An FEC or Bioguide ID in the path: the page redirects to the person's slug, and so does the card.
   if (typeof data?.redirect === 'string') {
-    const query = new URLSearchParams(asked as Record<string, string>)
+    const query = new URLSearchParams(asked)
     return await sendRedirect(event, `/api/cards/${path.split('/')[0]}/${data.redirect}?${query}`, 301)
   }
 
   const image = await shareCardImage(kind ? kind.card(data) : null, host)
-  // Data changes once a night, after the ingest.
-  setResponseHeaders(event, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' })
+  setResponseHeaders(event, {
+    'Content-Type': 'image/png',
+    'Cache-Control': CARD_CACHE,
+    'Netlify-Vary': CARD_VARIES_BY
+  })
   return image
 })
 

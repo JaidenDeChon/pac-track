@@ -19,12 +19,6 @@ export function exportPage(siteUrl: string, path: string, query: Record<string, 
   return { url: url.href, slug: name, period: query.cycle ?? query.quarter ?? '' }
 }
 
-/** A period as the URL and file names write it: a cycle year, or "career". */
-export const periodName = (cycle: number | null): string => (cycle === null ? 'career' : String(cycle))
-
-/** "1 committee", "412 committees" */
-export const countOf = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
-
 interface CsvFileSpec<Row> {
   key: string
   label: string

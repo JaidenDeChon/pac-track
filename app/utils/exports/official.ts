@@ -8,7 +8,8 @@ import { mainFigures, otherFigures } from '../figures'
 import { committeeTypeLabel, directPacs, employerLabel } from '../money'
 import { filingSource, titleCaseName } from '../record'
 import { stateName } from '../states'
-import { countOf, csvFile, figureColumns, presentFiles, stateCode, type ExportPage } from './common'
+import { countOf } from '../format'
+import { csvFile, figureColumns, presentFiles, stateCode, type ExportPage } from './common'
 
 /** Said in the Download menu. */
 export const NAMED_DONORS_NOTE = 'Named individual donors are listed on the page only.'
