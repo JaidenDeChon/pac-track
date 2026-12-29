@@ -226,7 +226,7 @@ check('a failed load says so, and tries again', async () => {
   failing = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('link', { name: 'Mark Kelly', exact: true }).waitFor()
-  problems.splice(known, problems.length, ...problems.slice(known).filter(p => !/500/.test(p)))
+  problems.splice(known, problems.length, ...problems.slice(known).filter(p => !/status of 500/.test(p)))
 })
 await Promise.all(jobs.map(job => job().catch(e => problems.push(e.message))))
 await browser.close()

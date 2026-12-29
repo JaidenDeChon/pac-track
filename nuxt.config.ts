@@ -17,6 +17,9 @@ export default defineNuxtConfig({
     }
   },
 
+  // Screenshots branch only: name what does not match on hydration.
+  vite: { define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'true' } },
+
   css: ['~/assets/css/main.css'],
 
   colorMode: {
