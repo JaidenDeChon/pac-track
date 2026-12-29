@@ -12,6 +12,6 @@ export default defineEventHandler(async (event): Promise<LatestResult> => {
   const result = await latestForSeats(event, seats)
   const complete = result.officials.every(o => o.votes.rows && o.contributions.rows && o.outside.rows)
   // An answer with a part missing is not kept.
-  setResponseHeader(event, 'Cache-Control', complete ? NIGHTLY_CACHE : 'no-store')
+  setResponseHeader(event, 'Cache-Control', complete ? NIGHTLY_CACHE_CONTROL : 'no-store')
   return result
 })
