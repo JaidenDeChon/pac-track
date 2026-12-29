@@ -7,6 +7,7 @@ const dir = process.env.DATA
 const read = f => JSON.parse(gunzipSync(readFileSync(`${dir}/${f}.json.gz`)))
 const officials = read('officials')
 const donors = read('donors')
+const funding = read('funding')
 const race = read('race')
 const lists = read('lists')
 for (const [slug, o] of Object.entries(officials)) {
@@ -19,6 +20,7 @@ const page = (list, a) => ({ ...list, rows: list.rows.slice(a.p_offset, a.p_offs
 const rpc = {
   official_record: a => a.p_slug === 'S4AZ00139' ? { redirect: 'ruben-gallego' } : (a.p_cycle ? officials[a.p_slug] : career(officials[a.p_slug])) ?? null,
   donor_profile: a => (a.p_cycle ? donors[a.p_slug] : career(donors[a.p_slug])) ?? null,
+  donor_funding: a => (a.p_cycle ? funding[a.p_slug]?.funding : career(funding[a.p_slug]?.funding)) ?? null,
   race_record: a => (a.p_state === 'az' && a.p_office === 'house-06' ? race : null),
   officials_directory: a => page(lists.officials, a),
   donor_directory: a => page(lists.donors, a),

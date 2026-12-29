@@ -47,11 +47,10 @@ jobs:
       - name: Push images
         if: always()
         run: |
-          mkdir -p /tmp/push/csv-share-cards && cd /tmp/push
+          git clone -q --depth 1 -b ui-screenshots-csv-share-cards "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/push && cd /tmp/push
           cp /tmp/shots/*.png csv-share-cards/ && cp /tmp/walk.txt .
-          git init -q -b ui-screenshots-csv-share-cards
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-          git add . && git commit -qm "CSV and share card screenshots for $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ui-screenshots-csv-share-cards
+          git add . && git commit -qm "Donor download menu for $GITHUB_SHA"
+          git push -q origin ui-screenshots-csv-share-cards
       - if: failure()
         run: tail -50 /tmp/*.log || true

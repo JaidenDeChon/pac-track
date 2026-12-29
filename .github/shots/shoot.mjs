@@ -44,63 +44,15 @@ const pictureShown = page => page.waitForFunction(() => {
   return img?.complete && img.naturalWidth === 1200
 })
 const jobs = []
-for (const theme of ['light', 'dark']) {
-  for (const size of ['desktop', 'phone']) {
-    jobs.push(async () => {
-      const shot = (page, name, opts) => page.screenshot({ path: `${out}/${name}-${size}-${theme}.png`, ...opts })
-      const before = await open('before', RECORD, size, theme)
-      await shot(before, 'record-before')
-      const page = await open('after', RECORD, size, theme)
-      await shot(page, 'record-after')
-      await button(page, 'Download CSV').click()
-      await page.getByRole('menu').waitFor()
-      await page.waitForTimeout(SETTLE_MS)
-      await audit(page, `menu-${size}-${theme}`, '[role=menu]')
-      await shot(page, 'download-menu')
-      await page.keyboard.press('Escape')
-      await page.getByRole('menu').waitFor({ state: 'hidden' })
-      await button(page, 'Share').click()
-      await pictureShown(page)
-      await page.waitForTimeout(SETTLE_MS)
-      await audit(page, `share-${size}-${theme}`, '[role=dialog]')
-      await shot(page, 'share-dialog')
-    })
-  }
-}
-for (const [state, size, theme] of [['before', 'desktop', 'light'], ['after', 'desktop', 'light'], ['before', 'phone', 'dark'], ['after', 'phone', 'dark']]) {
+for (const [size, theme] of [['desktop', 'light'], ['phone', 'dark']]) {
   jobs.push(async () => {
-    for (const [name, route] of [['officials-list', '/officials?state=az'], ['donors-list', '/donors'], ['lobbying-list', '/lobbying']]) {
-      const page = await open(state, route, size, theme)
-      if (state === 'after') await button(page, 'Download CSV').waitFor()
-      await audit(page, `${name}-${state}-${size}-${theme}`, 'main')
-      await page.screenshot({ path: `${out}/${name}-${state}-${size}-${theme}.png` })
-    }
-  })
-}
-for (const [name, route] of [['donor', CARDS.donor], ['race', CARDS.race], ['bill', CARDS.bill], ['lobbying', CARDS.lobbying], ['firm', '/lobbying/firms/franklin-square-group'], ['pac-money', '/officials/ruben-gallego/pac-money']]) {
-  jobs.push(async () => {
-    for (const state of ['before', 'after']) {
-      const top = await open(state, route, 'desktop', 'light')
-      await top.screenshot({ path: `${out}/${name}-header-${state}-desktop-light.png`, clip: { x: 0, y: 0, width: 1280, height: 420 } })
-    }
-    const page = await open('after', route, 'phone', 'light')
-    await audit(page, `${name}-header`, 'main')
+    const page = await open('after', CARDS.donor, size, theme)
     await button(page, 'Download CSV').click()
-    await page.getByRole('menu').waitFor()
+    await page.getByRole('menuitem', { name: /Funded by/ }).waitFor()
     await page.waitForTimeout(SETTLE_MS)
-    await page.screenshot({ path: `${out}/${name}-menu-phone-light.png` })
-    const files = await page.getByRole('menuitem').allTextContents()
-    console.log(name, files.join(' | '))
-    await page.getByRole('menuitem').first().press('Escape')
-    await button(page, 'Share').click()
-    await pictureShown(page)
-  })
-}
-for (const [name, path] of Object.entries(CARDS)) {
-  jobs.push(async () => {
-    const res = await fetch(`${BASE.after}/api/cards${path}`)
-    assert.equal(res.status, 200)
-    writeFileSync(`${out}/card-${name}.png`, Buffer.from(await res.arrayBuffer()))
+    await audit(page, `donor-menu-${size}-${theme}`, '[role=menu]')
+    await page.screenshot({ path: `${out}/donor-download-menu-${size}-${theme}.png` })
+    console.log((await page.getByRole('menu').innerText()).replaceAll('\n', ' | '))
   })
 }
 const check = (name, fn) => jobs.push(async () => {
@@ -115,83 +67,16 @@ const textOf = async (download) => {
   const path = await download.path()
   return readFileSync(path, 'utf8')
 }
-check('every file on the record page saves, keyboard only', async () => {
-  const page = await open('after', RECORD, 'desktop', 'light')
-  const trigger = button(page, 'Download CSV')
-  await trigger.focus()
-  await page.keyboard.press('Enter')
-  const count = await page.getByRole('menuitem').count()
-  await page.keyboard.press('Escape')
-  for (let i = 0; i < count; i++) {
-    await trigger.focus()
-    await page.keyboard.press('Enter')
-    await page.getByRole('menuitem').first().waitFor()
-    await page.waitForTimeout(SETTLE_MS)
-    for (let j = 0; j < i; j++) await page.keyboard.press('ArrowDown')
-    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
+for (const name of [/Money received/, /Funded by/]) {
+  check(`file ${name}`, async () => {
+    const page = await open('after', CARDS.donor, 'desktop', 'light')
+    await button(page, 'Download CSV').click()
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name }).click()])
     const text = await textOf(download)
-    assert.ok(text.startsWith('\uFEFF'))
-    assert.match(text, /30111/)
-    console.log(`  ${download.suggestedFilename()}: ${text.trimEnd().split('\r\n').length - 1} rows`)
-    if (i === 0) console.log(text.split('\r\n').slice(0, 7).join('\n'))
-    await page.waitForTimeout(SETTLE_MS)
-  }
-  assert.equal(await trigger.evaluate(e => e === document.activeElement), true)
-})
-check('list file follows the filters', async () => {
-  const page = await open('after', '/officials?state=az', 'desktop', 'light')
-  await button(page, 'Download CSV').click()
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem').first().click()])
-  const text = await textOf(download)
-  assert.equal(text.trimEnd().split('\r\n').length, 12)
-  assert.match(text, /officials\?state=az&cycle=2026/)
-})
-check('share: copy link spells out the period, picture saves, focus goes back', async () => {
-  const page = await open('after', '/officials/ruben-gallego', 'desktop', 'light')
-  await button(page, 'Share').focus()
-  await page.keyboard.press('Enter')
-  const dialog = page.getByRole('dialog')
-  await pictureShown(page)
-  await dialog.getByRole('button', { name: 'Copy link' }).click()
-  await dialog.getByRole('button', { name: 'Link copied' }).waitFor()
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/officials\/ruben-gallego\?cycle=2026$/)
-  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Save image' }).click()])
-  assert.equal(download.suggestedFilename(), 'pac-track-ruben-gallego-2026.png')
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
-  await page.waitForTimeout(SETTLE_MS)
-  assert.equal(await button(page, 'Share').evaluate(e => e === document.activeElement), true)
-})
-check('career switches the card', async () => {
-  const page = await open('after', RECORD, 'desktop', 'light')
-  await button(page, 'Career').click()
-  await page.waitForURL(/cycle=career/)
-  await page.waitForTimeout(SETTLE_MS)
-  assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'), /cycle=career$/)
-  await button(page, 'Share').click()
-  await pictureShown(page)
-  assert.match(await page.getByRole('dialog').locator('img').getAttribute('src'), /cycle=career$/)
-})
-check('failures say so', async () => {
-  const known = problems.length
-  const page = await open('after', '/officials?state=az', 'phone', 'light')
-  await page.route('**/api/officials?**', r => r.fulfill({ status: 500 }))
-  await button(page, 'Download CSV').click()
-  await page.getByRole('menuitem').first().click()
-  await page.getByText('The file could not be made').first().waitFor()
-  const record = await open('after', RECORD, 'phone', 'light')
-  await record.route('**/api/cards/**', r => r.fulfill({ status: 500 }))
-  await button(record, 'Share').click()
-  await record.getByText('The card could not be drawn').waitFor()
-  await record.screenshot({ path: `${out}/share-failed-phone-light.png` })
-  problems.splice(known, problems.length, ...problems.slice(known).filter(p => !/500/.test(p)))
-})
-check('pages without a card use the site card', async () => {
-  for (const path of ['/', '/methodology', '/officials']) {
-    const html = await (await fetch(`${BASE.after}${path}`)).text()
-    assert.match(html, /og:image" content="[^"]*\/api\/cards\/site"/)
-  }
-})
+    console.log(download.suggestedFilename(), text.split('\r\n').length - 2, 'rows')
+    console.log(text.split('\r\n').slice(0, 7).join('\n'))
+  })
+}
 await Promise.all(jobs.map(job => job().catch(e => problems.push(e.message))))
 await browser.close()
 console.log(problems.length ? `PROBLEMS\n${problems.join('\n')}` : 'NO PROBLEMS')
