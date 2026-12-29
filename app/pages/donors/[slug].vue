@@ -7,12 +7,14 @@
  * votes are loaded, as on the record page.
  */
 import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
+import { NAMED_DONORS_NOTE } from '~/utils/exports/common'
 import { donorFiles } from '~/utils/exports/donor'
 import { donorFeed } from '~/utils/feeds'
 import { titleCaseName } from '~/utils/record'
 import { donorCard } from '~/utils/shareCards'
 
 const { profile, cycle, setCycle } = await useDonorProfile()
+const { funding, loading: fundingLoading } = await useDonorFunding(() => profile.value?.committee.slug ?? '', () => cycle.value)
 const periodLabel = computed(() => periodName(cycle.value))
 const empty = computed(() => {
   const t = profile.value?.totals
@@ -24,9 +26,10 @@ const outputs = usePageOutputs(() => profile.value && {
   query: { cycle: periodLabel.value },
   name: profile.value.committee.slug,
   card: donorCard(profile.value),
-  files: page => donorFiles(page, profile.value!),
+  files: page => donorFiles(page, profile.value!, funding.value),
   feed: donorFeed(profile.value.committee.slug, titleCaseName(profile.value.committee.name))
 })
+const namesDonors = computed(() => funding.value?.lists.some(l => l.giver === 'individual' && l.rows.length > 0) ?? false)
 
 useSeoMeta({
   title: () => (profile.value ? titleCaseName(profile.value.committee.name) : 'Donor'),
@@ -42,6 +45,7 @@ useSeoMeta({
       :profile="profile"
       :cycle="cycle"
       :outputs="outputs"
+      :download-note="namesDonors ? NAMED_DONORS_NOTE : undefined"
       @cycle="setCycle"
     />
 
@@ -90,10 +94,15 @@ useSeoMeta({
       <DonorByState :profile="profile" />
     </template>
     <DonorFundedBy
-      :slug="profile.committee.slug"
+      :committee="profile.committee"
+      :funding="funding"
+      :loading="fundingLoading"
       :cycle="cycle"
     />
 
-    <DonorSources :profile="profile" />
+    <DonorSources
+      :profile="profile"
+      :funding="funding"
+    />
   </div>
 </template>

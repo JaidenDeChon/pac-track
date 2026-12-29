@@ -11,9 +11,6 @@ import { stateName } from '../states'
 import { countOf } from '../format'
 import { csvFile, figureColumns, presentFiles, stateCode, type ExportPage } from './common'
 
-/** Said in the Download menu. */
-export const NAMED_DONORS_NOTE = 'Named individual donors are listed on the page only.'
-
 const rowStamp = <Row extends { as_of: string, filing_id: string }>(jurisdiction: string): CsvColumn<Row>[] =>
   stampColumns<Row>(r => r.as_of, r => filingSource(jurisdiction, r.filing_id))
 

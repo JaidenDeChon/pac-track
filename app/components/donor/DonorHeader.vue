@@ -15,6 +15,8 @@ const props = defineProps<{
   profile: DonorProfile
   outputs: PageOutputs
   cycle: number | null
+  /** What the page's files leave out, when they leave something out. */
+  downloadNote?: string
 }>()
 const emit = defineEmits<{ cycle: [number | null] }>()
 
@@ -92,6 +94,7 @@ const pills = computed(() => [registeredIn(c.value.state), orgTypeLabel(c.value.
         <PageActions
           :title="name"
           :outputs="outputs"
+          :download-note="downloadNote"
         />
       </div>
     </div>

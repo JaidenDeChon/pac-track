@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { amount, toSummaries, usDate, WEBALL_COLUMNS } from '../../ingest/jobs/fec-summaries.ts'
-import { WEBALL } from './fec-summaries.fixtures'
+import { amount, toCommitteeSummaries, toSummaries, usDate, WEBALL_COLUMNS, WEBK_COLUMNS } from '../../ingest/jobs/fec-summaries.ts'
+import { WEBALL, WEBK } from './fec-summaries.fixtures'
 
 describe('FEC candidate summaries', () => {
   it('reads the 30 weball columns', () => {
@@ -55,5 +55,13 @@ describe('FEC candidate summaries', () => {
       candidate_loan_repayments: '4000.00', debts: '25000.00', coverage_end_on: '2026-11-23'
     })
     expect(rows[1]).toMatchObject({ coverage_end_on: null, committee_contributions: '0.00', individual_refunds: '0.00' })
+  })
+
+  it('reads each committee\'s total receipts and coverage end', () => {
+    expect(WEBK.split('\n')[0].split('|')).toHaveLength(WEBK_COLUMNS.length)
+    expect(toCommitteeSummaries(WEBK, '2026-12-29', 'webk26')).toEqual([
+      { fec_id: 'C00000059', receipts: '80018.15', coverage_end_on: '2026-11-23', as_of: '2026-12-29', source_file: 'webk26' },
+      { fec_id: 'C09999999', receipts: '50.00', coverage_end_on: null, as_of: '2026-12-29', source_file: 'webk26' }
+    ])
   })
 })

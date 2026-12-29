@@ -1,8 +1,12 @@
-/* CSV files for a committee's donor page. Contributions and outside spending are separate files. */
-import type { DonorProfile, DonorRecipient, GiftMonth, SpendMonth } from '#shared/types/donor'
+/*
+ * CSV files for a committee's donor page. Contributions and outside spending are separate files. Who funded
+ * the committee is one row per giver and kind of money; named individual donors are left out.
+ */
+import type { DonorFunding, DonorProfile, DonorRecipient, FunderRow, FundingGiver, FundingList, GiftMonth, SpendMonth } from '#shared/types/donor'
 import { stampColumns, type CsvColumn, type CsvFile } from '../csv'
 import { seatLabel } from '../donor'
 import { donorFigures, donorJointFundraising } from '../figures'
+import { funderName, fundingFigures, MONEY, shownLists } from '../funding'
 import { filingSource, partyInfo } from '../record'
 import { countOf } from '../format'
 import { csvFile, figureColumns, presentFiles, type ExportPage } from './common'
@@ -13,7 +17,52 @@ const candidateColumns: CsvColumn<DonorRecipient>[] = [
   { header: 'Office', value: r => seatLabel(r) }
 ]
 
-export function donorFiles(page: ExportPage, profile: DonorProfile): CsvFile[] {
+/** Who gave, for the givers a file may list. Employers stand for people who gave less than $1,000, unnamed. */
+const LISTED_GIVERS: Partial<Record<FundingGiver, string>> = {
+  employer: 'Individuals under $1,000, by reported employer',
+  organization: 'Organization',
+  committee: 'Committee'
+}
+
+interface ListedFunder extends FunderRow { list: FundingList }
+
+function fundersFile(page: ExportPage, { jurisdiction, lists }: DonorFunding): CsvFile | null {
+  const listed = lists.filter(l => l.giver in LISTED_GIVERS)
+  const rows = listed.flatMap(list => list.rows.map((row): ListedFunder => ({ ...row, list })))
+  const isWhole = listed.every(l => l.funders === l.rows.length)
+  return csvFile<ListedFunder>(page, {
+    key: 'funded-by',
+    label: 'Funded by',
+    detail: isWhole ? countOf(rows.length, 'giver') : `Largest ${countOf(rows.length, 'giver')}`,
+    rows,
+    columns: [
+      { header: 'Giver', value: r => funderName(r, r.list.giver) },
+      { header: 'Kind of giver', value: r => LISTED_GIVERS[r.list.giver] },
+      { header: 'FEC committee ID', value: r => (r.list.giver === 'committee' ? r.fec_id : 'Not a committee') },
+      { header: 'Committee matched by name only', value: r => (r.linked_by_name ? 'Yes' : 'No') },
+      { header: 'Kind of money', value: r => MONEY[r.list.money].noun },
+      { header: 'Amount (USD, each kind of money separate)', value: r => r.amount },
+      { header: 'Gifts', value: r => r.gifts },
+      { header: 'First gift', value: r => r.first_on },
+      { header: 'Last gift', value: r => r.last_on },
+      ...stampColumns<ListedFunder>(r => r.list.as_of, r => filingSource(jurisdiction, r.filing_id ?? null))
+    ]
+  })
+}
+
+function moneyReceivedFile(page: ExportPage, { jurisdiction, lists }: DonorFunding): CsvFile | null {
+  if (!shownLists(lists).length) return null
+  return csvFile(page, {
+    key: 'money-received',
+    label: 'Money received, by kind',
+    detail: 'Each kind on its own row',
+    rows: fundingFigures(lists).map(f => ({ ...f, amount: f.amount ?? 0, count: f.gifts })),
+    columns: figureColumns(jurisdiction)
+  })
+}
+
+/** `funding` is null until it loads, and when it fails; its files are then left out. */
+export function donorFiles(page: ExportPage, profile: DonorProfile, funding: DonorFunding | null): CsvFile[] {
   const { jurisdiction } = profile.committee
   const given = profile.recipients.filter(r => r.direct !== 0)
   const spentOn = profile.recipients.filter(r => r.supports !== 0 || r.opposes !== 0)
@@ -80,6 +129,8 @@ export function donorFiles(page: ExportPage, profile: DonorProfile): CsvFile[] {
         { header: 'Entries', value: m => m.count },
         ...monthStamp<SpendMonth>()
       ]
-    })
+    }),
+    funding && moneyReceivedFile(page, funding),
+    funding && fundersFile(page, funding)
   ])
 }
