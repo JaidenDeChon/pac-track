@@ -1,6 +1,7 @@
 import type { LatestOfficial, LatestResult, ZipSeat } from '#shared/types/latest'
 import type { Seat } from '#shared/types/search'
-import { congressOn, seatKey, STATES_WITHOUT_SENATORS } from '#shared/utils/seats'
+import { congressOn } from '#shared/utils/congress'
+import { seatKey, STATES_WITHOUT_SENATORS } from '#shared/utils/seats'
 import { seatLabel } from '#shared/utils/search'
 import { stateName } from './states'
 
@@ -32,7 +33,10 @@ export const HOME_PLACE_KEY = 'pt-home-place'
 const SENATORS_PER_STATE = 2
 export const DEFAULT_SHAPE: HomeShape = { cards: SENATORS_PER_STATE + 1, picker: false }
 
-/** Room for both states' senators and every representative of the ZIP codes that cross the most lines. */
+/**
+ * Room for both states' senators and every representative of the ZIP codes that cross the most lines.
+ * The styles in pages/index.vue have a rule for each number of cards below it.
+ */
 export const MAX_CARDS = 8
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null

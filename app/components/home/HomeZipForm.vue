@@ -62,6 +62,8 @@ defineExpose({ focus })
         />
         <UButton
           type="submit"
+          color="neutral"
+          variant="outline"
           size="lg"
           label="Save"
           :loading="pending"
