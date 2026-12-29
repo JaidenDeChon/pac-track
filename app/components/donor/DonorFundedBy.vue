@@ -75,8 +75,9 @@ const rowKey = (r: FunderRow) => [r.name, r.fec_id, r.employer, r.occupation, r.
 const summary = computed(() => {
   const l = list.value
   if (!l) return ''
-  const from = l.funders === null ? '' : ` from ${number(l.funders)} ${l.funders === 1 ? text.value.unit.replace(/s$/, '') : text.value.unit}`
-  return `${from}, ${giftCount(l.gifts)}${l.last_on ? `, latest ${formatDate(l.last_on)}` : ''}`.replace(/^, /, ' in ')
+  const latest = l.last_on ? `, latest ${formatDate(l.last_on)}` : ''
+  if (l.funders === null) return `in ${giftCount(l.gifts)}${latest}`
+  return `from ${number(l.funders)} ${l.funders === 1 ? text.value.one : text.value.unit}, ${giftCount(l.gifts)}${latest}`
 })
 const bars = computed(() => (list.value?.rows ?? []).slice(0, FUNDING_BARS).map(r => ({
   key: rowKey(r),
@@ -215,7 +216,7 @@ const columns = computed<Column<FunderRow>[]>(() => [
       >
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <p class="text-sm text-toned">
-            <b class="font-semibold text-default">{{ formatUsd(list.amount) }}</b>{{ summary }}
+            <b class="font-semibold text-default">{{ formatUsd(list.amount) }}</b> {{ summary }}
             <StampInfo
               :label="`About ${text.label.toLowerCase()}`"
               :note="text.note"

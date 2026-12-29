@@ -10,21 +10,21 @@ import { titleCaseName } from './record'
 /** Rows drawn as bars; the table holds every row stored. */
 export const FUNDING_BARS = 10
 
-export const GIVERS: Record<FundingGiver, { label: string, unit: string, column: string, note: string }> = {
+export const GIVERS: Record<FundingGiver, { label: string, one: string, unit: string, column: string, note: string }> = {
   individual: {
-    label: 'Individuals', unit: 'donors', column: 'Donor',
+    label: 'Individuals', one: 'donor', unit: 'donors', column: 'Donor',
     note: 'Individuals who gave this committee $1,000 or more in a cycle, by name, with the occupation and employer on their latest contribution. Gifts from everyone else are under Employers.'
   },
   employer: {
-    label: 'Employers', unit: 'employers', column: 'Employer',
+    label: 'Employers', one: 'employer', unit: 'employers', column: 'Employer',
     note: 'Itemized contributions from individuals who gave this committee less than $1,000 in a cycle, grouped by the employer each reported, which shows where donors work, not gifts from the companies. These donors are not named.'
   },
   organization: {
-    label: 'Organizations', unit: 'organizations', column: 'Organization',
+    label: 'Organizations', one: 'organization', unit: 'organizations', column: 'Organization',
     note: 'Contributions from corporations, unions, tribes and other organizations that are not FEC committees, by name.'
   },
   committee: {
-    label: 'Committees', unit: 'committees', column: 'Committee',
+    label: 'Committees', one: 'committee', unit: 'committees', column: 'Committee',
     note: 'Money from other FEC committees. Some filings give a committee\'s name without its FEC ID; the name is linked when exactly one committee has it.'
   }
 }
