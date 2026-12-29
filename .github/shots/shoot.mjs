@@ -45,6 +45,7 @@ async function saved(size, theme, zip) {
   await page.getByRole('heading', { name: 'Your officials', level: 1 }).waitFor()
   await page.locator('.home-cards:not(.home-skeleton-cards)').waitFor()
   await page.waitForTimeout(SETTLE_MS)
+  if (!await page.evaluate(() => document.activeElement?.textContent.includes('Your officials') && document.activeElement !== document.body)) problems.push(`focus lost after saving ${zip}`)
   return page
 }
 async function audit(page, name) {
