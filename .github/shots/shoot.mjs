@@ -28,7 +28,7 @@ async function context(size, theme) {
 async function open(ctx, state, route = '/') {
   const page = await ctx.newPage()
   page.setDefaultTimeout(6000)
-  page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${state}${route} ${m.text()}`))
+  page.on('console', async m => ['error', 'warning'].includes(m.type()) && problems.push(`${state}${route} ${m.text()} ${(await Promise.all(m.args().map(a => a.evaluate(x => String(x?.cause ?? x?.message ?? x)).catch(() => '')))).join(' ')} at ${page.url()}`))
   page.on('pageerror', e => problems.push(`${state}${route} ${e.message}`))
   await page.goto(`${BASE[state]}${route}`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(SETTLE_MS)
@@ -154,7 +154,7 @@ check('no flash with a slow answer', async () => {
   const page = await saved('desktop', 'light', '85004')
   const back = await page.context().newPage()
   await back.route('**/api/officials/latest**', async (r) => {
-    await new Promise(done => setTimeout(done, 1500))
+    await new Promise(done => setTimeout(done, 5000))
     await r.continue()
   })
   await back.goto(BASE.after)
