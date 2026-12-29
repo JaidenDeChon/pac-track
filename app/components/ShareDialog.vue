@@ -95,7 +95,7 @@ async function openShareSheet() {
           :alt="card.alt"
           :width="CARD_SIZE.width"
           :height="CARD_SIZE.height"
-          class="block h-auto w-full transition-opacity"
+          class="block h-auto w-full transition-opacity duration-(--pt-duration-fade) motion-reduce:transition-none"
           :class="picture === 'ready' ? 'opacity-100' : 'opacity-0'"
           @load="picture = 'ready'"
           @error="picture = 'failed'"
