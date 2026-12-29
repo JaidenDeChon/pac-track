@@ -88,6 +88,21 @@ describe('FEC committees ingest', () => {
       { fec_id: 'C00100002', slug: 'john-smith', cycle: 2026, designation: 'P' }
     ])
   })
+
+  it('keeps both candidate IDs of a person who ran for two offices with one committee', async () => {
+    const candidateIds = async () => (await db.query<{ ids: string[] }>(`
+      select fec_candidate_ids as ids from public.committee_candidates cc
+      join public.committees c on c.id = cc.committee_id where c.fec_id = 'C00100002'`)).rows.map(r => r.ids)
+    expect(await candidateIds()).toEqual([['H6AZ07001']])
+
+    const senateRun = 'S6AZ00999'
+    await db.query('begin')
+    await db.query(`insert into public.person_ids (scheme, value, person_id)
+      select 'fec_candidate', $1, person_id from public.person_ids where value = 'H6AZ07001'`, [senateRun])
+    await loadLinks(db, toLinks(`${CCL}\n${senateRun}|2026|2026|C00100002|S|P|6`))
+    expect(await candidateIds()).toEqual([['H6AZ07001', senateRun]])
+    await db.query('rollback')
+  })
 })
 
 describe('ingest runs', () => {
