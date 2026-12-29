@@ -2,9 +2,10 @@
 /*
  * Donor page header (DESIGN.md, Donor page): square ink tile with the committee's initials
  * (no party line), kind as the eyebrow, name in the display face, FEC ID in mono, and an ⓘ with
- * the connected organization, designation and the registration stamp. Period switch and Share.
+ * the connected organization, designation and the registration stamp. Period switch, Download and Share.
  */
 import type { DonorProfile } from '#shared/types/donor'
+import type { PageOutputs } from '~/composables/usePageOutputs'
 import { CURRENT_CYCLE } from '#shared/utils/period'
 import { DONOR_KIND_SINGULAR, designationLabel, orgTypeLabel, registeredIn } from '~/utils/donor'
 import { committeeTypeLabel } from '~/utils/money'
@@ -12,6 +13,7 @@ import { initialsOf, titleCaseName } from '~/utils/record'
 
 const props = defineProps<{
   profile: DonorProfile
+  outputs: PageOutputs
   cycle: number | null
 }>()
 const emit = defineEmits<{ cycle: [number | null] }>()
@@ -27,21 +29,6 @@ const facts = computed(() => [
 ].filter(f => f.value))
 const note = computed(() => facts.value.map(f => `${f.label}: ${f.value}.`).join(' '))
 const pills = computed(() => [registeredIn(c.value.state), orgTypeLabel(c.value.org_type)].filter(Boolean) as string[])
-
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: name.value, url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
 </script>
 
 <!-- Classes from this file's scoped <style>, which the Tailwind class check cannot see. -->
@@ -102,14 +89,9 @@ async function share() {
             @click="emit('cycle', null)"
           />
         </UFieldGroup>
-        <UButton
-          :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-          color="neutral"
-          variant="ghost"
-          square
-          :aria-label="copied ? 'Link copied' : 'Share'"
-          :title="copied ? 'Link copied' : 'Share'"
-          @click="share"
+        <PageActions
+          :title="name"
+          :outputs="outputs"
         />
       </div>
     </div>

@@ -7,13 +7,24 @@
  * votes are loaded, as on the record page.
  */
 import { CURRENT_CYCLE } from '#shared/utils/period'
+import { periodName } from '~/utils/exports/common'
+import { donorFiles } from '~/utils/exports/donor'
 import { titleCaseName } from '~/utils/record'
+import { donorCard } from '~/utils/shareCards'
 
 const { profile, cycle, setCycle } = await useDonorProfile()
 const periodLabel = computed(() => (cycle.value === null ? 'career' : String(cycle.value)))
 const empty = computed(() => {
   const t = profile.value?.totals
   return !t || (!t.direct_as_of && !t.outside_as_of && !t.jfc_as_of)
+})
+
+const outputs = usePageOutputs(() => profile.value && {
+  path: `/donors/${profile.value.committee.slug}`,
+  query: { cycle: periodName(cycle.value) },
+  name: profile.value.committee.slug,
+  card: donorCard(profile.value),
+  files: page => donorFiles(page, profile.value!)
 })
 
 useSeoMeta({
@@ -25,10 +36,11 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="profile">
+  <div v-if="profile && outputs">
     <DonorHeader
       :profile="profile"
       :cycle="cycle"
+      :outputs="outputs"
       @cycle="setCycle"
     />
 

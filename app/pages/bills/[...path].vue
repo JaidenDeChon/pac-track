@@ -5,8 +5,19 @@
  * decides which show and where. Every number carries its data date and filing in its ⓘ.
  */
 import { summaryDescription } from '~/utils/bill'
+import { billFiles } from '~/utils/exports/bill'
+import { billCard } from '~/utils/shareCards'
 
 const { bill, rollCall, span, lobbyVersion, setRollCall, setSpan, setLobbyVersion } = await useBill()
+
+const route = useRoute()
+const outputs = usePageOutputs(() => bill.value && {
+  path: `/bills/${(route.params.path as string[]).join('/')}`,
+  query: {},
+  name: `${bill.value.congress}-${bill.value.slug}`,
+  card: billCard(bill.value),
+  files: page => billFiles(page, bill.value!)
+})
 
 useSeoMeta({
   title: () => (bill.value ? `${bill.value.label}${bill.value.short_title ? `, ${bill.value.short_title}` : ''}` : 'Bill'),
@@ -15,8 +26,11 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="bill">
-    <BillHeader :bill="bill" />
+  <div v-if="bill && outputs">
+    <BillHeader
+      :bill="bill"
+      :outputs="outputs"
+    />
     <template
       v-for="key in bill.sections"
       :key="key"

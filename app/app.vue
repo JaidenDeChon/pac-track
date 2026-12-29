@@ -2,6 +2,7 @@
 useSeoMeta({
   description: 'Who funds whom in US politics, with sources.'
 })
+useSiteCard()
 </script>
 
 <template>

@@ -1,0 +1,135 @@
+import { describe, expect, it, vi } from 'vitest'
+import { billFixture } from '../server/fixtures/bill-us-119-s-1582'
+import { lobbyingFixture } from '../server/fixtures/lobbying'
+import { MAX_ROWS_PER_REQUEST, parseLimit } from '../shared/utils/paging'
+import { buildDirectory, buildFirm, buildOrganization, parseLobbyQuery } from '../shared/utils/lobbying'
+import { csvCell, NO_FILINGS, toCsv, UNAVAILABLE, type CsvFile } from '../app/utils/csv'
+import { downloadName } from '../app/utils/download'
+import { billFiles } from '../app/utils/exports/bill'
+import { exportPage } from '../app/utils/exports/common'
+import { allRows, lobbyingDirectoryFiles } from '../app/utils/exports/directories'
+import { donorFiles } from '../app/utils/exports/donor'
+import { lobbyFirmFiles, lobbyOrganizationFiles } from '../app/utils/exports/lobbying'
+import { campaignsOnce, officialFiles } from '../app/utils/exports/official'
+import { raceFiles } from '../app/utils/exports/race'
+import { donor, listedTwice, money, NAMED_DONOR, race, record, summary } from './money.fixtures'
+
+const page = exportPage('https://pac-track.com', '/officials/ruben-gallego', { cycle: '2026' }, 'ruben-gallego')
+
+/** Reads a file back the way a spreadsheet does. */
+function parseCsv(text: string): Record<string, string>[] {
+  const lines = text.trimEnd().split('\r\n').map(line =>
+    [...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^",]*))/g)].map(m => m[1]?.replaceAll('""', '"') ?? m[2] ?? ''))
+  const [head, ...rows] = lines
+  return rows.map(cells => Object.fromEntries(head!.map((name, i) => [name, cells[i]!])))
+}
+const read = async (files: CsvFile[], key: string) => parseCsv(await files.find(f => f.key === key)!.build())
+
+describe('csvCell', () => {
+  it.each(['=1+1', '+1', '-1+1', '@SUM(A1)', '\t=1+1', '  =1+1', '\r\n=1', '＝1+1'])('makes %j plain text', (text) => {
+    expect(csvCell(text)).toMatch(/^"?'[=+\-@＝]/)
+  })
+  it('leaves negative amounts as numbers', () => {
+    expect(csvCell(-1000.5)).toBe('-1000.5')
+  })
+  it('quotes commas and quotes, and keeps a cell on one line', () => {
+    expect(csvCell('Smith, "Al"\nJr.')).toBe('"Smith, ""Al"" Jr."')
+  })
+  it('never turns a missing value into a zero', () => {
+    for (const missing of [null, undefined, '', '  ', Number.NaN]) expect(csvCell(missing)).toBe(UNAVAILABLE)
+    expect(csvCell(0)).toBe('0')
+  })
+  it('writes one line per row', () => {
+    expect(toCsv([{ header: 'A', value: (r: number) => r }], [1, 2])).toBe('A\r\n1\r\n2\r\n')
+  })
+})
+
+describe('every file', () => {
+  const lobbyList = (view: string) => buildDirectory(lobbyingFixture, parseLobbyQuery({ view }), undefined)
+  const all = [
+    ...officialFiles(page, record, money), ...donorFiles(page, donor), ...raceFiles(page, race), ...billFiles(page, billFixture),
+    ...lobbyOrganizationFiles(page, buildOrganization(lobbyingFixture, 'coinbase', undefined)!),
+    ...lobbyFirmFiles(page, buildFirm(lobbyingFixture, 'franklin-square-group', undefined)!),
+    ...lobbyingDirectoryFiles(page, lobbyList('organizations')), ...lobbyingDirectoryFiles(page, lobbyList('firms'))
+  ]
+  it.each(all.map(f => [f.fileName, f] as const))('%s has a data date, a filing and its page on every row', async (_name, file) => {
+    const rows = parseCsv(await file.build())
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      const dates = Object.keys(row).filter(h => /data date$/i.test(h))
+      expect(dates.length).toBeGreaterThan(0)
+      for (const h of dates) {
+        expect(row[h]).toMatch(/^(\d{4}-\d{2}-\d{2}|Unavailable)$/)
+        expect(row[h.replace(/data date$/, 'filing').replace(/Data date$/, 'Filing')]).toBeTruthy()
+      }
+      expect(row.Page).toBe('https://pac-track.com/officials/ruben-gallego?cycle=2026')
+    }
+  })
+  it('of campaign money carries the FEC notice and names no individual donor', async () => {
+    for (const file of [...officialFiles(page, record, money), ...donorFiles(page, donor), ...raceFiles(page, race)]) {
+      const text = await file.build()
+      expect(text).toContain('52 U.S.C. § 30111(a)(4)')
+      expect(text.toUpperCase()).not.toContain('EXAMPLE')
+      expect(text.toUpperCase()).not.toContain(NAMED_DONOR.city)
+    }
+  })
+})
+
+describe('official files', () => {
+  const files = officialFiles(page, record, money)
+  it('keeps each kind of money on its own row, with no total', async () => {
+    const rows = await read(files, 'money-by-kind')
+    const amount = 'Amount (USD, each row a separate kind)'
+    const of = (kind: string) => rows.find(r => r['Kind of money'] === kind)!
+    expect(of('From PACs')).toMatchObject({ [amount]: '510961', 'Data date': '2026-12-20', 'Filing': 'FEC filing 2032630' })
+    expect(of('From the candidate\'s other campaigns')[amount]).toBe('25000')
+    expect(of('Outside spending for')).toMatchObject({ [amount]: UNAVAILABLE, 'Data date': UNAVAILABLE, 'Filing': UNAVAILABLE })
+    expect(of('Candidate\'s own money')).toMatchObject({ [amount]: '0', Filing: NO_FILINGS })
+    expect(rows.filter(r => /total/i.test(r['Kind of money']!))).toEqual([])
+  })
+  it('lists the PACs of the page\'s table: no party committees, refunds kept signed', async () => {
+    const rows = await read(files, 'pac-contributors')
+    expect(rows.map(r => r['Direct contributions (USD)'])).toEqual(['10000', '-1000'])
+    expect(rows[0]!.Committee).toMatch(/^'=/)
+  })
+  it('says when a list is cut short', () => {
+    expect(files.find(f => f.key === 'employers')!.detail).toBe('Largest 1 of 651 employers')
+  })
+  it('counts a campaign once when it is listed under two candidate IDs', async () => {
+    const [report, ...others] = await read(files, 'campaign-reports')
+    expect(others).toEqual([])
+    expect(report).toMatchObject({ 'Total receipts (USD)': '4841014.45', 'FEC candidate IDs': 'H4AZ07043 and S4AZ00139' })
+    expect(campaignsOnce([...listedTwice, summary({ cycle: 2024 })])).toHaveLength(2)
+  })
+  it('has no files when no money is on file', () => {
+    expect(officialFiles(page, record, null)).toEqual([])
+  })
+})
+
+describe('race files', () => {
+  it('gives each candidate\'s kinds their own rows and does not double a campaign listed twice', async () => {
+    const rows = await read(raceFiles(page, race), 'candidates-money')
+    expect(rows.find(r => r['Kind of money'] === 'Raised')!['Amount (USD, each row a separate kind)']).toBe('4841014.45')
+    expect(new Set(rows.map(r => r.Candidate))).toEqual(new Set(['Ruben Gallego']))
+  })
+})
+
+describe('list files', () => {
+  it('loads every row in order, within the limit of one request', async () => {
+    const people = Array.from({ length: MAX_ROWS_PER_REQUEST * 6 + 7 }, (_, i) => i)
+    const fetchRows = vi.fn(async (offset: number, limit: number) => ({ total: people.length, rows: people.slice(offset, offset + limit) }))
+    expect(await allRows(fetchRows)).toEqual(people)
+    expect(fetchRows).toHaveBeenCalledTimes(7)
+  })
+  it('reads the limit from the query', () => {
+    expect(parseLimit(undefined, 50)).toBe(50)
+    expect(parseLimit('200', 50)).toBe(200)
+    expect(parseLimit('100000', 50)).toBe(MAX_ROWS_PER_REQUEST)
+    expect(parseLimit('-1', 50)).toBe(50)
+  })
+})
+
+it('names files after the page, the file and the period', () => {
+  expect(downloadName('csv', 'ruben-gallego', 'pac-contributors', '2026')).toBe('pac-track-ruben-gallego-pac-contributors-2026.csv')
+  expect(downloadName('png', 'Łucja Ñúñez', '')).toBe('pac-track-ucja-nunez.png')
+})

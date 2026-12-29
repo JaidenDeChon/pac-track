@@ -5,6 +5,9 @@
  * individual donors, and sources. Every number carries its data date and filing in its ⓘ.
  */
 import { CURRENT_CYCLE } from '#shared/utils/period'
+import { periodName } from '~/utils/exports/common'
+import { officialFiles } from '~/utils/exports/official'
+import { officialCard } from '~/utils/shareCards'
 import { currentTerm, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
 
 const { record, cycle, setCycle } = await useOfficialRecord()
@@ -26,6 +29,14 @@ const homeState = computed(() => {
 const pacs = useTemplateRef<{ showBand: (key: string) => void }>('pacs')
 const periodLabel = computed(() => (cycle.value === null ? 'career' : String(cycle.value)))
 
+const outputs = usePageOutputs(() => record.value && {
+  path: `/officials/${record.value.person.slug}`,
+  query: { cycle: periodName(cycle.value) },
+  name: record.value.person.slug,
+  card: officialCard(record.value, today),
+  files: page => officialFiles(page, record.value!, money.value)
+})
+
 useSeoMeta({
   title: () => record.value?.person.full_name ?? 'Record',
   description: () => {
@@ -38,11 +49,12 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="record">
+  <div v-if="record && outputs">
     <RecordHeader
       :record="record"
       :cycle="cycle"
       tab="record"
+      :outputs="outputs"
       @cycle="setCycle"
     />
 
