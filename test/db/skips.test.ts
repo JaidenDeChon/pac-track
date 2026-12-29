@@ -60,6 +60,31 @@ describe('Congress jobs stopped by the request limit', () => {
   })
 })
 
+describe('a bill list that cannot be read', () => {
+  const HTTP_ORIGIN_ERROR = 520
+
+  it('fails the job, but bill details still load and are kept', async () => {
+    const fake = fakeCongressFetch(BILL_ITEMS, {
+      'bill/119': { key: 'bills', items: BILL_LIST },
+      'summaries/119': { key: 'summaries', items: SUMMARIES }
+    })
+    const loaded = async () => (await db.query<{ n: number }>(`select count(*)::int as n from public.congress_sync where item like 'bill/%' and loaded_update is not null`)).rows[0]!.n
+    // Bills listed by an earlier run, with no detail yet.
+    await db.query('truncate public.bills, public.congress_sync cascade')
+    await syncBills(db, new CongressApi({ fetch: fake.fetch, maxRequests: 2 }), [CONGRESS], NOW)
+    expect(await loaded()).toBe(0)
+
+    const listDown = async (url: string, init: { headers: Record<string, string> }) =>
+      new URL(url).pathname.endsWith('/bill/119') ? new Response('', { status: HTTP_ORIGIN_ERROR }) : fake.fetch(url, init)
+    const api = new CongressApi({ fetch: listDown, sleep: async () => {} })
+    await expect(withRun(db, 'congress-bills', {
+      prepare: d => syncBills(d, api, [CONGRESS], NOW, work => inTransaction(d, work)),
+      load: async (_db, stored: JobResult) => stored
+    })).rejects.toThrow('HTTP 520')
+    expect(await loaded()).toBeGreaterThan(0)
+  })
+})
+
 describe('Senate votes the Senate site refuses', () => {
   const refused = 'GET x: HTTP 403 (server: AkamaiGHost)'
   const menu = senateMenuUrl(CONGRESS, 1)
