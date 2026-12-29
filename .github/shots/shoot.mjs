@@ -82,8 +82,7 @@ check('record to a full comparison with the keyboard only', async () => {
   await page.getByRole('heading', { name: 'PACs that gave to both' }).waitFor()
   assert.deepEqual(params(page), { a: 'ruben-gallego', b: 'john-cornyn', cycle: '2026' })
   await page.waitForTimeout(SETTLE_MS)
-  const focused = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))
-  console.log('focus after pick:', focused)
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Change John Cornyn')
 })
 check('change, swap, sort and period all land in the link', async () => {
   const page = await open('after', OFFICIALS, 'desktop', 'light')
