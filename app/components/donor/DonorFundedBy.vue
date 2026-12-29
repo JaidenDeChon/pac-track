@@ -88,9 +88,9 @@ const bars = computed(() => (list.value?.rows ?? []).slice(0, FUNDING_BARS).map(
 const description = computed(() => {
   const l = list.value
   if (!l) return ''
-  const of = l.funders === null || l.funders === l.rows.length ? '' : ` of ${number(l.funders)}`
+  const shown = `${number(l.rows.length)}${l.funders === null || l.funders === l.rows.length ? '' : ` of ${number(l.funders)}`}`
   const career = props.cycle === null ? ' Career adds up the largest of each two-year period.' : ''
-  return `${of ? 'Largest ' : ''}${number(l.rows.length)}${of} ${text.value.unit}, ${MONEY[money.value].noun}.${career}`
+  return `${MONEY[money.value].noun} from ${l.funders === l.rows.length ? '' : 'the largest '}${shown} ${text.value.unit}.${career}`
 })
 const columns = computed<Column<FunderRow>[]>(() => [
   { key: 'name', label: text.value.column, text: nameOf },
@@ -104,8 +104,6 @@ const columns = computed<Column<FunderRow>[]>(() => [
 ])
 </script>
 
-<!-- Classes from this file's scoped <style>, which the Tailwind class check cannot see. -->
-<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     class="mt-10"
@@ -166,11 +164,11 @@ const columns = computed<Column<FunderRow>[]>(() => [
     </div>
 
     <template v-else>
-      <dl class="figs mt-4 grid gap-px overflow-hidden rounded-md border border-default bg-(--pt-rule)">
+      <dl class="mt-4 flex flex-wrap gap-px overflow-hidden rounded-md border border-default bg-(--pt-rule)">
         <div
           v-for="f in figures"
           :key="f.key"
-          class="min-w-0 bg-default px-4 pt-3 pb-3.5"
+          class="min-w-0 grow basis-40 bg-default px-4 pt-3 pb-3.5"
         >
           <dt class="flex items-center gap-1 text-xs text-muted">
             {{ f.label }}
@@ -265,7 +263,3 @@ const columns = computed<Column<FunderRow>[]>(() => [
     </template>
   </section>
 </template>
-
-<style scoped>
-.figs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
-</style>

@@ -30,9 +30,9 @@ export const GIVERS: Record<FundingGiver, { label: string, unit: string, column:
 }
 
 export const MONEY: Record<FundingMoney, { label: string, noun: string }> = {
-  direct: { label: 'Contributions', noun: 'contributions' },
-  earmarked: { label: 'Via conduits', noun: 'contributions through conduits' },
-  transfer: { label: 'Transfers in', noun: 'transfers' }
+  direct: { label: 'Contributions', noun: 'Contributions' },
+  earmarked: { label: 'Via conduits', noun: 'Contributions through conduits' },
+  transfer: { label: 'Transfers in', noun: 'Transfers' }
 }
 
 const NAME_NUMERAL = /^(II|III|IV)$/

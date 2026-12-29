@@ -54,9 +54,7 @@ const dates = computed(() => {
               target="_blank"
               rel="noopener"
               class="underline"
-            >FEC bulk data</a>: committee master, contributions from committees to candidates, transactions between committees<template v-if="hasFunding">
-              , contributions by individuals, PAC and party summary
-            </template>, and 24- and 48-hour independent expenditure reports
+            >FEC bulk data</a>: committee master, contributions from committees to candidates, transactions between committees, {{ hasFunding ? 'contributions by individuals, PAC and party summary, ' : '' }}and 24- and 48-hour independent expenditure reports
           </li>
           <li>
             Map shapes: <a
