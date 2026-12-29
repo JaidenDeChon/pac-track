@@ -47,7 +47,6 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { prerender: true },
     '/methodology': { prerender: true },
-    '/coverage': { prerender: true },
     '/corrections': { prerender: true },
     '/suggest': { redirect: '/report' }
   },

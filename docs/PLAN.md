@@ -30,7 +30,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 
 ### Phase 3: More states
 - One connector per state, ordered by data quality
-- Data Coverage page: per-state grid of sources, freshness and gaps
+- Data Coverage page (built, `/coverage`): per-state grid of sources, freshness and gaps. A new state's source joins it from the source list in `app/utils/coverage.ts`
 
 ### Phase 4: Secondary data
 - Financial disclosures
@@ -82,6 +82,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Doubtful links between an ID and a person are kept, and the doubt is recorded beside the link (`link_doubts`) and shown on the person's page for as long as the data supports it. The ingest records a doubt when an FEC filing lists the other major party than the person's other records (a possible namesake), and for hand-checked links made on thin evidence.
 - FEC bulk text is read as UTF-8 per field where valid, Latin-1 otherwise.
 - The app reads the database through Postgres functions called over Supabase's REST API with the anon key (`server/utils/supabase.ts`), so row-level security applies. The record and PAC money pages read `public.official_record(slug, cycle)`, one call per page view, with merged donor records combined through `recipient_donor_entity_totals`. In development, `NUXT_DATABASE_URL` runs the same functions over a direct connection as the anon role.
+- The Coverage page fills itself: load dates, data dates and counts come from the database (`/api/coverage`), and a measured gap leaves the page when it closes. It shows counts of records, never amounts. It reads tables over the REST API instead of a Postgres function, so it needed no migration (`server/utils/rest.ts`).
 - Charts show one kind of money each; a donut never mixes direct contributions, conduit earmarks, outside spending or the campaign's own report totals.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
 - Lobbying filings: the latest filing for the same registrant, client or lobbyist, year, period and kind is the one in effect; earlier ones point to it. Termination amendments are kept.
@@ -138,7 +139,8 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/compare?a=…&b=…` | Compare two officials or two donors |
 | `/settings` | Reader settings, saved in the browser |
 | `/report` | Error report form. Query: `page` |
-| `/methodology`, `/coverage`, `/corrections`, `/terms`, `/privacy` | Footer pages |
+| `/coverage` | Coverage: what is loaded per state, each source's last load and data date, gaps. Query: `show`, `sort` |
+| `/methodology`, `/corrections`, `/terms`, `/privacy` | Footer pages |
 
 Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue slugs). Slugs come from names, with the district or state added when two people share a name; FEC candidate IDs and Bioguide IDs redirect to the slug.
 - Component library: **Nuxt UI + Tailwind CSS.**
