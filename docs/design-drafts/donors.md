@@ -25,7 +25,7 @@ Follows the DESIGN.md "Donor page" spec and `mockups/donor.html`, with the recor
 4. **Giving over time**: bars, monthly for 2026 (all 24 months, gaps as zero) and quarterly for career. To candidates, Spent supporting and Spent opposing are separate measures, never stacked.
 5. **Top recipients**: Candidates is the record page's PAC donut turned around: candidates given $10,000 or more get their own slice (up to 12), the rest in $1,000 ranges, with "See list" and a filterable table. Outside spending lists the 12 largest lines with a ✓ Supporting or ✕ Opposing tag.
 6. **Money by state**: the record page's map, by the state of each candidate's seat, one measure at a time; the registered state is outlined.
-7. **Funded by**: Individuals (named when they gave the committee $1,000 or more in the cycle, with occupation and employer as filed, amount, contributions, last date and filing; no address, city or ZIP), Employers (everyone who gave less, by reported employer), Organizations (non-individual contributors by name) and Committees (transfers in). See "Fixture" below.
+7. **Funded by**: Individuals (named when they gave the committee $1,000 or more in the cycle, with occupation and employer as filed, amount, contributions, last date and filing; no address, city or ZIP), Employers (everyone who gave less, by reported employer), Organizations (non-individual contributors by name) and Committees (transfers in). See "Funded by" below.
 8. **Sources and notes**.
 
 Every chart and the map has **View as table**. Every figure's ⓘ carries its data date and filing.
@@ -37,9 +37,9 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 - Committees only, so the functions read `recipient_donor_totals` directly: donor matching (`donor_canonical`) merges individual records only, and a committee's donor record is always its own canonical record.
 - Timing on the full 2026 load (local Postgres): profile about 50 ms, directory about 0.5 s. The NAR PAC profile payload is about 220 kB (517 recipients); trimming unused recipient fields would cut it.
 
-### Fixture
+### Funded by
 
-`app/fixtures/donor-funded-by.ts` is marked as a fixture. The ingest keeps only money that reaches candidates, so a committee's own receipts are not in the database. The rows were computed once from the real FEC 2026 bulk files (indiv26 and oth26, data as of Dec 20, 2026) for two committees (National Association of Realtors PAC, LCV Victory Fund), and the section shows only for those two, in 2026. To make it live: a rollup in `fec-contributions` of each non-candidate committee's receipts: named individuals at $1,000 or more (name, employer, occupation, amounts, dates, filing only), employers below that, organizations and committees, each with its own data date and filing.
+Live since Dec 29, 2026, from the `fec-committee-funding` job and `public.donor_funding(slug, cycle)`; the sample rows it started with are gone. The rules are in `docs/PLAN.md` and the layout in `docs/design/DESIGN.md`.
 
 ## Left out, and why
 

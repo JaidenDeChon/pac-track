@@ -6,10 +6,7 @@ import { parseCycle } from '#shared/utils/period'
  * An FEC committee ID in place of the slug answers { redirect: slug }.
  */
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug') ?? ''
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/i.test(slug) || slug.length > 160) {
-    throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  }
+  const slug = donorSlug(event)
   const cycle = parseCycle(getQuery(event).cycle)
   const profile = await rpc<DonorProfileResult>(event, 'donor_profile', { p_slug: slug, p_cycle: cycle })
   if (!profile) throw createError({ statusCode: 404, statusMessage: 'Not found' })
