@@ -123,7 +123,7 @@ Icon buttons at the right end of every record, donor, race, bill and lobbying he
 
 - **Download** opens a menu of the page's CSV files, one line each: what the file holds and how many rows. Under them, a line says what every row carries and, on record pages, that named donors are on the page only. A page with nothing to download has no button.
 - **Follow** (record, PAC money and donor pages) opens a dialog with the address of the page's RSS feed, Copy, Open the feed, and a line on what the feed lists. It asks for nothing: no account and no email address.
-- **Share** opens a dialog with two tabs. **Link and card** has the page's share card, then Copy link, Save image and, where the device has a share sheet, More ways to share. The copied link spells out the period or quarter shown. **Embed** has the embed as another site would show it, a Colors select (the reader's own light or dark setting, light, or dark), the code to paste with Copy, and Open the embed.
+- **Share** opens a dialog with two tabs. **Link and card** has the page's share card, then Copy link, Save image and, where the device has a share sheet, More ways to share. The copied link spells out the period or quarter shown. **Embed** has a Colors select (the reader's own light or dark setting, light, or dark), the code to paste with Copy, Open the embed, and the embed as another site would show it.
 
 ### Share cards
 
