@@ -60,7 +60,7 @@ jobs:
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:3300/ > /dev/null
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:3301/ > /dev/null
       - name: Walk through and shoot
-        run: cd /tmp && node shoot.mjs /tmp/shots | tee /tmp/walk.txt
+        run: set -o pipefail; cd /tmp && node shoot.mjs /tmp/shots | tee /tmp/walk.txt
       - name: Push images
         if: always()
         run: |

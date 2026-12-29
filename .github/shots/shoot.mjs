@@ -16,7 +16,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
       await page.goto(base + route, { waitUntil: 'networkidle' })
       await page.waitForTimeout(500)
       if (name === 'donor') {
-        await page.locator('section[aria-labelledby=h-recip]').getByRole('button', { name: 'View as table' }).first().click()
+        await page.locator('section[aria-labelledby=h-recip]').getByRole('button', { name: 'View all as a table' }).first().click()
         await page.waitForTimeout(400)
       }
       const text = await page.locator('main').innerText()
