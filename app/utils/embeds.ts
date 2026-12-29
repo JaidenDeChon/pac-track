@@ -20,8 +20,8 @@ export interface PageEmbed {
 
 /** Pixels. A frame can't grow with what is in it, so the code gives each card the height it needs on a phone. */
 export const EMBED_WIDTH = 600
-const FRAME_HEIGHT = 320
-const FIGURE_HEIGHT = 62
+const FRAME_HEIGHT = 290
+const FIGURE_HEIGHT = 56
 
 export function pageEmbed(path: string, query: Record<string, string>, card: ShareCard): PageEmbed {
   const search = new URLSearchParams(query).toString()

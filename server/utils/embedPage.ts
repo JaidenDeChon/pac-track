@@ -35,7 +35,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; border: 1px sol
 body::before { content: ""; height: 8px; border-top: 5px solid var(--pt-brass); border-bottom: 1px solid var(--pt-ink) }
 a { color: inherit; text-underline-offset: 3px }
 a:focus-visible { outline: 2px solid var(--pt-brass); outline-offset: 2px; border-radius: 2px }
-main { flex: 1; padding: 16px }
+main { flex: 1; padding: 14px 12px }
 header { display: flex; align-items: center; gap: 14px }
 .tile { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 10px; background: var(--pt-ink); color: var(--pt-paper); font: 28px "Libre Caslon Display", Georgia, serif }
 .tile.person { background: var(--pt-surface-2); color: var(--pt-ink-2); border-bottom: 4px solid var(--party) }
@@ -46,7 +46,7 @@ h1 a:hover { text-decoration: underline }
 .pills { font-size: 12px; color: var(--pt-ink-2) }
 h2 { margin: 14px 0 6px; font-size: 15px; font-weight: 800 }
 dl { border: 1px solid var(--pt-rule); border-radius: 10px; background: var(--pt-surface) }
-dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 9px 12px }
+dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 10px }
 dl > div + div { border-top: 1px solid var(--pt-rule) }
 dt { color: var(--pt-ink-2) }
 .value { font-size: 17px; font-weight: 600; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums }
@@ -55,7 +55,7 @@ dt { color: var(--pt-ink-2) }
 .note { margin-top: 8px; font-size: 12px; color: var(--pt-ink-2) }
 .party { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 6px; border-radius: 50%; background: var(--party); color: var(--pt-surface); font-size: 11px; font-weight: 600 }
 .dem { --party: var(--pt-dem) } .rep { --party: var(--pt-rep) } .oth { --party: var(--pt-oth) }
-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--pt-rule); font-size: 13px }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--pt-rule); font-size: 13px }
 .mark { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; text-decoration: none }
 .mark svg { width: 15px; fill: var(--pt-brass) }
 .message { display: grid; place-items: center; min-height: 100px; text-align: center }`

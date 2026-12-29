@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* The Embed tab of the Share dialog: the embed as another site would show it, its theme, and the code to paste. */
+/* The Embed tab of the Share dialog: the colors, the code to paste, and the embed as another site would show it. */
 import { DEFAULT_THEME, EMBED_THEME_LABEL, EMBED_THEMES, EMBED_WIDTH, embedCode, themedPath, type EmbedTheme, type PageEmbed } from '~/utils/embeds'
 
 const props = defineProps<{ embed: PageEmbed }>()
@@ -14,13 +14,6 @@ const path = computed(() => themedPath(props.embed, theme.value))
 
 <template>
   <div class="grid gap-4">
-    <iframe
-      :src="path"
-      :title="embed.title"
-      :width="EMBED_WIDTH"
-      :height="embed.height"
-      class="mx-auto max-w-full"
-    />
     <UFormField label="Colors">
       <USelect
         v-model="theme"
@@ -46,5 +39,12 @@ const path = computed(() => themedPath(props.embed, theme.value))
     <p class="text-sm text-muted">
       The figures update on their own. The period stays the one shown here.
     </p>
+    <iframe
+      :src="path"
+      :title="embed.title"
+      :width="EMBED_WIDTH"
+      :height="embed.height"
+      class="mx-auto max-w-full"
+    />
   </div>
 </template>
