@@ -30,9 +30,9 @@ describe('seats as text', () => {
 })
 
 describe('vote labels', () => {
-  it('names the bill, then the question and outcome', () => {
+  it('names the bill, then the outcome and question', () => {
     expect(voteSubject(vote)).toBe('S. 6088 · Export Controls Modernization Act of 2026')
-    expect(voteOutcome(vote)).toBe('On Motion to Suspend the Rules and Pass · Passed 331–0')
+    expect(voteOutcome(vote)).toBe('Passed 331–0 · On Motion to Suspend the Rules and Pass')
     expect(voteSource(vote)).toBe('House roll call 382, 119-2')
   })
 

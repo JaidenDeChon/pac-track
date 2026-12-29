@@ -15,11 +15,11 @@ export function voteSubject(vote: LatestVote): string {
   return vote.question ?? 'Question unavailable'
 }
 
-/** The outcome, after the question when the subject is a bill: "On Passage · Passed 218–214". */
+/** The outcome, then the question when the subject is a bill: "Passed 218–214 · On Passage". */
 export function voteOutcome(vote: LatestVote): string {
   const count = vote.yea !== null && vote.nay !== null ? tally({ yea: vote.yea, nay: vote.nay }) : null
   const outcome = [vote.result ?? 'Result unavailable', count].filter(Boolean).join(' ')
-  return vote.bill && vote.question ? `${vote.question} · ${outcome}` : outcome
+  return vote.bill && vote.question ? `${outcome} · ${vote.question}` : outcome
 }
 
 /** "House roll call 383, 119-2" */

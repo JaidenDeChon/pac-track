@@ -24,7 +24,7 @@ const empty = computed(() => props.list && emptyReason(props.list))
 </script>
 
 <template>
-  <section>
+  <section :style="{ '--count': LATEST_ROWS }">
     <div class="flex h-7 items-start justify-between gap-2 border-b border-default">
       <h3 class="flex min-w-0 items-center gap-1 text-sm font-semibold">
         <span class="truncate">{{ title }}</span>
@@ -86,7 +86,7 @@ const empty = computed(() => props.list && emptyReason(props.list))
 </template>
 
 <style scoped>
-.home-rows { --row: 3.75rem; min-height: calc(var(--row) * v-bind(LATEST_ROWS)); }
+.home-rows { --row: 3.875rem; min-height: calc(var(--row) * var(--count)); }
 .home-rows-vote { --row: 6.75rem; }
 .home-row { min-height: var(--row); padding: 0.5rem 0; }
 .home-row + .home-row { border-top: 1px solid var(--pt-rule); }
