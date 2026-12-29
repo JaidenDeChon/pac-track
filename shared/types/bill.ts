@@ -200,5 +200,7 @@ export interface BillPage {
   as_of: string
 }
 
-/** One bill on the bills index (/bills). */
-export type BillListItem = Pick<BillPage, 'jurisdiction' | 'congress' | 'bill_type' | 'slug' | 'label' | 'short_title' | 'title' | 'status'>
+/** What the bills index (/bills) shows of a bill. */
+export const BILL_LIST_FIELDS = ['jurisdiction', 'congress', 'slug', 'label', 'short_title', 'title', 'status'] as const satisfies readonly (keyof BillPage)[]
+
+export type BillListItem = Pick<BillPage, typeof BILL_LIST_FIELDS[number]>
