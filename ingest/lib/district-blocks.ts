@@ -7,15 +7,12 @@
 //   blocks to districts  https://www.census.gov/geographies/mapping-files/2027/dec/rdo/120-congressional-district-bef.html
 //   blocks to ZCTAs      https://www.census.gov/programs-surveys/geography/technical-documentation/records-layout/2020-zcta-record-layout.html
 import type { DuckDBConnection } from '@duckdb/node-api'
+import { congressStartYear } from './congress.ts'
 import { sqlString } from './duckdb.ts'
-
-const FIRST_CONGRESS_YEAR = 1789
-const YEARS_PER_CONGRESS = 2
-const firstYear = (congress: number) => FIRST_CONGRESS_YEAR + YEARS_PER_CONGRESS * (congress - 1)
 
 /** Blocks to districts for one Congress: a zip with a national file and one for each state that redrew. */
 export const districtBlocksUrl = (congress: number) =>
-  `https://www2.census.gov/programs-surveys/decennial/rdo/mapping-files/${firstYear(congress)}/${congress}-congressional-district-befs/cd${congress}.zip`
+  `https://www2.census.gov/programs-surveys/decennial/rdo/mapping-files/${congressStartYear(congress)}/${congress}-congressional-district-befs/cd${congress}.zip`
 
 /** The national file in that zip. */
 export const isNationalFile = (name: string) => /national[^/]*\.(txt|csv)$/i.test(name)
