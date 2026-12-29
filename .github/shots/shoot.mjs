@@ -15,9 +15,13 @@ for (const [size, viewport] of Object.entries(sizes)) {
       page.on('pageerror', e => console.log('error', state, route, e.message))
       await page.goto(base + route, { waitUntil: 'networkidle' })
       await page.waitForTimeout(500)
+      if (name === 'donor') {
+        for (const b of await page.getByRole('button', { name: 'View as table' }).all()) await b.click()
+        await page.waitForTimeout(400)
+      }
       const text = await page.locator('main').innerText()
       console.log(size, state, name, JSON.stringify([...new Set(text.match(/.*(NaN|at.large).*/gi) ?? [])]), JSON.stringify(await page.locator('meta[name=description]').getAttribute('content')))
-      if (name === 'donor') await page.getByText(/at.large/i).first().scrollIntoViewIfNeeded().catch(e => console.log('no seat shown', e.message))
+      if (name === 'donor') await page.locator('main :text-matches("at.large", "i")').last().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(e => console.log('no seat shown', e.message))
       await page.screenshot({ path: `${out}/${name}-${state}-${size}.png` })
       await page.close()
     }
