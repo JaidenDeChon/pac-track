@@ -74,6 +74,14 @@ describe('campaignReport', () => {
     expect(r.cashEnd).toBe(400)
     expect(r.parts.find(p => p.key === 'individual_contributions')?.amount).toBe(1100)
   })
+  it('counts one report once when two FEC candidate IDs share a campaign committee', () => {
+    const r = campaignReport([summary({ fec_candidate_id: 'H0AZ07043' }), summary({ fec_candidate_id: 'S0AZ00139' })])!
+    expect(r.receipts).toBe(1000)
+    expect(r.candidateIds).toEqual(['H0AZ07043', 'S0AZ00139'])
+  })
+  it('adds two campaigns that filed their own reports', () => {
+    expect(campaignReport([summary({}), summary({ fec_candidate_id: 'H0AZ07043', receipts: 250, cash_end: 10 })])!.receipts).toBe(1250)
+  })
   it('returns null with no reports', () => {
     expect(campaignReport([])).toBeNull()
   })

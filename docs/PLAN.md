@@ -55,6 +55,8 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Officials directory: filters for state, party, chamber, status and "on the 2026 ballot"; sorts by state (default, grouped), name, each money figure on its own, votes with party and years in office. No "share of receipts from PACs" column: total receipts include conduit earmarks, so the share would mix the separate amounts.
 - Officials directory statuses: incumbent (holds a federal seat today), challenger (holds none and is a candidate in the current cycle), former (held a federal seat, holds none and is not a candidate). Candidates from earlier cycles who never held a seat are not listed. "On the 2026 ballot" counts only candidacies a ballot source confirms; unknown is not on. Money is federal only. Votes with party covers the whole federal record, both chambers, whatever the period.
 - Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Independents are compared with the party they caucus with; their share shows an asterisk, with a tooltip on hover naming that party ("Votes with Democratic caucus"). Independents with no caucus and challengers show a dash.
+- Compare page: officials with officials, donors with donors, one period for both sides. It reads the same functions as the record and donor pages. Votes in common are not compared yet; they need a new database function.
+- A campaign report the FEC lists under two candidate IDs of one person (one committee behind a House and a Senate ID) is counted once in the campaign's reported totals.
 - PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
 - Race card bill per issue: the most recent bill in that issue with a recorded vote. Readers can choose another rule on `/settings`.
 - Topics a reader adds stay in that reader's browser.
@@ -135,7 +137,7 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/bills`, `/bills/[congress]/[bill]`, `/bills/[state]/[session]/[bill]` | Bills & Votes, e.g. `/bills/119/hr-2`, `/bills/az/2022/hb-2417` |
 | `/lobbying` | Lobbying |
 | `/disclosures` | Disclosures & Trades (Phase 4) |
-| `/compare?a=…&b=…` | Compare two officials or two donors |
+| `/compare?a=…&b=…` | Compare two officials or, with `type=donors`, two donors. Query: `type`, `a`, `b`, `filings`, `kind`, `sort` |
 | `/settings` | Reader settings, saved in the browser |
 | `/report` | Error report form. Query: `page` |
 | `/methodology`, `/coverage`, `/corrections`, `/terms`, `/privacy` | Footer pages |

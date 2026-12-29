@@ -127,6 +127,18 @@ const REPORT_PARTS: { key: keyof CampaignSummary, label: string }[] = [
   { key: 'transfers_from_authorized', label: 'Transfers from other committees of the candidate' }
 ]
 
+/** A report's own figures: two rows that match on all of them are one report. */
+const reportKey = (s: CampaignSummary) =>
+  [s.cycle, s.coverage_end_on, s.receipts, s.disbursements, s.cash_start, s.cash_end].map(String).join('|')
+
+/**
+ * Each report once. A person with two FEC candidate IDs (a House and a Senate one) can have one campaign
+ * committee behind both, and the FEC file then repeats that committee's report under each ID.
+ */
+function distinctReports(summaries: CampaignSummary[]): CampaignSummary[] {
+  return [...new Map(summaries.map(s => [reportKey(s), s])).values()]
+}
+
 /**
  * One report figure set for the period: the rows for the cycle shown, or every cycle for career.
  * Flows (receipts, spending and their parts) add across reports; cash and debts are the newest report's.
@@ -136,7 +148,8 @@ const REPORT_PARTS: { key: keyof CampaignSummary, label: string }[] = [
 export function campaignReport(summaries: CampaignSummary[]): CampaignReport | null {
   if (!summaries.length) return null
   const newest = [...summaries].sort((a, b) => (b.coverage_end_on ?? '').localeCompare(a.coverage_end_on ?? '') || b.cycle - a.cycle)[0]!
-  const sum = (k: keyof CampaignSummary) => sumUsd(summaries.map(s => Number(s[k]) || 0))
+  const reports = distinctReports(summaries)
+  const sum = (k: keyof CampaignSummary) => sumUsd(reports.map(s => Number(s[k]) || 0))
   const receipts = sum('receipts')
   const parts = REPORT_PARTS.map(p => ({ key: String(p.key), label: p.label, amount: sum(p.key) }))
   const other = sumUsd([receipts, ...parts.map(p => -p.amount)])

@@ -102,15 +102,22 @@ async function share() {
             @click="emit('cycle', null)"
           />
         </UFieldGroup>
-        <UButton
-          :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-          color="neutral"
-          variant="ghost"
-          square
-          :aria-label="copied ? 'Link copied' : 'Share'"
-          :title="copied ? 'Link copied' : 'Share'"
-          @click="share"
-        />
+        <div class="flex items-center gap-1">
+          <CompareLink
+            type="donors"
+            :slug="c.slug"
+            :cycle="cycle"
+          />
+          <UButton
+            :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
+            color="neutral"
+            variant="ghost"
+            square
+            :aria-label="copied ? 'Link copied' : 'Share'"
+            :title="copied ? 'Link copied' : 'Share'"
+            @click="share"
+          />
+        </div>
       </div>
     </div>
   </div>
