@@ -9,6 +9,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { createInflateRaw } from 'node:zlib'
 import { DuckDBInstance, type DuckDBConnection } from '@duckdb/node-api'
+import { isNotFound } from './fetch.ts'
 
 export interface FileDownload {
   path: string
@@ -36,6 +37,7 @@ export async function headFile(url: string, tries = 4): Promise<RemoteFile> {
       return { size: Number(head.headers.get('content-length') ?? -1), modified: head.headers.get('last-modified') }
     } catch (error) {
       lastError = error
+      if (isNotFound(error)) break
       if (attempt < tries) await new Promise(r => setTimeout(r, 2 ** attempt * 1000))
     }
   }
@@ -61,7 +63,8 @@ export async function downloadFile(url: string, path: string, tries = 4): Promis
           return { path, asOf: day(remote.modified), fetched: false }
         }
       }
-      const res = await fetch(url, { headers: { 'user-agent': 'pac-track-ingest' } })
+      // Uncompressed, so the size on disk can be checked against Content-Length.
+      const res = await fetch(url, { headers: { 'user-agent': 'pac-track-ingest', 'accept-encoding': 'identity' } })
       if (!res.ok || !res.body) throw new Error(`GET ${url}: HTTP ${res.status}`)
       const partial = `${path}.partial`
       await pipeline(Readable.fromWeb(res.body as never), createWriteStream(partial))
@@ -74,6 +77,7 @@ export async function downloadFile(url: string, path: string, tries = 4): Promis
       return { path, asOf: day(modified), fetched: true }
     } catch (error) {
       lastError = error
+      if (isNotFound(error)) break
       if (attempt < tries) await new Promise(r => setTimeout(r, 2 ** attempt * 1000))
     }
   }

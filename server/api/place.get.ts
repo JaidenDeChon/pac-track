@@ -22,15 +22,17 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
 
   if (parsed.kind === 'zip') {
     const r = await rpc<ZipLookup>(event, 'lookup_zip', { p_zip: parsed.zip })
+    const missing = statesWithoutDistrict(r.zcta_districts, r.districts)
     setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
     return {
       ...r,
       kind: 'zip',
       label: parsed.zip,
       found: r.zcta_districts.length > 0,
-      shares: r.zcta_districts.map(({ state, district, land_share }) => ({ state, district, land_share: Number(land_share) })),
+      states_without_district: missing,
+      shares: r.zcta_districts.filter(d => !missing.includes(d.state)).map(({ state, district, land_share }) => ({ state, district, land_share: Number(land_share) })),
       as_of: r.as_of ?? today(),
-      source: 'Census Bureau ZCTA to congressional district relationship file',
+      source: 'Census Bureau files of ZIP code areas and congressional districts',
       source_url: r.source_url ?? 'https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html'
     }
   }
@@ -55,6 +57,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
     kind: 'address',
     label: match?.matchedAddress || parsed.address,
     found: seats.length > 0,
+    states_without_district: statesWithoutDistrict(seats, r.districts),
     shares: [],
     as_of: today(),
     source: GEOCODER_SOURCE,

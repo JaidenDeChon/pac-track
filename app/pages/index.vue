@@ -127,7 +127,10 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
       </p>
 
       <template v-if="place?.found">
-        <p class="mt-2 text-sm text-ink-2">
+        <p
+          v-if="place.districts.length"
+          class="mt-2 text-sm text-ink-2"
+        >
           <template v-if="place.shares.length > 1">
             Spans {{ countLabel(place.shares.length, 'district') }}:
             <span
@@ -173,6 +176,13 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
             No officials on file for these districts.
           </li>
         </ul>
+        <p
+          v-for="s in place.states_without_district"
+          :key="s"
+          class="mt-2 text-sm text-ink-3"
+        >
+          {{ stateName(s) }} has new House districts. The representative for this place shows here once the new map is on file.
+        </p>
 
         <h3 class="mt-6 text-sm font-semibold tracking-[0.08em] text-ink-3 uppercase">
           {{ place.cycle }} races
@@ -192,18 +202,18 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
             <span class="text-xs whitespace-nowrap text-ink-3">{{ countLabel(r.candidates, 'candidate') }}</span>
           </li>
           <li
-            v-if="!place.races.length && !place.unmapped_states.length"
+            v-if="!place.races.length && !place.unmapped_states.length && !place.states_without_district.length"
             class="py-2.5 text-sm text-ink-3"
           >
             No {{ place.cycle }} races on file for these districts.
           </li>
         </ul>
         <p
-          v-for="s in place.unmapped_states"
+          v-for="s in [...place.states_without_district, ...place.unmapped_states]"
           :key="s"
           class="mt-2 text-sm text-ink-3"
         >
-          {{ stateName(s) }} drew new districts for {{ place.cycle }}. Its House races are matched to this place once the Census Bureau publishes the new district files.
+          {{ stateName(s) }}'s {{ place.cycle }} House races are matched to this place once the district map for that election is on file.
         </p>
       </template>
     </section>
