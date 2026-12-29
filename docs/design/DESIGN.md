@@ -141,7 +141,7 @@ Mockup: [`mockups/pac-money.html`](mockups/pac-money.html). Route `/officials/[s
 Route `/coverage`, linked in the footer. Top to bottom:
 
 1. **Now**: one card with how many sources are on schedule, then a line for each one that is late or not loaded yet.
-2. **By state**: a table with a row per state or territory and a column per kind of record. A count that is part of a known whole ("50 of 80") has a thin bar in the amount ramp. A federal column's data date is in its header, since it is the same for every state; its ⓘ says what is counted. State records show their own date, or "None yet" when pac-track has no source. Filter and sort are at the top right. Shows 12 rows, then "Show all". On narrow screens each state is a block, and "About these counts" holds what the headers do.
+2. **By state**: a table with a row per state or territory and a column per kind of record. A count that is part of a known whole ("50 of 80") has a thin bar in the amount ramp. A federal column's data date is in its header, since it is the same for every state; its ⓘ says what is counted. State records show their own date, or "None yet" when pac-track has no source. Filter and sort are at the top right. Shows 12 rows, then "Show all". On narrow screens each state is a block (`stack-table` in `main.css`, shared with Sources), and "About these counts" holds what the headers do.
 3. **Sources**: per jurisdiction, what each covers, last load, data date with the age expected, and a status: On schedule, Late (amber icon) or Not loaded yet.
 4. **Known gaps**: gaps measured from the data first, with their counts, then the lasting ones.
 

@@ -15,15 +15,20 @@ function restRequest(event: H3Event, table: string) {
   return { url: `${supabaseUrl.replace(/\/$/, '')}/rest/v1/${table}`, headers: apiKeyHeaders(supabaseAnonKey) }
 }
 
+/** The first page of a table or view the public key can read (at most REST_PAGE_ROWS rows), through Supabase's REST API. */
+export async function restPage<T>(event: H3Event, table: string, query: RestQuery & { order: string }, offset = 0): Promise<T[]> {
+  const { url, headers } = restRequest(event, table)
+  return await $fetch<T[]>(url, { headers, query: { ...query, limit: REST_PAGE_ROWS, offset } })
+}
+
 /**
- * Every row of a table or view the public key can read, page by page, through Supabase's REST API.
- * `order` must name a unique column (or columns), so no row is skipped or repeated between pages.
+ * Every row, page by page. `order` must name a unique column (or columns), so no row is skipped or
+ * repeated between pages.
  */
 export async function restRows<T>(event: H3Event, table: string, query: RestQuery & { order: string }): Promise<T[]> {
-  const { url, headers } = restRequest(event, table)
   const rows: T[] = []
   for (;;) {
-    const page = await $fetch<T[]>(url, { headers, query: { ...query, limit: REST_PAGE_ROWS, offset: rows.length } })
+    const page = await restPage<T>(event, table, query, rows.length)
     rows.push(...page)
     if (page.length < REST_PAGE_ROWS) return rows
   }

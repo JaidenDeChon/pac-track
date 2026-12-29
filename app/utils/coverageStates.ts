@@ -34,7 +34,7 @@ export const FEDERAL_COLUMNS: CountColumn[] = [
   },
   {
     key: 'reports',
-    label: 'Campaign reports',
+    label: 'Reports filed',
     jobs: ['fec-summaries'],
     note: 'Candidates whose campaign has filed a report of its totals. The FEC requires one once a campaign raises or spends more than $5,000.',
     cell: s => ({ n: s.withReport, of: s.candidates })
@@ -86,7 +86,7 @@ export type CoverageFilter = typeof COVERAGE_FILTERS[number]['value']
 export const COVERAGE_SORTS = [
   { value: 'name', label: 'State name' },
   { value: 'candidates', label: 'Most candidates' },
-  { value: 'reports', label: 'Fewest campaign reports' },
+  { value: 'reports', label: 'Fewest reports filed' },
   { value: 'results', label: 'Fewest race results' }
 ] as const
 export type CoverageSort = typeof COVERAGE_SORTS[number]['value']

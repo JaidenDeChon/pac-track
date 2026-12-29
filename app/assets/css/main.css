@@ -229,3 +229,28 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
+
+/*
+ * A table that turns into a list of blocks on narrow screens: the row header on top, the other cells
+ * in columns at least --stack-col wide, each labeled by its data-l. Give the table, its row groups,
+ * rows and cells their ARIA roles, since browsers drop them when the display changes. data-wide
+ * on a cell gives it a whole row.
+ */
+@utility stack-table {
+  border-collapse: separate;
+  border-spacing: 0;
+
+  & th, & td { padding: 10px 12px; text-align: left; vertical-align: top; }
+  & thead th { font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--pt-ink-2); background: var(--pt-surface-2); }
+  & tbody th, & tbody td { border-top: 1px solid var(--pt-rule); }
+
+  @media (max-width: 1100px) {
+    &, & tbody { display: block; }
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--stack-col, 140px), 1fr)); gap: 10px 14px; padding: 12px 14px; border-top: 1px solid var(--pt-rule); }
+    & tbody tr:first-child { border-top: 0; }
+    & tbody th, & tbody td { padding: 0; border: 0; }
+    & tbody th, & tbody [data-wide] { grid-column: 1 / -1; }
+    & tbody td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; color: var(--pt-ink-3); }
+  }
+}

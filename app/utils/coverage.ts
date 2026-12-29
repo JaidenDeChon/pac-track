@@ -151,12 +151,13 @@ export interface SourceFreshness {
   maxDataAgeDays: number | null
 }
 
+const hasLoaded = (r: SourceRun | undefined): r is SourceRun & { loadedAt: string } => !!r?.loadedAt
 const oldest = (dates: string[]) => dates.toSorted()[0] ?? null
 
 /** A source's freshness across its jobs: the oldest of their dates, and late or missing when any of them is. */
 export function sourceFreshness(jobs: readonly string[], runs: SourceRun[]): SourceFreshness {
   const own = jobs.map(job => runs.find(r => r.job === job))
-  const loaded = own.filter(r => r?.loadedAt) as (SourceRun & { loadedAt: string })[]
+  const loaded = own.filter(hasLoaded)
   const limits = own.flatMap(r => r?.maxDataAgeDays ?? [])
   return {
     status: loaded.length < jobs.length ? 'missing' : loaded.some(r => r.late) ? 'late' : 'current',

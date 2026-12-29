@@ -12,6 +12,7 @@ const info = computed(() => STATUS_INFO[props.status])
       :name="info.icon"
       class="size-4 shrink-0"
       :class="info.tone"
+      aria-hidden="true"
     />{{ info.label }}
   </span>
 </template>

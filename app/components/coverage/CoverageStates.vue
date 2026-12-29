@@ -32,13 +32,19 @@ function update(patch: Partial<typeof view.value>) {
 
 const expanded = ref(false)
 const arranged = computed(() => arrangeStates(props.states, view.value))
-const rows = computed(() => expanded.value ? arranged.value : arranged.value.slice(0, PREVIEW_ROWS))
+const rows = computed(() => (expanded.value ? arranged.value : arranged.value.slice(0, PREVIEW_ROWS)).map(s => ({
+  ...s,
+  records: STATE_COLUMNS.map(c => ({ ...c, text: stateRecord(s.state, c.key) }))
+})))
 
 const columns = computed(() => FEDERAL_COLUMNS.map(c => ({ ...c, freshness: sourceFreshness(c.jobs, props.runs) })))
 
-function stateRecords(state: string, kind: StateRecords) {
+/** What a state's own cell says: the data date, "Not loaded yet", or null when pac-track has no source. */
+function stateRecord(state: string, kind: StateRecords): string | null {
   const source = stateSource(state, kind)
-  return source ? { source, freshness: sourceFreshness(source.jobs, props.runs) } : null
+  if (!source) return null
+  const { asOf } = sourceFreshness(source.jobs, props.runs)
+  return asOf ? formatDate(asOf) : STATUS_INFO.missing.label
 }
 </script>
 
@@ -106,15 +112,22 @@ function stateRecords(state: string, kind: StateRecords) {
       </dl>
     </details>
 
-    <table class="grid-table mt-3 w-full overflow-hidden rounded-md border border-default bg-default text-sm tabular-nums">
-      <thead>
-        <tr>
-          <th scope="col">
+    <table
+      role="table"
+      class="stack-table mt-3 w-full [--stack-col:96px] overflow-hidden rounded-md border border-default bg-default text-sm tabular-nums"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
+          <th
+            role="columnheader"
+            scope="col"
+          >
             State
           </th>
           <th
             v-for="c in columns"
             :key="c.key"
+            role="columnheader"
             scope="col"
           >
             <span class="flex items-start gap-0.5">
@@ -142,6 +155,7 @@ function stateRecords(state: string, kind: StateRecords) {
           <th
             v-for="c in STATE_COLUMNS"
             :key="c.key"
+            role="columnheader"
             scope="col"
           >
             <span class="flex items-start gap-0.5">
@@ -156,12 +170,16 @@ function stateRecords(state: string, kind: StateRecords) {
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         <tr
           v-for="s in rows"
           :key="s.state"
+          role="row"
         >
-          <th scope="row">
+          <th
+            role="rowheader"
+            scope="row"
+          >
             <NuxtLink
               :to="{ path: '/races', query: { state: s.state } }"
               class="font-semibold text-default no-underline hover:underline"
@@ -171,18 +189,20 @@ function stateRecords(state: string, kind: StateRecords) {
           <td
             v-for="c in columns"
             :key="c.key"
+            role="cell"
             :data-l="c.label"
           >
             <CoverageCell :count="c.cell(s)" />
           </td>
           <td
-            v-for="c in STATE_COLUMNS"
-            :key="c.key"
-            :data-l="c.label"
-            :class="{ 'no-source': !stateRecords(s.state, c.key) }"
+            v-for="r in s.records"
+            :key="r.key"
+            role="cell"
+            :data-l="r.label"
+            :class="{ 'no-source': r.text === null }"
           >
-            <template v-if="stateRecords(s.state, c.key)">
-              {{ stateRecords(s.state, c.key)!.freshness.asOf ? formatDate(stateRecords(s.state, c.key)!.freshness.asOf!) : STATUS_INFO.missing.label }}
+            <template v-if="r.text">
+              {{ r.text }}
             </template>
             <span
               v-else
@@ -192,9 +212,10 @@ function stateRecords(state: string, kind: StateRecords) {
         </tr>
         <tr
           v-if="!rows.length"
-          class="empty"
+          role="row"
         >
           <td
+            role="cell"
             :colspan="1 + columns.length + STATE_COLUMNS.length"
             class="py-7 text-center text-muted"
           >
@@ -220,23 +241,10 @@ function stateRecords(state: string, kind: StateRecords) {
 </template>
 
 <style scoped>
-.grid-table { border-collapse: separate; border-spacing: 0; }
-.grid-table th, .grid-table td { padding: 10px 12px; text-align: left; vertical-align: top; }
-.grid-table thead th { font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--pt-ink-2); background: var(--pt-surface-2); }
-.grid-table tbody th, .grid-table tbody td { border-top: 1px solid var(--pt-rule); }
 .legend { display: none; }
 .stamp { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-weight: 400; white-space: nowrap; }
-
-/* Narrow: each state is a block, with its counts in columns under the name. A kind of record with no source is left out. */
 @media (max-width: 1100px) {
   .legend { display: block; }
-  .grid-table, .grid-table tbody { display: block; }
-  .grid-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .grid-table tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px 14px; padding: 12px 14px; border-top: 1px solid var(--pt-rule); }
-  .grid-table tbody tr:first-child { border-top: 0; }
-  .grid-table tbody th, .grid-table tbody td { padding: 0; border: 0; }
-  .grid-table tbody .no-source { display: none; }
-  .grid-table tbody th { grid-column: 1 / -1; font-size: 15px; }
-  .grid-table tbody td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--pt-ink-3); }
+  .no-source { display: none; }
 }
 </style>
