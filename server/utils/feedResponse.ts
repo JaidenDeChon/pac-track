@@ -4,6 +4,7 @@ import type { PageFeed } from '../../app/utils/feeds'
 import { FEED_TYPE, feedXml, type FeedItem } from './rss'
 
 const FEED_FILE = '/feed.xml'
+const NOT_FOUND = 404
 
 /** Answers with a page's feed as RSS. `read` gets the site's address and the page's slug. */
 export async function feedResponse(
@@ -14,7 +15,7 @@ export async function feedResponse(
   const site = new URL(useRuntimeConfig(event).public.siteUrl).origin
   const slug = (getRouterParam(event, 'slug') ?? '').toLowerCase()
   const found = isSlug(slug) ? await read(event, site, slug) : null
-  if (!found) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  if (!found) throw createError({ statusCode: NOT_FOUND, statusMessage: 'Not found' })
 
   const feed = describe(slug, found.name)
   setResponseHeaders(event, { 'Content-Type': `${FEED_TYPE}; charset=utf-8`, 'Cache-Control': NIGHTLY_CACHE_CONTROL })
