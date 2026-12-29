@@ -79,6 +79,10 @@ for (const [state, size, theme] of [['before', 'desktop', 'light'], ['after', 'd
 }
 for (const [name, route] of [['donor', CARDS.donor], ['race', CARDS.race], ['bill', CARDS.bill], ['lobbying', CARDS.lobbying], ['firm', '/lobbying/firms/franklin-square-group'], ['pac-money', '/officials/ruben-gallego/pac-money']]) {
   jobs.push(async () => {
+    for (const state of ['before', 'after']) {
+      const top = await open(state, route, 'desktop', 'light')
+      await top.screenshot({ path: `${out}/${name}-header-${state}-desktop-light.png`, clip: { x: 0, y: 0, width: 1280, height: 420 } })
+    }
     const page = await open('after', route, 'phone', 'light')
     await audit(page, `${name}-header`, 'main')
     await button(page, 'Download CSV').click()
