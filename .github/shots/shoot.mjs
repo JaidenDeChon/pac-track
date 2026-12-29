@@ -69,5 +69,14 @@ await check('phone: bills list to the bill', async () => {
   await page.getByRole('heading', { name: 'GENIUS Act', level: 1 }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/bills/119/s-1582')
 })
+await check('bills list says when it could not load', async () => {
+  const page = await open('after', '/', 'desktop', 'light')
+  await page.route('**/api/bills', r => r.fulfill({ status: 500, body: '' }))
+  const known = problems.length
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Bills & Votes' }).click()
+  await page.getByText('Bills could not be loaded. Try again later.').waitFor()
+  await shot(page, 'bills-failed-after-desktop-light')
+  problems.length = known
+})
 await browser.close()
 console.log(problems.length ? `PROBLEMS\n${problems.join('\n')}` : 'NO PROBLEMS')
