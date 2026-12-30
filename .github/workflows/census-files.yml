@@ -1,0 +1,24 @@
+# Temporary, on this side branch only: reads the real Census files with the House map loader.
+# No database, no secrets, read-only.
+name: Census files check
+on:
+  push:
+    branches: [check/census-files]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read the files
+        run: node .github/census/check.mts
