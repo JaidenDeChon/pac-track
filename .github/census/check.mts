@@ -72,7 +72,7 @@ await step('Every state, blocks against the published 119th map', async () => {
   // The states' own files in the same zip have to say what the national one does.
   const { entries } = await readRemoteZip(districtBlocksUrl(120))
   for (const s of LISTED) {
-    const file = entries.find(e => !isNationalFile(e.name) && !e.name.endsWith('/') && new RegExp(`(^|[/_])(${FIPS[s]}_)?${s}[_.]`, 'i').test(e.name))
+    const file = entries.find(e => !isNationalFile(e.name) && !e.name.endsWith('/') && e.name === `CD120_${FIPS[s]}.txt`)
     if (!file) { console.log(s, 'has no file of its own'); continue }
     const own = await fetchZipEntryAsGzip(districtBlocksUrl(120), n => n === file.name, `${work}/${s}.csv.gz`)
     const cols = async (p: string) => (await duck.runAndReadAll(`describe select * from read_csv('${p}', header = true, all_varchar = true)`)).getRowObjects().map(r => String(r.column_name))
