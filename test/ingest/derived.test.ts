@@ -11,9 +11,10 @@ describe('derived tables', () => {
     for (const d of DERIVED) expect(JOBS).toEqual(expect.arrayContaining([...d.sources]))
   })
 
-  it('rebuilds the donor directory after the jobs that feed it, and not after others', () => {
-    expect(derivedToRefresh(['fec-contributions']).map(d => d.name)).toEqual(['donor-directory'])
-    expect(derivedToRefresh(['legislators', 'fec-committees']).map(d => d.name)).toEqual(['donor-directory'])
+  it('rebuilds each directory after the jobs that feed it, and not after others', () => {
+    expect(derivedToRefresh(['fec-committees']).map(d => d.name)).toEqual(['donor-directory'])
+    expect(derivedToRefresh(['fec-contributions']).map(d => d.name)).toEqual(['donor-directory', 'officials-directory'])
+    expect(derivedToRefresh(['congress-votes']).map(d => d.name)).toEqual(['officials-directory'])
     expect(derivedToRefresh(['congress-bills', 'lda'])).toEqual([])
     expect(derivedToRefresh([])).toEqual([])
   })

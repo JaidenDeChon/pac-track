@@ -23,6 +23,12 @@ export const DERIVED: readonly Derived[] = [
     name: 'donor-directory',
     refresh: 'select public.refresh_donor_directory()',
     sources: ['legislators', 'fec-candidates', 'election-results', 'fec-committees', 'fec-contributions', 'fec-outside-spending']
+  },
+  {
+    // supabase/migrations/20261231190000_officials_directory_rows.sql
+    name: 'officials-directory',
+    refresh: 'select public.refresh_officials_directory()',
+    sources: ['legislators', 'fec-candidates', 'election-results', 'fec-contributions', 'fec-outside-spending', 'congress-votes']
   }
 ]
 
