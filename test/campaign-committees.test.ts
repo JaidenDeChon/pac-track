@@ -39,7 +39,7 @@ describe('nameCampaignCommittees', () => {
   })
 
   it('leaves the reports as they are when the read fails', async () => {
-    vi.stubGlobal('readTable', async () => { throw new Error('timed out') })
+    vi.stubGlobal('readTable', () => Promise.reject(new Error('timed out')))
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const person = twoReports()
     await nameCampaignCommittees(event, [person])
