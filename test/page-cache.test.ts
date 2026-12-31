@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isSharedPage, pageCacheHeaders, SHARED_PAGE_HEADERS } from '../app/utils/pageCache'
-import { READER_PLACE_CACHE_CONTROL } from '../server/utils/cache'
+import { NIGHTLY_CACHE_CONTROL, READER_PLACE_CACHE_CONTROL } from '../server/utils/cache'
 
 const APP = join(import.meta.dirname, '../app')
 
@@ -22,7 +22,8 @@ describe('isSharedPage', () => {
 
   it('keeps pages in the CDN only, not in browsers', () => {
     expect(SHARED_PAGE_HEADERS['Cache-Control']).toContain('max-age=0')
-    expect(SHARED_PAGE_HEADERS['Netlify-CDN-Cache-Control']).toContain('s-maxage=')
+    expect(SHARED_PAGE_HEADERS['Netlify-CDN-Cache-Control']).toContain('s-maxage=3600, stale-while-revalidate=86400')
+    expect(NIGHTLY_CACHE_CONTROL).toBe('public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
   })
 })
 
