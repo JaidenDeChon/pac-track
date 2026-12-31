@@ -24,6 +24,8 @@ const search = ({ p_q }) => {
 const rpc = {
   official_record: a => (a.p_cycle ? officials[a.p_slug] : career(officials[a.p_slug])) ?? null,
   donor_profile: a => (a.p_cycle ? donors[a.p_slug] : career(donors[a.p_slug])) ?? null,
+  // Below the part of the donor page that is pictured.
+  donor_funding: a => ({ cycle: a.p_cycle, jurisdiction: 'us', loaded_as_of: null, candidate: null, reported: null, lists: [] }),
   search_all: search
 }
 http.createServer(async (req, res) => {
