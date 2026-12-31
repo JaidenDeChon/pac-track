@@ -1,0 +1,7 @@
+ok reduced motion stops the bars
+ok officials to donors and a donor picked by name
+ok missing and failed sides say so
+ok table opens with data dates and filings, and gives focus back
+ok record to a full comparison with the keyboard only
+ok change, swap, sort and period all land in the link
+NO PROBLEMS
