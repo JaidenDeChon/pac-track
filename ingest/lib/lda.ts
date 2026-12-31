@@ -126,7 +126,8 @@ const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 /**
  * A GET-JSON function for the LDA API: sends the key when there is one, keeps
  * requests at least `intervalMs` apart, waits out 429s (Retry-After) and
- * retries 5xx and network errors with backoff.
+ * retries 5xx, network errors and a connection that closes partway through a
+ * response with backoff.
  */
 export function ldaClient(options: ClientOptions = {}): GetJson {
   const { apiKey, tries = 5, sleep = wait, fetch: doFetch = fetch } = options
@@ -145,12 +146,13 @@ export function ldaClient(options: ClientOptions = {}): GetJson {
       let res: Response
       try {
         res = await doFetch(url, { headers })
+        // Read here, not after the catch: the connection can close mid-body.
+        if (res.ok) return await res.json()
       } catch (error) {
         lastError = error
         if (attempt < tries) await sleep(2 ** attempt * 1000)
         continue
       }
-      if (res.ok) return await res.json()
       lastError = new Error(`GET ${url}: HTTP ${res.status}`)
       if (res.status === 429) {
         await sleep(retryAfterMs(res.headers.get('retry-after')))
@@ -173,13 +175,13 @@ export function retryAfterMs(value: string | null, now = Date.now()): number {
   return Number.isNaN(date) ? 60_000 : Math.max(0, date - now)
 }
 
-/** Every result of a list endpoint, following `next` links. */
-export async function* paginate<T>(get: GetJson, url: string): AsyncGenerator<T[]> {
+/** Every page of a list endpoint, following `next` links. */
+export async function* paginate<T>(get: GetJson, url: string): AsyncGenerator<Page<T>> {
   let next: string | null = url
   while (next) {
     const page = await get(next) as Page<T>
     if (!page || !Array.isArray(page.results)) throw new Error(`GET ${next}: not a page of results`)
-    yield page.results
+    yield page
     next = page.next
   }
 }

@@ -38,22 +38,25 @@ useSeoMeta({
     </section>
 
     <section
-      aria-labelledby="p-suggestions"
+      aria-labelledby="p-reports"
       class="mt-10"
     >
       <h2
-        id="p-suggestions"
+        id="p-reports"
         class="font-heading text-xl"
       >
-        Suggestions and reports
+        Error reports
       </h2>
       <p class="mt-3">
         The
         <NuxtLink
-          to="/suggest"
+          to="/report"
           class="underline"
-        >suggestion form</NuxtLink>
-        stores what you send: the kind of report, the page, the source link, your message and, if you give one, your email address. Reviewers see these. Your email address is used only to follow up on your report and is never shown on the site.
+        >error report form</NuxtLink>
+        sends what you enter: the page, your message, the source link and, if you give one, your email address. Netlify, the site's host, receives the report, checks it for spam with a service named Akismet, stores it and emails it to the maintainer. Your email address is used only to follow up on your report and is never shown on the site.
+      </p>
+      <p class="mt-3">
+        Netlify keeps each report until the maintainer deletes it.
       </p>
     </section>
 
@@ -82,17 +85,21 @@ useSeoMeta({
     </section>
 
     <section
-      aria-labelledby="p-admins"
+      aria-labelledby="p-contact"
       class="mt-10"
     >
       <h2
-        id="p-admins"
+        id="p-contact"
         class="font-heading text-xl"
       >
-        Reviewers
+        Contact
       </h2>
       <p class="mt-3">
-        Reviewers sign in with an account managed by the maintainer. Signing in sets a session cookie for that purpose only. Approvals are recorded with the reviewer's name.
+        Questions about this policy, or about information you sent in a report, can be sent through the
+        <NuxtLink
+          to="/report"
+          class="underline"
+        >error report form</NuxtLink>.
       </p>
     </section>
 

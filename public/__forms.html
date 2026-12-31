@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+    <title>Report an error · pac-track</title>
+  </head>
+  <body>
+    <!--
+      Netlify reads this file at build time to register the form; readers use /report.
+      Fields match app/utils/report.ts.
+    -->
+    <form name="error-report" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="subject" value="pac-track error report (%{submissionId})">
+      <input name="bot-field">
+      <input name="page">
+      <textarea name="message"></textarea>
+      <input name="source">
+      <input type="email" name="email">
+    </form>
+  </body>
+</html>

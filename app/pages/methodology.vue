@@ -8,6 +8,7 @@ const contents = [
   { id: 'separate-amounts', label: 'Separate amounts' },
   { id: 'individuals', label: 'Individual contributions' },
   { id: 'donors', label: 'Donor names and matching' },
+  { id: 'funded-by', label: 'Who funds a committee' },
   { id: 'outside-spending', label: 'Outside spending' },
   { id: 'records', label: 'People and their records' },
   { id: 'data-dates', label: 'Data dates and filing IDs' },
@@ -15,7 +16,8 @@ const contents = [
   { id: 'positions', label: 'Positions, bill summaries and quotes' },
   { id: 'lobbying', label: 'Lobbying' },
   { id: 'arizona', label: 'Arizona' },
-  { id: 'fec-data-use', label: 'Use of FEC data' }
+  { id: 'fec-data-use', label: 'Use of FEC data' },
+  { id: 'license', label: 'Reusing this page' }
 ]
 
 const amounts = [
@@ -26,6 +28,7 @@ const amounts = [
   { name: 'Joint fundraising', detail: 'Money that reached the campaign through a joint fundraising committee: transfers in from the committee, and the campaign\'s share of each PAC\'s gift to it. A PAC gift routed this way is not counted as direct PAC money.' },
   { name: 'Self-funding', detail: 'The candidate\'s own contributions, loans and loan repayments, each as its own figure.' },
   { name: 'Coordinated party spending', detail: 'Spending by a party committee in coordination with the campaign.' },
+  { name: 'From the candidate\'s other campaigns', detail: 'Money from the candidate\'s own other campaign committees, such as an earlier campaign or a campaign for another office. It moves within the candidate\'s campaigns, so it is not counted as PAC money, and those committees are not listed as donors.' },
   { name: 'Outside spending for and against', detail: 'Independent expenditures supporting or opposing the candidate, made by spenders other than the campaign.' }
 ]
 </script>
@@ -132,14 +135,35 @@ const amounts = [
       <ul class="mt-3 list-disc space-y-1.5 ps-5">
         <li>An individual donor is named only when they gave $1,000 or more to one recipient in a cycle. Below that, their money is counted in employer and state totals without their name.</li>
         <li>PACs and party committees are always named.</li>
-        <li>Records with the same normalized name and ZIP code are treated as one donor. A separate matching step joins other spellings of the same donor, such as "J. Smith, ACME Inc" and "John Smith, Acme", and records a confidence score for each match.</li>
+        <li>Records with the same normalized name and ZIP code are treated as one donor. A separate matching step scores other records with the same last name in the same state on first name, city, employer, occupation and recipients. Records that score 0.90 or more out of 1 are shown as one donor. The rest stay separate, so one person can appear as more than one donor.</li>
         <li>
           A match that joins two different people can be reported through the
           <NuxtLink
-            to="/suggest"
+            to="/report"
             class="underline"
-          >suggestion form</NuxtLink>.
+          >error report form</NuxtLink>.
         </li>
+      </ul>
+    </section>
+
+    <section
+      id="funded-by"
+      aria-labelledby="h-funded-by"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="h-funded-by"
+        class="font-heading text-xl"
+      >
+        Who funds a committee
+      </h2>
+      <ul class="mt-3 list-disc space-y-1.5 ps-5">
+        <li>"Funded by" on a PAC or party committee's page comes from the money that committee reported receiving, in the FEC's bulk files. A House or Senate campaign's receipts are on the candidate's page.</li>
+        <li>Contributions, contributions through conduits and transfers in are separate amounts. Refunds reduce the same donor's gifts.</li>
+        <li>Individuals are named when they gave the committee $1,000 or more in a cycle. Everyone else is counted by reported employer.</li>
+        <li>The 50 largest donors of each kind are listed. The totals count all of them.</li>
+        <li>When a filing names a PAC without its FEC ID, the PAC is linked only if no other committee has the same name.</li>
+        <li>"Total receipts reported" is the committee's own figure. It can be larger than the itemized amounts, because it includes small gifts, loans, and entries the FEC has not coded for its bulk files yet.</li>
       </ul>
     </section>
 
@@ -176,7 +200,7 @@ const amounts = [
       <ul class="mt-3 list-disc space-y-1.5 ps-5">
         <li>Officeholders and candidates are each labeled incumbent, challenger or former.</li>
         <li>A former member who files under a new FEC candidate ID is joined to their record, by rule or from a hand-checked list.</li>
-        <li>When a link between a filing and a person is in doubt, the link is kept and the doubt is shown on the person's page under "Records under review", with the filing, until a reviewer marks it confirmed or wrong. A doubt is recorded when an FEC filing lists the other major party than the person's other records, and for hand-checked links based on a name, committee and address only.</li>
+        <li>When a link between a filing and a person is in doubt, the link is kept and the doubt is shown on the person's page under "Records in doubt", with the filing, for as long as the filings leave it open. A doubt is recorded when an FEC filing lists the other major party than the person's other records, and for hand-checked links based on a name, committee and address only.</li>
         <li>A special election has its own race. A House special election held in an even year appears in the regular race, because the FEC files do not separate the two.</li>
         <li>A candidate's ballot status is left blank when it is not known.</li>
       </ul>
@@ -231,14 +255,12 @@ const amounts = [
         id="h-positions"
         class="font-heading text-xl"
       >
-        Positions, bill summaries and quotes
+        Positions and bill summaries
       </h2>
       <ul class="mt-3 list-disc space-y-1.5 ps-5">
-        <li>A position states that a person or group supports or opposes a bill or policy, with a link to the source and an archived copy. Each position is checked against its source and approved by a reviewer before it appears, and re-checked at least every 30 days.</li>
-        <li>Federal bill summaries state what the bill would do and what it costs or requires, from the Congressional Research Service summary, the Congressional Budget Office cost estimate and the bill text.</li>
-        <li>State bill summaries come from the legislature's nonpartisan staff summary and fiscal note. A state bill with no such summary shows a note and a link to the bill text instead.</li>
-        <li>A reason for a vote appears only as the official's own words, quoted from a primary source: the Congressional Record or a state legislative journal, a press release on the official's government site, the official's own verified account, or video of the official speaking.</li>
-        <li>Each position, summary and quote has a history listing who proposed it, what the check found, and when and by whom it was approved.</li>
+        <li>A position states that a person or group supports or opposes a bill or policy, with a link to the source and an archived copy. A position appears only when an automatic check finds it stated in the source, and is checked again at least every 30 days.</li>
+        <li>Federal bill summaries are written by the Congressional Research Service and shown as published. Cost estimates are the Congressional Budget Office's.</li>
+        <li>State bill summaries are written by the legislature's nonpartisan staff and shown as published. A state bill with no such summary shows a note and a link to the bill text instead.</li>
       </ul>
     </section>
 
@@ -292,6 +314,32 @@ const amounts = [
       <FecNotice class="mt-3" />
       <p class="mt-3">
         pac-track does not use contributor information for solicitation or commercial purposes, including email digests. Committees may add fictitious contributor names to their reports to detect misuse. pac-track shows names as filed.
+      </p>
+    </section>
+
+    <section
+      id="license"
+      aria-labelledby="h-license"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="h-license"
+        class="font-heading text-xl"
+      >
+        Reusing this page
+      </h2>
+      <p class="mt-3">
+        The text of this page is licensed under
+        <a
+          :href="CC_BY_URL"
+          class="underline"
+          target="_blank"
+          rel="license noopener"
+        >Creative Commons Attribution 4.0 (CC BY 4.0)</a>. Data from the FEC, the Arizona Secretary of State, Congress and lda.gov is public record and is not covered by this license. See
+        <NuxtLink
+          :to="SITE_CONTENT_LICENSE_PATH"
+          class="underline"
+        >Terms</NuxtLink>.
       </p>
     </section>
   </div>

@@ -27,3 +27,9 @@ create function auth.uid() returns uuid language sql stable as $$
   )::uuid
 $$;
 grant usage on schema auth, public to anon, authenticated, service_role;
+
+-- Supabase grants new tables, views, sequences and functions in public to these roles in full, so a
+-- migration that forgets to revoke leaves a table open. Tests run with the same default.
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

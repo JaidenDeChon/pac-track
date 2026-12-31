@@ -5,6 +5,12 @@
 // and is refreshed nightly. Requests are GET only, paged, a few at a time, and
 // cached on disk for the day so a rerun does not fetch everything again.
 //
+// The site answered HTTP 403 to the first run from GitHub Actions (2026-12-24),
+// to a request that matches its API page. Its terms allow automated access only
+// through the interface it provides or by written agreement, so do not disguise
+// the client or read the older site's pages instead: ask the Secretary of
+// State's office for access.
+//
 //   /api/transactions/search?filerTypeId=1&cycleId=..   every candidate committee transaction
 //   /api/committees/{id}                                committee, candidate, office, party
 //   /api/committees/{id}/reports                        reports filed, with their PDF links
@@ -61,6 +67,7 @@ import { donorKey, employerKey, firstLast, nameKey } from '../lib/donor-key.ts'
 import { download } from '../lib/fetch.ts'
 import { mapLimit } from '../lib/congress.ts'
 import { parseFecName, type PersonName } from '../lib/names.ts'
+import { selected } from '../lib/selection.ts'
 import { SlugAllocator } from '../lib/slug.ts'
 
 /** Run order: after every FEC job (ingest/run.ts). */
@@ -1103,7 +1110,7 @@ export function azClient(options: { base?: string, cacheDir?: string, intervalMs
 export function azCycles(env = process.env.AZ_CYCLES): number[] {
   const all = Object.keys(CYCLES).map(Number).sort()
   if (!env) return all
-  return env.split(',').map(Number).filter(c => all.includes(c)).sort()
+  return selected('AZ_CYCLES', env, env.split(',').map(Number).filter(c => all.includes(c)).sort())
 }
 
 /** Fetches and computes, with no transaction open (see PhasedJob in lib/db.ts). */

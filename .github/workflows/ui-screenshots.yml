@@ -1,6 +1,8 @@
 # Before and after screenshots on every PR that changes the UI, posted into the
 # PR description, plus a ready-for-merge label once every other check passes.
-# Pages, widths, themes and sign-in live in .github/ui-screenshots.json.
+# Before is the live site and after is the PR's Netlify deploy preview, so it
+# needs no secrets. Those addresses and the pages, widths and themes live in
+# .github/ui-screenshots.json.
 # The steps live in JaidenDeChon/PR-audits-and-workflows (ui-screenshots/);
 # change them there, not here.
 name: UI screenshots
@@ -9,20 +11,14 @@ on:
   pull_request:
     # labeled: adding the needs-screenshots label takes them again, without a push.
     types: [opened, synchronize, reopened, ready_for_review, labeled]
-    # Keep in step with the files that can change what a page looks like.
+    # Keep in step with the files that can change what a page looks like. Pages here also draw
+    # from TypeScript (app/utils/nav.ts, server fixtures), so whole folders are listed.
     paths:
-      - "**/*.vue"
-      - "**/*.svelte"
-      - "**/*.tsx"
-      - "**/*.jsx"
-      - "**/*.html"
-      - "**/*.css"
-      - "**/*.scss"
-      - "**/app.config.*"
-      - "**/tailwind.config.*"
-      - "**/nuxt.config.*"
-      - "**/vite.config.*"
+      - "app/**"
+      - "server/**"
+      - "shared/**"
       - "public/**"
+      - "nuxt.config.ts"
       - ".github/ui-screenshots.json"
       - ".github/workflows/ui-screenshots.yml"
   workflow_dispatch:
@@ -32,9 +28,9 @@ on:
         required: true
 
 permissions:
-  contents: write        # pushes the images to the ui-screenshots branch
-  pull-requests: write   # writes the description and the ready label
-  issues: write          # the ready comment and label
+  contents: write # pushes the images to the ui-screenshots branch
+  pull-requests: write # writes the description and the ready label
+  issues: write # the ready comment and label
   checks: read
   statuses: read
 
@@ -54,27 +50,11 @@ jobs:
     # Playwright's Chromium doesn't support Ubuntu 26.04 yet.
     runs-on: ubuntu-24.04
     timeout-minutes: 75
-    # The pages read the hosted Supabase project that the nightly ingest fills.
-    env:
-      NUXT_SUPABASE_URL: ${{ secrets.NUXT_SUPABASE_URL || secrets.SUPABASE_URL }}
-      NUXT_SUPABASE_ANON_KEY: ${{ secrets.NUXT_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', inputs.pr) }}
           fetch-depth: 0
-      - name: Check the data source is set up
-        run: |
-          if [ -z "$NUXT_SUPABASE_URL" ] || [ -z "$NUXT_SUPABASE_ANON_KEY" ]; then
-            echo "::error::Screenshots need real data: add the NUXT_SUPABASE_URL and NUXT_SUPABASE_ANON_KEY secrets for the hosted Supabase project the nightly ingest loads."
-            exit 1
-          fi
-      - uses: pnpm/action-setup@v6
       - uses: JaidenDeChon/PR-audits-and-workflows/ui-screenshots@main
         with:
           pr: ${{ inputs.pr }}
-          # No deploy previews here: the runner builds and serves the base and head commits.
-          mode: build
-          install_command: pnpm install --frozen-lockfile
-          build_command: pnpm run build
-          start_command: node .output/server/index.mjs

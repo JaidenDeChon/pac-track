@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { computeCycle, INDIV_COLUMNS, OTH_COLUMNS, PAS2_COLUMNS, textToParquet, type Reference } from '../../ingest/jobs/fec-contributions.ts'
 import { donorKey, donorKeySql, employerKey, employerKeySql, firstLast, nameKey } from '../../ingest/lib/donor-key.ts'
 import { extractZipEntry, openDuckDb } from '../../ingest/lib/duckdb.ts'
-import { ACME_PAC, ACTBLUE, CANTWELL, CONDUIT_PAC, INDIV, JFC, OTH, PARTY, PAS2, SMITH, WINRED } from './fec-contributions.fixtures'
+import { ACME_PAC, ACTBLUE, CANTWELL, CONDUIT_PAC, INDIV, JFC, OLD_SMITH, OTH, PARTY, PAS2, SMITH, WINRED } from './fec-contributions.fixtures'
 
 let dir: string
 let duck: DuckDBConnection
@@ -93,11 +93,17 @@ describe('FEC contributions rules', () => {
       { fec_id: PARTY, committee_id: 'cmte-party', committee_type: 'Y', designation: 'U' },
       { fec_id: CONDUIT_PAC, committee_id: 'cmte-conduit-pac', committee_type: 'Q', designation: 'U' },
       { fec_id: ACME_PAC, committee_id: 'cmte-acme', committee_type: 'Q', designation: 'B' },
-      { fec_id: JFC, committee_id: 'cmte-jfc', committee_type: 'N', designation: 'J' }
+      { fec_id: JFC, committee_id: 'cmte-jfc', committee_type: 'N', designation: 'J' },
+      { fec_id: OLD_SMITH, committee_id: 'cmte-old-smith', committee_type: 'H', designation: 'P' }
     ],
     candidates: [
       { cand_id: 'H6AZ07001', person_id: 'smith' },
       { cand_id: 'S8WA00194', person_id: 'cantwell' }
+    ],
+    ownCommittees: [
+      { fec_id: SMITH, person_id: 'smith' },
+      { fec_id: OLD_SMITH, person_id: 'smith' },
+      { fec_id: CANTWELL, person_id: 'cantwell' }
     ]
   }
 
@@ -205,6 +211,17 @@ describe('FEC contributions rules', () => {
       { person_id: 'cantwell', cc: '0.00', ccn: 0, loans: '0.00', loansn: 0, repaid: '0.00', repaidn: 0, self_file: null, jfc: '0.00', jfcn: 0, jfc_file: null, coord: '0.00', coordn: 0, coord_file: null },
       { person_id: 'smith', cc: '5000.00', ccn: 1, loans: '10000.00', loansn: 1, repaid: '4000.00', repaidn: 1, self_file: '107', jfc: '3000.00', jfcn: 1, jfc_file: '106', coord: '10000.00', coordn: 1, coord_file: '307' }
     ])
+  })
+
+  it('keeps money from the candidate\'s own other campaign committee out of PAC money (rule 12)', async () => {
+    const rows = await query(`select person_id, own_committee_transfers::varchar as own, own_committee_transfers_count as ownn,
+      own_file::varchar as own_file, direct_pac::varchar as pac from person_totals order by person_id`)
+    expect(rows).toEqual([
+      { person_id: 'cantwell', own: '0.00', ownn: 0, own_file: null, pac: '0.00' },
+      { person_id: 'smith', own: '2500.00', ownn: 1, own_file: '308', pac: '4750.00' }
+    ])
+    expect(await query(`select * from committee_rows where donor_fec_id = '${OLD_SMITH}'`)).toEqual([])
+    expect(await query(`select * from committee_donor_totals where donor_committee_id = 'cmte-old-smith'`)).toEqual([])
   })
 
   it('sums below-threshold money by employer', async () => {

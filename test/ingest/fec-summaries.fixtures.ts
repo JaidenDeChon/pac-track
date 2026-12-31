@@ -8,3 +8,11 @@ export const WEBALL = [
   'X0BAD0000|NOT, A CANDIDATE ID|C|3|IND|1|0|0|0|0|0|0|0|0|0|0|0|1|AZ|00||||||0|0||0|0',
   ''
 ].join('\n')
+
+// webk26 rows (27 columns): a PAC on file, a committee that is not, and a bad ID.
+export const WEBK = [
+  'C00000059|HALLMARK CARDS, INC. PAC (HALLPAC)|Q|B|M|80018.15|0|75018.15|0|0|0|0|126000|0|0|0|0|0|144285.41|98303.56|0|0|106000|0|0|0|11/23/2026',
+  'C09999999|NOT ON FILE PAC|N|U|Q|50|0|50|0|0|0|0|0|0|0|0|0|0|0|50|0|0|0|0|0|0|',
+  'BADROW|NO ID|N|U|Q|1|0|1|0|0|0|0|0|0|0|0|0|0|0|1|0|0|0|0|0|0|11/23/2026',
+  ''
+].join('\n')

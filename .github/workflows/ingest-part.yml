@@ -1,0 +1,86 @@
+name: ingest part
+
+# One part of the ingest (ingest/lib/parts.ts). Called by ingest.yml.
+
+on:
+  workflow_call:
+    inputs:
+      part:
+        description: Part to run
+        required: true
+        type: string
+      jobs:
+        description: Jobs to run, space-separated; those outside the part are left to the other parts (empty = the whole part)
+        required: false
+        type: string
+        default: ''
+      timeout-minutes:
+        description: Time limit. GitHub stops any job at 360.
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # fec-contributions peaks at about 2.5 GB of disk.
+      - name: Free disk space
+        if: inputs.part == 'money'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Ingest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          API_DATA_GOV_KEY: ${{ secrets.API_DATA_GOV_KEY }}
+          LDA_API_KEY: ${{ secrets.LDA_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_ALERT_WEBHOOK_URL: ${{ secrets.INGEST_ALERT_WEBHOOK_URL }}
+          SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+          INGEST_STALE: ${{ vars.INGEST_STALE }}
+          INGEST_ALERT_FILE: ${{ runner.temp }}/ingest-alert.md
+          FEC_CYCLES: ${{ vars.FEC_CYCLES }}
+          CONGRESS_NUMBERS: ${{ vars.CONGRESS_NUMBERS }}
+          CONGRESS_MAX_REQUESTS: ${{ vars.CONGRESS_MAX_REQUESTS }}
+          LDA_YEARS: ${{ vars.LDA_YEARS }}
+          LDA_MAX_MINUTES: ${{ vars.LDA_MAX_MINUTES }}
+          AZ_CYCLES: ${{ vars.AZ_CYCLES }}
+          PART: ${{ inputs.part }}
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          # A skipped load is a failed load: run.ts reports a missing secret and
+          # exits 1. Do not add a check here that ends the step early.
+          # JOBS is split into job names on purpose.
+          # shellcheck disable=SC2086
+          node ingest/run.ts --part "$PART" $JOBS
+
+      # One step after every part posts these as a single issue comment.
+      - name: Keep the alert
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ingest-alert-${{ inputs.part }}
+          path: ${{ runner.temp }}/ingest-alert.md
+          if-no-files-found: ignore
+          overwrite: true

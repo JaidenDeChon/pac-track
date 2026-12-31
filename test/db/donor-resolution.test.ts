@@ -5,10 +5,9 @@ import { withRun } from '../../ingest/lib/db.ts'
 import { createTestDb } from './harness'
 
 // Made-up donors. Jane Doe is filed under two ZIP codes in Tempe (two records,
-// merged by the rules); "Doe, J" at Acme waits for review; Jane B. Doe would
-// match the first record but conflicts with Jane M. Doe; John Roe and John
-// Roe Jr. may be father and son, so they wait for review.
-const ADMIN = '00000000-0000-4000-8000-000000000001'
+// merged by the rules); "Doe, J" at Acme stays apart; Jane B. Doe would match
+// the first record but conflicts with Jane M. Doe; John Roe and John Roe Jr.
+// may be father and son, so they stay apart.
 const P1 = '30000000-0000-4000-8000-000000000001'
 const P2 = '30000000-0000-4000-8000-000000000002'
 const D = (n: number) => `70000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -19,35 +18,13 @@ let drop: () => Promise<void>
 
 const run = () => withRun(db, 'donor-resolution', { prepare, load })
 
-async function as<T>(role: 'anon' | 'authenticated', sub: string | null, fn: () => Promise<T>, commit = false): Promise<T> {
-  await db.query('begin')
-  try {
-    await db.query(`set local role ${role}`)
-    if (sub) await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [sub])
-    const out = await fn()
-    await db.query(commit ? 'commit' : 'rollback')
-    return out
-  } catch (error) {
-    await db.query('rollback')
-    throw error
-  }
-}
-
 const matches = async () => (await db.query(`
   select donor_a, donor_b, status, confidence::float as confidence, method
   from public.donor_matches order by donor_a, donor_b`)).rows
 const canonical = async () => (await db.query(`select donor_id, canonical_id from public.donor_canonical order by donor_id`)).rows
-const events = async (a: string, b: string) => (await db.query(`
-  select e.event, e.from_status, e.to_status, e.actor_kind, e.actor_name
-  from public.donor_match_events e join public.donor_matches m on m.id = e.match_id
-  where m.donor_a = $1 and m.donor_b = $2 order by e.id`, [a, b])).rows
-const matchId = async (a: string, b: string) => (await db.query(
-  `select id from public.donor_matches where donor_a = $1 and donor_b = $2`, [a, b])).rows[0]!.id as string
 
 beforeAll(async () => {
   ;({ db, drop } = await createTestDb())
-  await db.query(`insert into auth.users (id) values ($1)`, [ADMIN])
-  await db.query(`insert into public.admins (user_id, display_name, role) values ($1, 'Maintainer', 'maintainer')`, [ADMIN])
   await db.query(`
     insert into public.people (id, slug, full_name, last_name) values
       ($1, 'nora-field', 'Nora Field', 'Field'), ($2, 'ann-hall', 'Ann Hall', 'Hall')`, [P1, P2])
@@ -76,21 +53,11 @@ afterAll(async () => {
 })
 
 describe('donor resolution job', () => {
-  it('merges strong pairs, proposes weaker ones, and leaves conflicts and other states apart', async () => {
+  it('merges strong pairs and stores nothing for weaker ones, conflicts and other states', async () => {
     expect(await matches()).toEqual([
-      { donor_a: D(1), donor_b: D(2), status: 'active', confidence: 0.99, method: 'rule' },
-      { donor_a: D(1), donor_b: D(3), status: 'proposed', confidence: 0.8, method: 'rule' },
-      // Held: D4 (middle B) would join D2 (middle M) in one group.
-      { donor_a: D(1), donor_b: D(4), status: 'proposed', confidence: 0.99, method: 'rule' },
-      { donor_a: D(2), donor_b: D(3), status: 'proposed', confidence: 0.8, method: 'rule' },
-      { donor_a: D(3), donor_b: D(4), status: 'proposed', confidence: 0.7, method: 'rule' },
-      { donor_a: D(5), donor_b: D(6), status: 'proposed', confidence: 0.7, method: 'rule' }
+      { donor_a: D(1), donor_b: D(2), status: 'active', confidence: 0.99, method: 'rule' }
     ])
     expect(await canonical()).toEqual([{ donor_id: D(2), canonical_id: D(1) }])
-    const { rows: [held] } = await db.query(`select evidence->>'held' as held from public.donor_matches where donor_b = $1 and donor_a = $2`, [D(4), D(1)])
-    expect(held.held).toBe('conflicts with another merged record (middle name)')
-    const { rows } = await db.query(`select evidence from public.donor_matches where donor_a = $1 and donor_b = $2`, [D(1), D(3)])
-    expect(rows[0].evidence.parts.map((p: { rule: string }) => p.rule)).toEqual(['first name initial', 'same city', 'same employer', 'same recipient'])
     const { rows: [run] } = await db.query(`select status, data_as_of::text from public.ingest_runs where source = 'donor-resolution'`)
     expect(run).toEqual({ status: 'succeeded', data_as_of: AS_OF })
   })
@@ -112,108 +79,22 @@ describe('donor resolution job', () => {
     expect(entities[0].entity_id).toBe(D(1))
   })
 
-  it('records every match in the history', async () => {
-    expect(await events(D(1), D(2))).toEqual([
-      { event: 'activated', from_status: null, to_status: 'active', actor_kind: 'system', actor_name: null }
-    ])
-  })
-
   it('is stable when run again', async () => {
     const before = await matches()
     await run()
     expect(await matches()).toEqual(before)
-    expect(await events(D(1), D(2))).toHaveLength(1)
   })
-})
 
-describe('reviewing and undoing merges', () => {
-  it('lets an admin undo a merge at once, logs it by name, and keeps it undone on later runs', async () => {
-    const id = await matchId(D(1), D(2))
-    await as('authenticated', ADMIN, () => db.query(`update public.donor_matches set status = 'reverted', note = 'Different people' where id = $1`, [id]), true)
-    expect(await canonical()).toEqual([])
-    expect((await events(D(1), D(2))).at(-1)).toEqual(
-      { event: 'reverted', from_status: 'active', to_status: 'reverted', actor_kind: 'admin', actor_name: 'Maintainer' })
+  it('undoes a merge the rules no longer support, and makes the one it held back', async () => {
+    await db.query(`update public.donors set name = 'DOE, MARY' where id = $1`, [D(2)])
     await run()
-    const rows = await matches()
-    expect(rows.find(m => m.donor_a === D(1) && m.donor_b === D(2))!.status).toBe('reverted')
-    // With D2 apart, nothing holds back D4 any more.
-    expect(rows.find(m => m.donor_a === D(1) && m.donor_b === D(4))!.status).toBe('active')
+    expect((await matches()).map(m => [m.donor_b, m.status])).toEqual([[D(2), 'reverted'], [D(4), 'active']])
     expect(await canonical()).toEqual([{ donor_id: D(4), canonical_id: D(1) }])
-  })
-
-  it('lets an admin confirm a proposal and merge two records by hand', async () => {
-    const id = await matchId(D(1), D(3))
-    await as('authenticated', ADMIN, async () => {
-      await db.query(`update public.donor_matches set status = 'active' where id = $1`, [id])
-      // Given in either order; stored ordered.
-      await db.query(`insert into public.donor_matches (donor_a, donor_b, status) values ($1, $2, 'active')`, [D(6), D(1)])
-    }, true)
-    const rows = await matches()
-    expect(rows.find(m => m.donor_a === D(1) && m.donor_b === D(6))).toEqual(
-      { donor_a: D(1), donor_b: D(6), status: 'active', confidence: 1, method: 'admin' })
-    expect(await canonical()).toEqual([
-      { donor_id: D(3), canonical_id: D(1) },
-      { donor_id: D(4), canonical_id: D(1) },
-      { donor_id: D(6), canonical_id: D(1) }
-    ])
-    expect((await events(D(1), D(3))).at(-1)!.event).toBe('confirmed')
-    // The admin's own merge is undone, so the next test starts clean.
-    await as('authenticated', ADMIN, () => db.query(`update public.donor_matches set status = 'reverted' where donor_b = $1`, [D(6)]), true)
-  })
-
-  it('keeps scores and evidence the ingest\'s, and statuses to the admin set', async () => {
-    const id = await matchId(D(2), D(3))
-    await expect(as('authenticated', ADMIN, () => db.query(`update public.donor_matches set confidence = 0.1 where id = $1`, [id])))
-      .rejects.toThrow(/permission denied/)
-    await expect(as('authenticated', ADMIN, () => db.query(`update public.donor_matches set status = 'withdrawn' where id = $1`, [id])))
-      .rejects.toThrow(/admins set a donor match/)
   })
 
   it('removes a record\'s matches when the record is removed below the threshold', async () => {
-    await db.query(`delete from public.recipient_donor_totals where donor_id = $1`, [D(2)])
-    await db.query(`delete from public.donors where id = $1`, [D(2)])
-    expect((await matches()).some(m => m.donor_a === D(2) || m.donor_b === D(2))).toBe(false)
-    expect(await canonical()).toEqual([{ donor_id: D(3), canonical_id: D(1) }, { donor_id: D(4), canonical_id: D(1) }])
-  })
-})
-
-describe('reporting a bad merge', () => {
-  it('lets anyone report an active match, without reading reports or evidence', async () => {
-    const id = await matchId(D(1), D(3))
-    await as('anon', null, () => db.query(`insert into public.donor_match_reports (match_id, message, contact_email, page_url)
-      values ($1, 'These are two different people.', 'reader@example.org', 'https://pac-track.com/donors/jane-doe')`, [id]), true)
-    const { rows } = await as('anon', null, () => db.query(`select id, confidence::float, method, status from public.donor_matches`))
-    expect(rows.length).toBeGreaterThan(0)
-    expect(rows.every(r => r.status === 'active')).toBe(true)
-    for (const sql of ['select * from public.donor_match_reports', 'select evidence from public.donor_matches', 'select * from public.donor_match_events']) {
-      await expect(as('anon', null, () => db.query(sql))).rejects.toThrow(/permission denied/)
-    }
-    expect((await events(D(1), D(3))).at(-1)).toEqual(
-      { event: 'reported', from_status: null, to_status: 'active', actor_kind: 'public', actor_name: null })
-  })
-
-  it('refuses reports on matches that are not active, and fields readers do not set', async () => {
-    const proposed = await matchId(D(3), D(4))
-    await expect(as('anon', null, () => db.query(
-      `insert into public.donor_match_reports (match_id, message) values ($1, 'Wrong')`, [proposed])))
-      .rejects.toThrow(/row-level security/)
-    const active = await matchId(D(1), D(3))
-    await expect(as('anon', null, () => db.query(
-      `insert into public.donor_match_reports (match_id, message, status) values ($1, 'Wrong', 'accepted')`, [active])))
-      .rejects.toThrow(/permission denied/)
-    await expect(as('anon', null, () => db.query(
-      `insert into public.donor_match_reports (match_id, message) values ($1, ' ')`, [active])))
-      .rejects.toThrow(/check constraint/)
-  })
-
-  it('lets admins read reports, and settles open reports when the match is undone', async () => {
-    const id = await matchId(D(1), D(3))
-    const reports = await as('authenticated', ADMIN, async () => (await db.query(
-      `select message, contact_email, status from public.donor_match_reports`)).rows)
-    expect(reports).toEqual([{ message: 'These are two different people.', contact_email: 'reader@example.org', status: 'new' }])
-    await as('authenticated', ADMIN, () => db.query(`update public.donor_matches set status = 'reverted' where id = $1`, [id]), true)
-    const { rows } = await db.query(`select status, reviewed_by from public.donor_match_reports`)
-    expect(rows).toEqual([{ status: 'accepted', reviewed_by: ADMIN }])
-    expect(await canonical()).toEqual([{ donor_id: D(4), canonical_id: D(1) }])
+    await db.query(`delete from public.donors where id = $1`, [D(4)])
+    expect((await matches()).map(m => m.donor_b)).toEqual([D(2)])
+    expect(await canonical()).toEqual([])
   })
 })

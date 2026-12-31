@@ -4,6 +4,8 @@
 // API docs: https://github.com/LibraryOfCongress/api.congress.gov (Documentation/*.md)
 // and the OpenAPI page at https://api.congress.gov.
 
+import { congressOn } from '../../shared/utils/congress.ts'
+
 export const API_ROOT = 'https://api.congress.gov/v3'
 
 /** Thrown when this run's request budget or the hourly-limit floor is reached. */
@@ -72,7 +74,10 @@ export class CongressApi {
     return u.toString()
   }
 
-  /** GET one API path, e.g. 'bill/119/hr/2'. Retries network errors and 5xx. */
+  /**
+   * GET one API path, e.g. 'bill/119/hr/2'. Retries network errors, a connection
+   * that closes partway through a response, and 5xx.
+   */
   async get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
     const url = this.url(path, params)
     let lastError: unknown
@@ -82,14 +87,15 @@ export class CongressApi {
       let res: Response
       try {
         res = await this.fetch(url, { headers: this.headers() })
+        const remaining = res.headers.get('x-ratelimit-remaining')
+        if (remaining !== null && remaining !== '') this.remaining = Number(remaining)
+        // Read here, not after the catch: the connection can close mid-body.
+        if (res.ok) return await res.json() as T
       } catch (error) {
         lastError = error
         if (attempt < this.tries) await this.sleep(2 ** attempt * 1000)
         continue
       }
-      const remaining = res.headers.get('x-ratelimit-remaining')
-      if (remaining !== null && remaining !== '') this.remaining = Number(remaining)
-      if (res.ok) return await res.json() as T
       if (res.status === 429) throw new BudgetExhausted('Congress.gov hourly limit reached (HTTP 429)')
       if (res.status === 403) {
         throw new Error(`GET ${url}: HTTP 403. Set API_DATA_GOV_KEY (sent as X-Api-Key) or have the proxy add it.`)
@@ -152,20 +158,13 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 
 // Congress numbering --------------------------------------------------------
 
-/** The Congress sitting on `date` (a new one starts January 3 of odd years). */
-export function currentCongress(date = new Date()): number {
-  let year = date.getUTCFullYear()
-  if (date.getUTCMonth() === 0 && date.getUTCDate() < 3) year -= 1
-  return Math.floor((year - 1789) / 2) + 1
-}
-
 /** Year the Congress's first session starts. */
 export const congressStartYear = (congress: number) => 1789 + 2 * (congress - 1)
 
 /** The current Congress plus any in CONGRESS_NUMBERS (comma-separated), oldest first. */
 export function congressNumbers(env = process.env.CONGRESS_NUMBERS, date = new Date()): number[] {
   const extra = (env ?? '').split(',').map(s => Number(s.trim())).filter(n => Number.isInteger(n) && n >= 93)
-  return [...new Set([currentCongress(date), ...extra])].sort((a, b) => a - b)
+  return [...new Set([congressOn(date), ...extra])].sort((a, b) => a - b)
 }
 
 /** Sessions of a Congress that have started by `date` (1, then 2 in its second year). */

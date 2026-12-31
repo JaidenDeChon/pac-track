@@ -26,20 +26,19 @@
 // 7. Gave to the same recipient +0.10.
 // 8. Common names: when 4 or more records in the state share the first and
 //    last name, -0.10.
-// 9. Thresholds: 0.90 or more is merged; 0.70 to 0.90 waits for an admin.
-//    Below 0.70 nothing is recorded. The score is capped at 0.99; only an
-//    admin's own match has confidence 1.
+// 9. Threshold: 0.90 or more is merged. Below that the records stay separate
+//    and nothing is stored; no one decides matches by hand. The score is
+//    capped at 0.99, since no rule makes a match certain.
 //
 // Example: "SMITH, JOHN" at ACME in Phoenix and "SMITH, J" at ACME INC in
-// Phoenix score 0.30 + 0.20 + 0.20 = 0.70, a proposal for review.
+// Phoenix score 0.30 + 0.20 + 0.20 = 0.70 and stay two donors.
 import { employerKey } from './donor-key.ts'
 import { parseFecName } from './names.ts'
 
 export const RULES_VERSION = 1
 export const AUTO_MERGE = 0.9
-export const REVIEW = 0.7
 export const COMMON_NAME = 4
-/** A group of merged records larger than this is held for review: a sign of a common name. */
+/** Records are not merged into a group larger than this: a sign of a common name. */
 export const MAX_GROUP = 25
 
 export interface DonorRecord {
@@ -231,7 +230,7 @@ export interface ScoredPair {
 }
 
 /**
- * Every pair scoring REVIEW or more among the records, with donor_a < donor_b
+ * Every pair scoring AUTO_MERGE or more among the records, with donor_a < donor_b
  * (rule 1 blocking by state and last name; rule 8 counted per block).
  */
 export function scorePairs(records: Features[]): ScoredPair[] {
@@ -253,7 +252,7 @@ export function scorePairs(records: Features[]): ScoredPair[] {
         const y = block[j]!
         const common = x.first === y.first && (firstCounts.get(x.first) ?? 0) >= COMMON_NAME
         const evidence = score(x, y, common)
-        if (!evidence || evidence.score < REVIEW) continue
+        if (!evidence || evidence.score < AUTO_MERGE) continue
         const [a, b] = x.id < y.id ? [x.id, y.id] : [y.id, x.id]
         pairs.push({ a, b, evidence })
       }
@@ -262,7 +261,8 @@ export function scorePairs(records: Features[]): ScoredPair[] {
   return pairs
 }
 
-export type MatchStatus = 'proposed' | 'active' | 'rejected' | 'reverted' | 'withdrawn'
+/** 'reverted' was merged, until the rules no longer supported it. */
+export type MatchStatus = 'active' | 'reverted'
 
 export interface ExistingMatch {
   id: string
@@ -270,8 +270,6 @@ export interface ExistingMatch {
   b: string
   status: MatchStatus
   confidence: number
-  /** An admin decided it; the rules never change its status. */
-  decided: boolean
 }
 
 export interface Decision {
@@ -281,8 +279,8 @@ export interface Decision {
   id?: string
   status: MatchStatus
   confidence: number
-  /** Undefined keeps the stored evidence (a match the rules no longer score). */
-  evidence?: Evidence & { held?: string }
+  /** Undefined keeps the stored evidence (a match the rules no longer support). */
+  evidence?: Evidence
 }
 
 /** Union-find over records, with each group's members kept for conflict checks. */
@@ -313,65 +311,42 @@ class Groups {
 }
 
 /**
- * Decides each pair's status for this run (rule 9). Matches an admin decided
- * keep their status; their score and evidence are refreshed. A pair scoring
- * AUTO_MERGE is merged unless joining the two groups would put two records
- * that conflict in one group, or make a group larger than MAX_GROUP; then it
- * waits for review. Stored rule matches the rules no longer support are
- * reverted (if active) or withdrawn (if proposed).
+ * Decides which pairs are merged in this run (rule 9), strongest first. A pair
+ * is left out when joining the two groups would put two records that conflict
+ * in one group, or make a group larger than MAX_GROUP. Stored merges the rules
+ * no longer support are reverted.
  */
 export function decide(pairs: ScoredPair[], existing: ExistingMatch[], byId: Map<string, Features>): Decision[] {
   const key = (a: string, b: string) => `${a}|${b}`
   const stored = new Map(existing.map(m => [key(m.a, m.b), m]))
   const groups = new Groups()
-  // Admin-decided merges first: they hold whatever the rules say.
-  for (const m of existing) if (m.decided && m.status === 'active') groups.union(m.a, m.b)
 
   const decisions: Decision[] = []
-  const seen = new Set<string>()
+  const merged = new Set<string>()
   const sorted = [...pairs].sort((x, y) => y.evidence.score - x.evidence.score || key(x.a, x.b).localeCompare(key(y.a, y.b)))
-  for (const p of sorted) {
-    const k = key(p.a, p.b)
-    seen.add(k)
-    const old = stored.get(k)
-    const confidence = p.evidence.score
-    if (old?.decided) {
-      decisions.push({ a: p.a, b: p.b, id: old.id, status: old.status, confidence, evidence: p.evidence })
-      continue
-    }
-    let status: MatchStatus = 'proposed'
-    let held: string | undefined
-    if (confidence >= AUTO_MERGE) {
-      held = groupProblem(groups, p.a, p.b, byId)
-      if (!held) {
-        status = 'active'
-        groups.union(p.a, p.b)
-      }
-    }
-    decisions.push({ a: p.a, b: p.b, id: old?.id, status, confidence, evidence: held ? { ...p.evidence, held } : p.evidence })
+  for (const { a, b, evidence } of sorted) {
+    if (!canJoin(groups, a, b, byId)) continue
+    groups.union(a, b)
+    const k = key(a, b)
+    merged.add(k)
+    decisions.push({ a, b, id: stored.get(k)?.id, status: 'active', confidence: evidence.score, evidence })
   }
 
   for (const m of existing) {
-    if (m.decided || seen.has(key(m.a, m.b))) continue
-    const status: MatchStatus = m.status === 'active' ? 'reverted' : m.status === 'proposed' ? 'withdrawn' : m.status
-    if (status !== m.status) decisions.push({ a: m.a, b: m.b, id: m.id, status, confidence: m.confidence })
+    if (m.status !== 'active' || merged.has(key(m.a, m.b))) continue
+    decisions.push({ a: m.a, b: m.b, id: m.id, status: 'reverted', confidence: m.confidence })
   }
   return decisions
 }
 
-function groupProblem(groups: Groups, a: string, b: string, byId: Map<string, Features>): string | undefined {
-  if (groups.find(a) === groups.find(b)) return undefined
+function canJoin(groups: Groups, a: string, b: string, byId: Map<string, Features>): boolean {
+  if (groups.find(a) === groups.find(b)) return true
   const ga = groups.group(a)
   const gb = groups.group(b)
-  if (ga.length + gb.length > MAX_GROUP) return `group would hold more than ${MAX_GROUP} records`
-  for (const x of ga) {
-    for (const y of gb) {
-      const fx = byId.get(x)
-      const fy = byId.get(y)
-      if (!fx || !fy) continue
-      const reason = conflict(fx, fy)
-      if (reason) return `conflicts with another merged record (${reason})`
-    }
-  }
-  return undefined
+  if (ga.length + gb.length > MAX_GROUP) return false
+  return ga.every(x => gb.every((y) => {
+    const fx = byId.get(x)
+    const fy = byId.get(y)
+    return !fx || !fy || !conflict(fx, fy)
+  }))
 }

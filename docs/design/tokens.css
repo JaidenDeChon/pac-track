@@ -36,6 +36,19 @@
   --pt-success: oklch(0.52 0.10 168);
   --pt-success-tint: oklch(0.95 0.03 168);
 
+  /* Charts: categorical slices, and a light-to-strong ramp (seq-0 = nothing) for amounts */
+  --pt-chart-1: #00a08c;
+  --pt-chart-2: #f47230;
+  --pt-chart-3: #6a4ce2;
+  --pt-chart-4: #f2a600;
+  --pt-chart-5: #ee7fac;
+  --pt-seq-0: #eceeed;
+  --pt-seq-1: #5cc0ad;
+  --pt-seq-2: #22a28c;
+  --pt-seq-3: #0a8270;
+  --pt-seq-4: #086556;
+  --pt-seq-5: #06463c;
+
   /* Type */
   --pt-font-display: "Libre Caslon Display", Georgia, serif;
   --pt-font-sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -95,4 +108,16 @@
   --pt-success-tint: oklch(0.27 0.04 168);
 
   --pt-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+
+  --pt-chart-1: #2fb3a5;
+  --pt-chart-2: #e76624;
+  --pt-chart-3: #9887ef;
+  --pt-chart-4: #d28e05;
+  --pt-chart-5: #e24d8b;
+  --pt-seq-0: #22282b;
+  --pt-seq-1: #0f5249;
+  --pt-seq-2: #0d7a6b;
+  --pt-seq-3: #11a08c;
+  --pt-seq-4: #3fc7b2;
+  --pt-seq-5: #93e9da;
 }

@@ -1,26 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import {
-  billPageUrl, billType, BudgetExhausted, citation, CongressApi, congressNumbers, currentCongress, mapLimit, ordinal,
+  billPageUrl, billType, BudgetExhausted, citation, CongressApi, congressNumbers, mapLimit, ordinal,
   parseXml, partyCode, position, sessionsOf, textAt
 } from '../../ingest/lib/congress.ts'
+import { congressOn } from '../../shared/utils/congress'
 import { shortTitle, toBillDetail, toBillRow, toCrsDocument, type ApiBill, type ApiTitle } from '../../ingest/jobs/congress-bills.ts'
 import {
-  getText, parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
+  getText, paced, parseSenateMenu, parseSenateVote, senateDate, senateMenuUrl, senateVoteUrl, toHouseRollCall, voteChambers,
   type ApiHouseMemberVotes
 } from '../../ingest/jobs/congress-votes.ts'
 import {
   BILL_ITEMS, BILL_LIST, fakeCongressFetch, HOUSE_MEMBER_VOTES, SENATE_MENU_119_1, SENATE_MENU_EN_BLOC, SENATE_VOTE_119_1_1,
   SENATE_VOTE_119_1_2, SENATE_VOTE_EN_BLOC, SENATE_VOTE_EN_BLOC_BILLS, SENATE_VOTE_ON_AMENDMENT, SENATE_VOTE_TIE, SUMMARIES
 } from './congress.fixtures'
+import { cutOffResponse } from './fixtures'
 
 const noSleep = async () => {}
 
 describe('Congress numbering', () => {
   it('finds the sitting Congress', () => {
-    expect(currentCongress(new Date('2026-12-17T00:00:00Z'))).toBe(119)
-    expect(currentCongress(new Date('2025-01-03T18:00:00Z'))).toBe(119)
-    expect(currentCongress(new Date('2027-01-02T00:00:00Z'))).toBe(119)
-    expect(currentCongress(new Date('2027-01-03T18:00:00Z'))).toBe(120)
+    expect(congressOn(new Date('2026-12-17T00:00:00Z'))).toBe(119)
+    expect(congressOn(new Date('2025-01-03T18:00:00Z'))).toBe(119)
+    expect(congressOn(new Date('2027-01-02T00:00:00Z'))).toBe(119)
+    expect(congressOn(new Date('2027-01-03T18:00:00Z'))).toBe(120)
   })
 
   it('reads CONGRESS_NUMBERS on top of the current Congress', () => {
@@ -115,6 +117,13 @@ describe('Congress.gov client', () => {
     await expect(new CongressApi({ fetch: async () => new Response('', { status: 429 }) }).get('x')).rejects.toBeInstanceOf(BudgetExhausted)
     await expect(new CongressApi({ fetch: async () => new Response('', { status: 403 }) }).get('x')).rejects.toThrow(/API_DATA_GOV_KEY/)
     await expect(new CongressApi({ fetch: async () => new Response('', { status: 404 }) }).get('x')).rejects.toThrow(/HTTP 404/)
+  })
+
+  it('asks again when the connection closes partway through a response', async () => {
+    let n = 0
+    const api = new CongressApi({ fetch: async () => (++n < 2 ? cutOffResponse() : new Response('{"ok":true}')), sleep: noSleep })
+    expect(await api.get('x')).toEqual({ ok: true })
+    expect(api.requests).toBe(2)
   })
 
   it('maps with a concurrency limit and stops after BudgetExhausted', async () => {
@@ -301,6 +310,19 @@ describe('Senate votes', () => {
     expect(parseSenateMenu(SENATE_MENU_EN_BLOC).votes).toEqual([{ number: 225, date: '2026-08-07' }, { number: 158, date: '2026-06-05' }])
     const late = SENATE_MENU_119_1.replace('11-Feb', '02-Jan').replace('10-Feb', '31-Dec')
     expect(parseSenateMenu(late).votes).toEqual([{ number: 2, date: '2026-01-02' }, { number: 1, date: '2025-12-31' }])
+  })
+
+  it('spaces its requests to the Senate', async () => {
+    const intervalMs = 60_000
+    const sleeps: number[] = []
+    const get = paced(async url => url, intervalMs, async (ms) => {
+      sleeps.push(ms)
+    })
+    await expect(get('a')).resolves.toBe('a')
+    expect(sleeps).toEqual([])
+    await get('b')
+    expect(sleeps).toHaveLength(1)
+    expect(sleeps[0]).toBeGreaterThan(intervalMs - 5000)
   })
 
   it('fetches Senate files with retries, waiting out 429', async () => {

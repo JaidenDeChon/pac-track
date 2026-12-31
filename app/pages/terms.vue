@@ -76,36 +76,42 @@ useSeoMeta({
     </section>
 
     <section
-      aria-labelledby="t-suggestions"
+      aria-labelledby="t-reports"
       class="mt-10"
     >
       <h2
-        id="t-suggestions"
+        id="t-reports"
         class="font-heading text-xl"
       >
-        Suggestions and reports
+        Error reports
       </h2>
       <p class="mt-3">
-        When you send a suggestion or report, you allow pac-track to use its contents to review and correct the site. Reviewers decide what is published. Do not include personal information about yourself or others beyond what the report needs.
+        When you send a report, you allow pac-track to use its contents to correct the site. Do not include personal information about yourself or others beyond what the report needs.
       </p>
     </section>
 
     <section
-      aria-labelledby="t-logos"
-      class="mt-10"
+      :id="SITE_CONTENT_ID"
+      aria-labelledby="t-content-h"
+      class="mt-10 scroll-mt-24"
     >
       <h2
-        id="t-logos"
+        id="t-content-h"
         class="font-heading text-xl"
       >
-        Names and logos
+        Site content
       </h2>
       <p class="mt-3">
-        Committee logos, where shown, are taken from the committee's own site to identify it. A committee can ask for its logo to be removed through the
-        <NuxtLink
-          to="/suggest"
+        The text that pac-track writes, including the Methodology, Coverage, Corrections, Terms and Privacy pages and summaries written for the site, is licensed under
+        <a
+          :href="CC_BY_URL"
           class="underline"
-        >suggestion form</NuxtLink>.
+          target="_blank"
+          rel="license noopener"
+        >Creative Commons Attribution 4.0 (CC BY 4.0)</a>. You may copy and adapt it if you credit pac-track and link to the page you used.
+      </p>
+      <p class="mt-3">
+        Data from the Federal Election Commission, the Arizona Secretary of State, Congress, lda.gov and other government sources is public record and is not covered by this license. The limits on contributor information above still apply to it.
       </p>
     </section>
 
@@ -127,6 +133,25 @@ useSeoMeta({
           target="_blank"
           rel="noopener"
         >GNU Affero General Public License v3.0</a>.
+      </p>
+    </section>
+
+    <section
+      aria-labelledby="t-contact"
+      class="mt-10"
+    >
+      <h2
+        id="t-contact"
+        class="font-heading text-xl"
+      >
+        Contact
+      </h2>
+      <p class="mt-3">
+        Questions about these terms can be sent through the
+        <NuxtLink
+          to="/report"
+          class="underline"
+        >error report form</NuxtLink>.
       </p>
     </section>
 

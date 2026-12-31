@@ -1,5 +1,10 @@
 // Nightly ingest. Usage: node ingest/run.ts [job ...]   (no jobs = all, by `order`)
+//                        node ingest/run.ts --part <part> [job ...]
 //                        node ingest/run.ts --check     (freshness report only)
+//
+// --part runs one part's jobs (lib/parts.ts), or those of the named jobs that are
+// in it, and reports on that part's sources only. The nightly workflow runs each
+// part on a runner of its own.
 //
 // Every file in ingest/jobs/ is a job named after the file. It exports `order`
 // (lower runs first; jobs that need people or committees run after the jobs
@@ -12,12 +17,15 @@
 // After the jobs it checks every source's freshness (public.ingest_freshness)
 // and reports failed jobs, stale sources and warnings to GitHub Actions
 // (lib/report.ts) and, when INGEST_ALERT_WEBHOOK_URL is set, to a chat webhook
-// (lib/alert.ts). Exit code 1 when a job failed, or when a source is stale
-// and INGEST_STALE=fail; 2 for an unknown job name.
+// (lib/alert.ts). Exit code 1 when a job failed, when a load was skipped (a
+// missing DATABASE_URL skips them all), or when a source is stale and
+// INGEST_STALE=fail; 2 for an unknown job or part.
 import { readdirSync } from 'node:fs'
+import { parseArgs } from 'node:util'
 import { closeAbandonedRuns, connect, jobWork, withRun, type Db, type JobFn, type JobModule, type PhasedJob } from './lib/db.ts'
 import { sendAlert } from './lib/alert.ts'
-import { buildReport, exitCode, publishReport, readFreshness, recordedWarnings, warn, type Freshness, type JobOutcome } from './lib/report.ts'
+import { isPart, jobsInPart, PARTS } from './lib/parts.ts'
+import { buildReport, exitCode, publishReport, readFreshness, recordedSkips, recordedWarnings, recordSkip, warn, type Freshness, type JobOutcome } from './lib/report.ts'
 
 interface Job {
   name: string
@@ -37,24 +45,41 @@ async function loadJobs(): Promise<Job[]> {
 
 const jobs = await loadJobs()
 const byName = new Map(jobs.map(j => [j.name, j]))
-const args = process.argv.slice(2)
-const checkOnly = args.includes('--check')
-const names = args.filter(a => a !== '--check')
+const { values: options, positionals: names } = parseArgs({
+  options: { check: { type: 'boolean', default: false }, part: { type: 'string' } },
+  allowPositionals: true
+})
 const unknown = names.filter(n => !byName.has(n))
 if (unknown.length) {
   console.error(`Unknown job: ${unknown.join(', ')}. Jobs: ${jobs.map(j => j.name).join(', ')}`)
   process.exit(2)
 }
+const { part } = options
+if (part !== undefined && !isPart(part)) {
+  console.error(`Unknown part: ${part}. Parts: ${Object.keys(PARTS).join(', ')}`)
+  process.exit(2)
+}
+const selectedNames = part === undefined ? names : jobsInPart(part, names)
+if (part !== undefined && !selectedNames.length) {
+  console.log(`None of ${names.join(', ')} is in the ${part} part; nothing to do`)
+  process.exit(0)
+}
+/** Sources this run reports on: a part leaves the others' to their own runs. */
+const reported = part === undefined ? jobs.map(j => j.name) : selectedNames
 
 const outcomes: JobOutcome[] = []
 let freshness: Freshness[] = []
 let db: Db | undefined
+if (!process.env.DATABASE_URL) {
+  recordSkip('ingest', 'DATABASE_URL is not set, so there is no database to load; no job ran')
+  await finish()
+}
 try {
   db = await connect()
   const abandoned = await closeAbandonedRuns(db)
   if (abandoned) console.log(`Marked ${abandoned} unfinished earlier run(s) as failed`)
-  if (!checkOnly) {
-    for (const job of names.length ? names.map(n => byName.get(n)!) : jobs) {
+  if (!options.check) {
+    for (const job of selectedNames.length ? selectedNames.map(n => byName.get(n)!) : jobs) {
       const started = Date.now()
       const seconds = () => (Date.now() - started) / 1000
       try {
@@ -79,7 +104,14 @@ try {
 } finally {
   await db?.end().catch(() => undefined)
 }
-const report = buildReport({ outcomes, freshness, jobs: jobs.map(j => j.name), warnings: recordedWarnings() })
-publishReport(report)
-await sendAlert(report)
-process.exit(exitCode(report))
+await finish()
+
+/** Reports what happened and ends the process. */
+async function finish(): Promise<never> {
+  const report = buildReport({
+    outcomes, freshness, jobs: reported, warnings: recordedWarnings(), skipped: recordedSkips()
+  })
+  publishReport(report)
+  await sendAlert(report)
+  process.exit(exitCode(report))
+}

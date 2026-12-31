@@ -52,6 +52,13 @@ beforeAll(async () => {
   await loadPeople(db, people)
   await loadCommittees(db, toCommittees(`${CM}\n${CM_EXTRA}`, '2026-12-16'))
   await loadLinks(db, toLinks(CCL))
+  // Smith's earlier campaign committee (rule 12), linked for 2024.
+  await db.query(`
+    insert into public.committee_candidates (committee_id, person_id, cycle, designation)
+    select c.id, cc.person_id, 2024, 'P' from public.committees c, public.committee_candidates cc
+    join public.committees s on s.id = cc.committee_id
+    where c.fec_id = 'C00100003' and s.fec_id = 'C00100002' and cc.cycle = 2026
+    limit 1`)
   // A row the outside spending job owns: its columns must survive this job.
   await db.query(`
     insert into public.recipient_cycle_totals (person_id, cycle, outside_support, outside_support_count, outside_as_of, outside_filing_id)
@@ -73,6 +80,20 @@ const totals = () => db.query(`
   from public.recipient_cycle_totals t join public.people p on p.id = t.person_id where t.jurisdiction = 'us' order by p.slug`)
 
 describe('FEC contributions ingest', () => {
+  it('loads money from the candidate\'s own other campaign committee as its own figure (rule 12)', async () => {
+    const { rows } = await db.query(`
+      select p.slug, t.own_committee_transfers::text as own, t.own_committee_transfers_count as n,
+        t.own_transfers_as_of::text as as_of, t.own_transfers_filing_id as filing, t.direct_pac::text as pac
+      from public.recipient_cycle_totals t join public.people p on p.id = t.person_id
+      where t.jurisdiction = 'us' and p.slug = 'john-smith'`)
+    expect(rows).toEqual([{ slug: 'john-smith', own: '2500.00', n: 1, as_of: '2026-12-12', filing: '308', pac: '4750.00' }])
+    const donors = await db.query(`
+      select count(*)::int as n from public.recipient_donor_totals t
+      join public.donors d on d.id = t.donor_id join public.committees c on c.id = d.committee_id
+      where c.fec_id = 'C00100003'`)
+    expect(donors.rows[0].n).toBe(0)
+  })
+
   it('writes the direct and earmarked columns of cycle totals, leaving outside spending alone', async () => {
     expect((await totals()).rows).toEqual([
       {

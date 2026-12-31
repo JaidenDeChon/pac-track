@@ -370,8 +370,8 @@ export function partyDoubtNote(candId: string, party: string, others: string): s
  * people, without changing the links: an ID whose filing lists the other major
  * party than the person's latest term in Congress (or, for a person who has
  * not served, their most recent filing), and IDs joined from SAME_AS_MEMBER on
- * thin evidence. Open doubts for loaded IDs that no longer apply are removed;
- * doubts an admin has settled are left as they are. Returns rows written.
+ * thin evidence. Doubts for loaded IDs that no longer apply are removed.
+ * Returns rows written.
  */
 export async function recordDoubts(db: Db, candidates: CandidateRecord[], asOf: string): Promise<number> {
   const rows = candidates.map(c => ({ value: c.candId, party: c.party, year: c.electionYear }))
@@ -410,12 +410,11 @@ export async function recordDoubts(db: Db, candidates: CandidateRecord[], asOf: 
     from json_to_recordset($1::json) as x(value text, "personId" uuid, reason text, note text)
     on conflict (scheme, value, reason) do update set
       person_id = excluded.person_id, note = excluded.note, as_of = excluded.as_of
-    where public.link_doubts.status = 'open'
-      and (public.link_doubts.person_id, public.link_doubts.note) is distinct from (excluded.person_id, excluded.note)`,
+    where (public.link_doubts.person_id, public.link_doubts.note) is distinct from (excluded.person_id, excluded.note)`,
   [json(doubts), asOf])
   const { rowCount: cleared } = await db.query(`
     delete from public.link_doubts d
-    where d.scheme = 'fec_candidate' and d.source = 'fec-candidates' and d.status = 'open'
+    where d.scheme = 'fec_candidate' and d.source = 'fec-candidates'
       and (d.value = any($1::text[]) or d.reason = 'listed_on_thin_evidence')
       and not exists (select 1 from json_to_recordset($2::json) as x(value text, reason text) where x.value = d.value and x.reason = d.reason)`,
   [[...new Set(rows.map(r => r.value))], json(doubts)])

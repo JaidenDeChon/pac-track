@@ -112,7 +112,7 @@ describe('congress-bills', () => {
     ])
   })
 
-  it('stores CRS summaries and CBO estimates as published, apart from reviewed summaries', async () => {
+  it('stores CRS summaries and CBO estimates as published', async () => {
     const { rows } = await db.query(`
       select b.slug, d.kind, d.version_code, d.action, d.action_on::text, d.title, d.url, d.text_html, d.as_of::text
       from public.bill_documents d join public.bills b on b.id = d.bill_id order by d.kind, d.version_code`)
@@ -133,7 +133,6 @@ describe('congress-bills', () => {
         text_html: '<p><strong>Example Act</strong></p><p>This bill requires examples &amp; tests.</p>', as_of: '2025-03-05'
       }
     ])
-    expect(await count('bill_summaries')).toBe(0)
   })
 
   it('is incremental and idempotent', async () => {
@@ -285,6 +284,12 @@ describe('congress-votes', () => {
       join public.votes v on v.roll_call_id = rc.id join public.people p on p.id = v.person_id
       where rc.chamber = 'upper' and rc.roll_number = 1 and p.slug = 'maria-cantwell'`)
     expect(rows).toEqual([{ yea: 2, nay: 2, as_of: '2025-02-12', position: 'nay' }])
+
+    // A vote never loaded is read before the ones fetched again.
+    await db.query(`update public.congress_sync set loaded_update = null where item = 'senate-vote/119/1/2'`)
+    calls.length = 0
+    await sync(new Date('2025-02-14T12:00:00Z'))
+    expect(calls.slice(1)).toEqual([vote1.replace('00001', '00002'), vote1])
 
     // Every run in the week fetches them again; after it, only the menu is read.
     calls.length = 0
