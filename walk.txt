@@ -1,0 +1,5 @@
+after record desktop $41K $20K $20K $4,462 $41K $28K
+before record phone $46K $25K $20K $4,462 $46K $33K
+after record phone $41K $20K $20K $4,462 $41K $28K
+before record desktop $46K $25K $20K $4,462 $46K $33K
+NO PROBLEMS
