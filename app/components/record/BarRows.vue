@@ -1,11 +1,16 @@
 <script setup lang="ts">
 /* Rows of label, bar and amount, with the share of the given whole. One kind of money per list. */
+import type { RouteLocationRaw } from 'vue-router'
 import { compactUsd, formatShare } from '~/utils/money'
 
-defineProps<{
-  rows: { key: string, label: string, amount: number, note?: string }[]
+const props = defineProps<{
+  rows: { key: string, label: string, amount: number, note?: string, to?: RouteLocationRaw }[]
   whole: number
+  /** Amount of a full-length bar. Defaults to the whole; the largest row keeps many small rows readable. */
+  longest?: number
 }>()
+
+const full = computed(() => props.longest ?? props.whole)
 </script>
 
 <template>
@@ -16,7 +21,15 @@ defineProps<{
       class="bar-row grid items-center gap-x-3 gap-y-1 text-sm"
     >
       <span class="min-w-0">
-        <span class="block truncate">{{ r.label }}</span>
+        <NuxtLink
+          v-if="r.to"
+          :to="r.to"
+          class="block truncate underline"
+        >{{ r.label }}</NuxtLink>
+        <span
+          v-else
+          class="block truncate"
+        >{{ r.label }}</span>
         <small
           v-if="r.note"
           class="block text-xs text-muted"
@@ -25,7 +38,7 @@ defineProps<{
       <span class="h-2.5 rounded-[3px] bg-elevated">
         <span
           class="block h-full rounded-[3px] bg-(--pt-chart-1)"
-          :style="{ width: `${whole > 0 ? Math.max(0, (r.amount / whole) * 100) : 0}%` }"
+          :style="{ width: `${full > 0 ? Math.max(0, (r.amount / full) * 100) : 0}%` }"
         />
       </span>
       <span class="text-right whitespace-nowrap">
