@@ -53,6 +53,11 @@ export interface OfficialCommittee {
 export interface CampaignSummary {
   cycle: number
   fec_candidate_id: string
+  /**
+   * Campaign committees the FEC links to this candidate ID in the cycle. Empty when it links none. Set only for a
+   * person with more than one report in a cycle (server/utils/campaignCommittees.ts).
+   */
+  committee_ids?: string[]
   coverage_end_on: string | null
   receipts: number
   individual_contributions: number

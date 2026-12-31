@@ -130,8 +130,19 @@ const REPORT_PARTS: { key: keyof CampaignSummary, label: string }[] = [
 /** Figures that two separate campaigns would not both report, to the cent, in one cycle. */
 const CAMPAIGN_FIGURES = ['receipts', 'individual_contributions', 'committee_contributions', 'cash_start', 'cash_end'] as const
 
-const isSameCampaign = (a: CampaignSummary, b: CampaignSummary) =>
-  a.cycle === b.cycle && CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
+const sharesFigure = (a: CampaignSummary, b: CampaignSummary) =>
+  CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
+
+/**
+ * Two reports are one campaign's when the FEC links a campaign committee to both candidate IDs. It often drops
+ * the link of an ID the person no longer runs under and still lists the report there, so when either ID has no
+ * committee the reports' amounts decide.
+ */
+export function isSameCampaign(a: CampaignSummary, b: CampaignSummary): boolean {
+  if (a.cycle !== b.cycle) return false
+  if (!a.committee_ids?.length || !b.committee_ids?.length) return sharesFigure(a, b)
+  return a.committee_ids.some(id => b.committee_ids!.includes(id))
+}
 
 /**
  * Each campaign once. The FEC file has one row per candidate ID, so a person with two IDs (a House and a

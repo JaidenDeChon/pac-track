@@ -98,6 +98,23 @@ describe('campaignReport', () => {
     const senate = summary({ receipts: 700, individual_contributions: 700, committee_contributions: 0, cash_end: 0 })
     expect(campaignReport([house, senate])!.receipts).toBe(950)
   })
+  it('goes by the committees when the FEC links both candidate IDs to some', () => {
+    const first = summary({ fec_candidate_id: 'H6VA11249', committee_ids: ['principal', 'authorized'], receipts: 1000, individual_contributions: 700, cash_end: 400 })
+    const second = summary({ fec_candidate_id: 'H6VA11264', committee_ids: ['authorized'], receipts: 250, individual_contributions: 250, committee_contributions: 0, cash_end: 0 })
+    expect(campaignReport([first, second])!.receipts).toBe(1000)
+  })
+  it('adds two campaigns with their own committees, even when they report an equal amount', () => {
+    const house = summary({ fec_candidate_id: 'H8TX32098', committee_ids: ['house'], receipts: 250 })
+    const senate = summary({ fec_candidate_id: 'S4TX00722', committee_ids: ['senate'] })
+    expect(campaignReport([house, senate])!.receipts).toBe(1250)
+  })
+  it('goes by the amounts when one candidate ID has no committee', () => {
+    const old = summary({ fec_candidate_id: 'H4AZ07043', committee_ids: [] })
+    const current = summary({ fec_candidate_id: 'S4AZ00139', committee_ids: ['gallego'] })
+    const separate = summary({ fec_candidate_id: 'H8IA01094', committee_ids: [], receipts: 250, individual_contributions: 200, committee_contributions: 50, cash_end: 10 })
+    expect(campaignReport([old, current])!.receipts).toBe(1000)
+    expect(campaignReport([separate, current])!.receipts).toBe(1250)
+  })
   it('returns null with no reports', () => {
     expect(campaignReport([])).toBeNull()
   })
