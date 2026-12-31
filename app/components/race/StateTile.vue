@@ -1,11 +1,9 @@
 <script setup lang="ts">
 /*
  * Square tile with the outline of the race's state, in place of the portrait on a record page.
- * Shapes come from public/maps/us-states.json (us-atlas, ISC License).
+ * The outline is in the server's HTML (useStateShape).
  */
 import { stateName } from '~/utils/states'
-
-interface StateShape { id: string, name: string, d: string }
 
 const props = defineProps<{
   state: string
@@ -13,8 +11,7 @@ const props = defineProps<{
   label: string
 }>()
 
-const { data: shapes } = useFetch<StateShape[]>('/maps/us-states.json', { server: false, lazy: true, key: 'us-states-map' })
-const shape = computed(() => shapes.value?.find(s => s.id === props.state.toLowerCase()) ?? null)
+const shape = useStateShape(() => props.state)
 
 /** Bounding box of an absolute M/L path, padded, as an SVG viewBox. */
 const viewBox = computed(() => {

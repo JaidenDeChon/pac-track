@@ -8,8 +8,6 @@ import { formatUsd } from '~/utils/format'
 import { compactUsd, formatShare, mapBin, mapThresholds } from '~/utils/money'
 import { stateName } from '~/utils/states'
 
-interface StateShape { id: string, name: string, d: string }
-
 const props = defineProps<{
   /** Amount by lowercase state code. */
   values: Record<string, number>
@@ -21,7 +19,7 @@ const props = defineProps<{
   label: string
 }>()
 
-const { data: shapes } = useFetch<StateShape[]>('/maps/us-states.json', { server: false, lazy: true, key: 'us-states-map' })
+const shapes = useStateShapes()
 
 const BOXES = ['vt', 'nh', 'ma', 'ri', 'ct', 'nj', 'de', 'md', 'dc']
 const thresholds = computed(() => mapThresholds(Object.values(props.values)))
