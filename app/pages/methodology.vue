@@ -8,6 +8,7 @@ const contents = [
   { id: 'separate-amounts', label: 'Separate amounts' },
   { id: 'individuals', label: 'Individual contributions' },
   { id: 'donors', label: 'Donor names and matching' },
+  { id: 'funded-by', label: 'Who funds a committee' },
   { id: 'outside-spending', label: 'Outside spending' },
   { id: 'records', label: 'People and their records' },
   { id: 'data-dates', label: 'Data dates and filing IDs' },
@@ -15,7 +16,8 @@ const contents = [
   { id: 'positions', label: 'Positions, bill summaries and quotes' },
   { id: 'lobbying', label: 'Lobbying' },
   { id: 'arizona', label: 'Arizona' },
-  { id: 'fec-data-use', label: 'Use of FEC data' }
+  { id: 'fec-data-use', label: 'Use of FEC data' },
+  { id: 'license', label: 'Reusing this page' }
 ]
 
 const amounts = [
@@ -141,6 +143,27 @@ const amounts = [
             class="underline"
           >error report form</NuxtLink>.
         </li>
+      </ul>
+    </section>
+
+    <section
+      id="funded-by"
+      aria-labelledby="h-funded-by"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="h-funded-by"
+        class="font-heading text-xl"
+      >
+        Who funds a committee
+      </h2>
+      <ul class="mt-3 list-disc space-y-1.5 ps-5">
+        <li>"Funded by" on a PAC or party committee's page comes from the money that committee reported receiving, in the FEC's bulk files. A House or Senate campaign's receipts are on the candidate's page.</li>
+        <li>Contributions, contributions through conduits and transfers in are separate amounts. Refunds reduce the same donor's gifts.</li>
+        <li>Individuals are named when they gave the committee $1,000 or more in a cycle. Everyone else is counted by reported employer.</li>
+        <li>The 50 largest donors of each kind are listed. The totals count all of them.</li>
+        <li>When a filing names a PAC without its FEC ID, the PAC is linked only if no other committee has the same name.</li>
+        <li>"Total receipts reported" is the committee's own figure. It can be larger than the itemized amounts, because it includes small gifts, loans, and entries the FEC has not coded for its bulk files yet.</li>
       </ul>
     </section>
 
@@ -291,6 +314,32 @@ const amounts = [
       <FecNotice class="mt-3" />
       <p class="mt-3">
         pac-track does not use contributor information for solicitation or commercial purposes, including email digests. Committees may add fictitious contributor names to their reports to detect misuse. pac-track shows names as filed.
+      </p>
+    </section>
+
+    <section
+      id="license"
+      aria-labelledby="h-license"
+      class="mt-10 scroll-mt-24"
+    >
+      <h2
+        id="h-license"
+        class="font-heading text-xl"
+      >
+        Reusing this page
+      </h2>
+      <p class="mt-3">
+        The text of this page is licensed under
+        <a
+          :href="CC_BY_URL"
+          class="underline"
+          target="_blank"
+          rel="license noopener"
+        >Creative Commons Attribution 4.0 (CC BY 4.0)</a>. Data from the FEC, the Arizona Secretary of State, Congress and lda.gov is public record and is not covered by this license. See
+        <NuxtLink
+          :to="SITE_CONTENT_LICENSE_PATH"
+          class="underline"
+        >Terms</NuxtLink>.
       </p>
     </section>
   </div>
