@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { apiKeyHeaders } from './supabase'
+import { apiKeyHeaders, restUrl } from './supabase'
 
 /** Rows Supabase returns per request at most (max_rows in supabase/config.toml). */
 export const REST_PAGE_ROWS = 1000
@@ -8,11 +8,8 @@ export const REST_PAGE_ROWS = 1000
 export type RestQuery = Record<string, string>
 
 function restRequest(event: H3Event, table: string) {
-  const { supabaseUrl, supabaseAnonKey } = useRuntimeConfig(event)
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw createError({ statusCode: 503, statusMessage: 'Database not configured' })
-  }
-  return { url: `${supabaseUrl.replace(/\/$/, '')}/rest/v1/${table}`, headers: apiKeyHeaders(supabaseAnonKey) }
+  const config = useRuntimeConfig(event)
+  return { url: `${restUrl(config)}/${table}`, headers: apiKeyHeaders(config.supabaseAnonKey) }
 }
 
 /** The first page of a table or view the public key can read (at most REST_PAGE_ROWS rows), through Supabase's REST API. */

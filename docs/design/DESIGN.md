@@ -69,6 +69,17 @@ Mockup: [`mockups/app-shell.html`](mockups/app-shell.html).
 - **Sidebar**: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades. Icons and labels; the current page is an ink pill. The bottom of the sidebar holds the theme buttons (system, light, dark) and, on desktop, the collapse button. Collapsed, it shows icons only and the theme buttons stack (the choice is saved in the browser). Under 960px it becomes a slide-out drawer opened from a menu button. The drawer has its own header with a close button and the logo, in the same place as in the page header. The drawer slides in and the backdrop behind it fades in together, over 0.3s. With Reduce Motion on, both appear instantly. Both directions use `ease-in-out`. The closed drawer stays rendered just off screen (inert), so the slide starts on the first frame, and focus moves into it only after the slide ends.
 - **Footer**: Methodology · Coverage · Corrections · Terms · Privacy · Report an error (opens the form with the current page filled in), the license, and the FEC no-solicitation notice (`FecNotice`) on its own line.
 
+## Home page
+
+Route `/`. Two views of one page; a reader sees only theirs, from the first paint.
+
+- **First visit**: title, the large search field, then a **Your officials** card with the ZIP code field. A search or place lookup (`q` in the URL) shows its results in place of the card.
+- **With a saved ZIP code**: title "Your officials", the ZIP code as the eyebrow, and a **Change ZIP code** button whose popover changes or removes it.
+  - **District picker**, only when the ZIP code covers more than one House district: one row of buttons, "Not sure" (all of them, the default) and one per district with its share of the ZIP code's land. Until a district is picked, each representative's card says "1 of 2 possible". Picking moves the remaining cards into place over 0.3s.
+  - **One card per official**, senators first: initials with the party line, name, party chip and office; then **Newest votes**, **PACs and parties** and **Outside spending**, three rows each, with the data date beside each heading and the roll call or filing ID in each row's ⓘ. No totals.
+  - A seat with no one on file has a card that says so. A place with no senators has a line under the cards that says what its delegate can vote on.
+- Skeletons take the same space as what they stand for, including the number of cards the reader last saw.
+
 ## Race card
 
 Used on race pages, side by side. Order from top to bottom:
