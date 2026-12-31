@@ -1,0 +1,78 @@
+new desktop home: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 534 to 534
+new desktop officials: pixels 0; cls 0.0038 to 0.0038; map requests 0 to 0; text 1740 to 1740
+new desktop pac: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 2408 to 2408
+new desktop record: pixels 0; cls 0.0003 to 0.0003; map requests 1 to 1; text 4225 to 4225
+new desktop donors: pixels 0; cls 0.0075 to 0.0075; map requests 0 to 0; text 1294 to 1294
+new desktop races: pixels 0; cls 0.0024 to 0.0024; map requests 0 to 0; text 626 to 626
+new desktop donor: pixels 0; cls 0.0004 to 0.0004; map requests 1 to 1; text 5073 to 5073
+new desktop race: pixels 0; cls 0.0004 to 0.0004; map requests 2 to 1; text 6980 to 6980
+new desktop bills: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 294 to 294
+new desktop bill: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 7458 to 7458
+new desktop lobbying: pixels 0; cls 0.0027 to 0.0027; map requests 0 to 0; text 1343 to 1343
+new desktop firm: pixels 0; cls 0.0006 to 0.0006; map requests 0 to 0; text 3232 to 3232
+new desktop org: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 5205 to 5205
+new desktop issues: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 287 to 287
+new desktop disclosures: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 301 to 301
+new desktop settings: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 716 to 716
+new desktop compare: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 288 to 288
+new desktop report: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 669 to 669
+new desktop privacy: pixels 0; cls 0.0001 to 0.0001; map requests 0 to 0; text 2183 to 2183
+new desktop terms: pixels 0; cls 0.0006 to 0.0006; map requests 0 to 0; text 2420 to 2420
+new desktop methodology: pixels 0; cls 0.0001 to 0.0001; map requests 0 to 0; text 9179 to 9179
+new phone home: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 534 to 534
+new phone record: pixels 0; cls 0.0004 to 0.0004; map requests 1 to 1; text 4225 to 4225
+new phone officials: pixels 0; cls 0.0013 to 0.0013; map requests 0 to 0; text 1217 to 1217
+new phone donors: pixels 0; cls 0.0016 to 0.0016; map requests 0 to 0; text 987 to 987
+new phone pac: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 1898 to 1898
+new phone bills: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 294 to 294
+new phone races: pixels 0; cls 0.001 to 0.001; map requests 0 to 0; text 626 to 626
+new phone donor: pixels 0; cls 0.0002 to 0.0002; map requests 1 to 1; text 5073 to 5073
+new phone race: pixels 0; cls 0 to 0; map requests 2 to 1; text 6980 to 6980
+new phone bill: pixels 0; cls 0 to 0; map requests 0 to 0; text 7370 to 7370
+new phone lobbying: pixels 0; cls 0.0155 to 0.0155; map requests 0 to 0; text 825 to 825
+new phone org: pixels 0; cls 0.0002 to 0.0002; map requests 0 to 0; text 5205 to 5205
+new phone firm: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 3232 to 3232
+new phone issues: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 287 to 287
+new phone compare: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 288 to 288
+new phone disclosures: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 301 to 301
+new phone settings: pixels 0; cls 0.0005 to 0.0005; map requests 0 to 0; text 716 to 716
+new phone report: pixels 0; cls 0.0001 to 0.0001; map requests 0 to 0; text 669 to 669
+new phone terms: pixels 0; cls 0 to 0; map requests 0 to 0; text 2420 to 2420
+new phone privacy: pixels 0; cls 0 to 0; map requests 0 to 0; text 2183 to 2183
+new phone methodology: pixels 0; cls 0.0181 to 0.0181; map requests 0 to 0; text 9179 to 9179
+career desktop home: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 534 to 534
+career desktop record: pixels 3462; cls 0.0003 to 0.0003; map requests 1 to 1; text 4227 to 4227
+    before: Hydration completed but contains mismatches.
+    pressed before ["2026:rgb(20, 24, 32)","Direct:rgb(20, 24, 32)","Supporting:rgb(20, 24, 32)","PACs, by registered state:rgb(20, 24, 32)"]
+    pressed after  ["Career:rgb(20, 24, 32)","Direct:rgb(20, 24, 32)","Supporting:rgb(20, 24, 32)","PACs, by registered state:rgb(20, 24, 32)"]
+career desktop officials: pixels 3462; cls 0.0038 to 0.0038; map requests 0 to 0; text 1740 to 1740
+    pressed before ["2026:rgb(20, 24, 32)","All:rgb(20, 24, 32)"]
+    pressed after  ["Career:rgb(20, 24, 32)","All:rgb(20, 24, 32)"]
+career desktop pac: pixels 3462; cls 0.0003 to 0.0004; map requests 0 to 0; text 2408 to 2408
+    before: Hydration completed but contains mismatches.
+career desktop donors: pixels 3462; cls 0.0075 to 0.0075; map requests 0 to 0; text 1294 to 1294
+    pressed before ["2026:rgb(20, 24, 32)"]
+    pressed after  ["Career:rgb(20, 24, 32)"]
+career desktop races: pixels 0; cls 0.0024 to 0.0024; map requests 0 to 0; text 626 to 626
+career desktop donor: pixels 3462; cls 0.0004 to 0.0004; map requests 1 to 1; text 5035 to 5035
+    before: Hydration completed but contains mismatches.
+    pressed before ["2026:rgb(20, 24, 32)","Supporting:rgb(20, 24, 32)","Candidates:rgb(20, 24, 32)","To candidates:rgb(20, 24, 32)"]
+    pressed after  ["Career:rgb(20, 24, 32)","Supporting:rgb(20, 24, 32)","Candidates:rgb(20, 24, 32)","To candidates:rgb(20, 24, 32)"]
+career desktop race: pixels 0; cls 0.0004 to 0.0004; map requests 2 to 1; text 6942 to 6942
+    before: Hydration completed but contains mismatches.
+career desktop bills: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 294 to 294
+career desktop bill: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 7458 to 7458
+career desktop lobbying: pixels 0; cls 0.0027 to 0.0027; map requests 0 to 0; text 1343 to 1343
+career desktop org: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 5205 to 5205
+career desktop firm: pixels 0; cls 0.0006 to 0.0006; map requests 0 to 0; text 3232 to 3232
+career desktop issues: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 287 to 287
+career desktop compare: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 288 to 288
+career desktop disclosures: pixels 0; cls 0.002 to 0.002; map requests 0 to 0; text 301 to 301
+career desktop settings: pixels 26199; cls 0.0003 to 0.0004; map requests 0 to 0; text 716 to 716
+    before: Hydration completed but contains mismatches.
+    pressed before ["Money in politics:rgb(20, 24, 32)","Health care costs:rgb(20, 24, 32)","Cost of living:rgb(20, 24, 32)","2026:rgb(20, 24, 32)"]
+    pressed after  ["Housing & homelessness:rgb(20, 24, 32)","Crime & public safety:rgb(20, 24, 32)","Career:rgb(20, 24, 32)"]
+career desktop report: pixels 0; cls 0.0004 to 0.0004; map requests 0 to 0; text 669 to 669
+career desktop terms: pixels 0; cls 0.0006 to 0.0006; map requests 0 to 0; text 2420 to 2420
+career desktop privacy: pixels 0; cls 0.0001 to 0.0001; map requests 0 to 0; text 2183 to 2183
+career desktop methodology: pixels 0; cls 0.0001 to 0.0001; map requests 0 to 0; text 9179 to 9179
