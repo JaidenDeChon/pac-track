@@ -4,6 +4,7 @@
 // step with the ingest jobs.
 import type { BillCoverage, CoverageResult, SourceRun, StateCoverage } from '#shared/types/coverage'
 import { CURRENT_CYCLE } from '#shared/utils/period'
+import { formatDate } from './format'
 
 /** A campaign that raises or spends more than this must file reports with the FEC. */
 export const REPORT_THRESHOLD = '$5,000'
@@ -183,6 +184,11 @@ export function sourceFreshness(jobs: readonly string[], runs: SourceRun[]): Sou
     asOf: oldest(loaded.flatMap(r => r.asOf ?? [])),
     maxDataAgeDays: limits.length ? Math.max(...limits) : null
   }
+}
+
+/** A data date after `prefix`, or "Not loaded yet" when there is none. */
+export function asOfText(asOf: string | null, prefix = ''): string {
+  return asOf ? `${prefix}${formatDate(asOf)}` : STATUS_INFO.missing.label
 }
 
 /** "within 10 days", or null when the source has no limit. */

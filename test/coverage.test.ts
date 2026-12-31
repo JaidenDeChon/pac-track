@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { CoverageResult, SourceRun, StateCoverage } from '../shared/types/coverage'
-import { COVERAGE_SOURCES, dataAgeLabel, DERIVED_JOBS, measuredGaps, sourceFreshness, stateSource } from '../app/utils/coverage'
+import { asOfText, COVERAGE_SOURCES, dataAgeLabel, DERIVED_JOBS, measuredGaps, sourceFreshness, stateSource } from '../app/utils/coverage'
 import { arrangeStates, FEDERAL_COLUMNS, parseCoverageQuery } from '../app/utils/coverageStates'
 import { latestRuns, stateCoverage, type FreshnessRow, type MemberRow, type RaceRow } from '../server/utils/coverage'
 
@@ -136,5 +136,13 @@ describe('measured gaps', () => {
     expect(gaps[1]!.detail).toContain('6,756 of 20,815 bills')
     expect(gaps[2]!.detail).toContain('35 of 40 candidates')
     expect(gaps[3]!.detail).toContain('5 of 8 races')
+  })
+})
+
+describe('asOfText', () => {
+  it('writes the data date, or that nothing is loaded', () => {
+    expect(asOfText('2026-12-27')).toBe('Dec 27, 2026')
+    expect(asOfText('2026-12-27', 'As of ')).toBe('As of Dec 27, 2026')
+    expect(asOfText(null, 'As of ')).toBe('Not loaded yet')
   })
 })

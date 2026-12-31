@@ -6,9 +6,8 @@
  */
 import type { SourceRun, StateCoverage } from '#shared/types/coverage'
 import { CURRENT_CYCLE } from '#shared/utils/period'
-import { sourceFreshness, stateSource, STATUS_INFO, type StateRecords } from '~/utils/coverage'
+import { asOfText, sourceFreshness, stateSource, STATUS_INFO, type StateRecords } from '~/utils/coverage'
 import { arrangeStates, COVERAGE_FILTERS, COVERAGE_SORTS, FEDERAL_COLUMNS, parseCoverageQuery, STATE_COLUMNS } from '~/utils/coverageStates'
-import { formatDate } from '~/utils/format'
 import { stateName } from '~/utils/states'
 
 const props = defineProps<{ states: StateCoverage[], runs: SourceRun[] }>()
@@ -43,8 +42,7 @@ const columns = computed(() => FEDERAL_COLUMNS.map(c => ({ ...c, freshness: sour
 function stateRecord(state: string, kind: StateRecords): string | null {
   const source = stateSource(state, kind)
   if (!source) return null
-  const { asOf } = sourceFreshness(source.jobs, props.runs)
-  return asOf ? formatDate(asOf) : STATUS_INFO.missing.label
+  return asOfText(sourceFreshness(source.jobs, props.runs).asOf)
 }
 </script>
 
@@ -101,7 +99,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
         >
           <dt>
             <span class="font-semibold">{{ c.label }}</span>
-            <span class="text-muted"> · {{ c.freshness.asOf ? `As of ${formatDate(c.freshness.asOf)}` : STATUS_INFO.missing.label }}<template v-if="c.freshness.status === 'late'"> ({{ STATUS_INFO.late.label }})</template></span>
+            <span class="text-muted"> · {{ asOfText(c.freshness.asOf, 'As of ') }}<template v-if="c.freshness.status === 'late'"> ({{ STATUS_INFO.late.label }})</template></span>
           </dt>
           <dd class="text-toned">
             {{ c.note }}
@@ -137,7 +135,7 @@ function stateRecord(state: string, kind: StateRecords): string | null {
                 :note="c.note"
               />
             </span>
-            <span class="mt-0.5 block font-normal whitespace-nowrap">{{ c.freshness.asOf ? formatDate(c.freshness.asOf) : STATUS_INFO.missing.label }}</span>
+            <span class="mt-0.5 block font-normal whitespace-nowrap">{{ asOfText(c.freshness.asOf) }}</span>
             <CoverageStatus
               v-if="c.freshness.status === 'late'"
               :status="c.freshness.status"
