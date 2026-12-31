@@ -139,6 +139,9 @@ export class Storage {
   async upload(local: string, path: string, contentType = 'application/octet-stream'): Promise<void> {
     await this.ensureBucket()
     const { size } = await stat(local)
+    // Every request of a resumable upload says it may replace the object: the
+    // server checks each one, and refuses a chunk without it when one is stored.
+    const replacing = { 'tus-resumable': '1.0.0', 'x-upsert': 'true' }
     const file = await open(local, 'r')
     try {
       if (size <= CHUNK_SIZE) {
@@ -151,13 +154,12 @@ export class Storage {
         const res = await this.f(`${this.url}/storage/v1/upload/resumable`, {
           method: 'POST',
           headers: this.headers({
-            'tus-resumable': '1.0.0',
+            ...replacing,
             'upload-length': String(size),
             'upload-metadata': [
               `bucketName ${b64(this.bucket)}`, `objectName ${b64(path)}`,
               `contentType ${b64(contentType)}`, `cacheControl ${b64('3600')}`
-            ].join(','),
-            'x-upsert': 'true'
+            ].join(',')
           })
         })
         const text = await res.text()
@@ -177,7 +179,7 @@ export class Storage {
           const res = await this.f(location, {
             method: 'PATCH',
             headers: this.headers({
-              'tus-resumable': '1.0.0',
+              ...replacing,
               'upload-offset': String(at),
               'content-type': 'application/offset+octet-stream'
             }),

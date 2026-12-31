@@ -12,6 +12,9 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - **No sign-in to read.**
 - **No hand review.** No feature waits for a person to sign in and act (maintainer, Dec 23, 2026). pac-track aggregates public data and reports on it; no one edits or approves it by hand. What cannot be published by rule or by an automatic check is left out.
 - **Open source, AGPL-3.0.**
+- **Site text is CC BY 4.0** (decided Dec 23, 2026): methodology, coverage, corrections, terms, privacy and summaries written for the site. Government data (FEC, Arizona Secretary of State, Congress, lda.gov) is public record and not covered. Stated on Terms, Methodology and in the footer.
+- **Contact is the error report form** (decided Dec 29, 2026): Terms and Privacy point to `/report`; no email address is shown on the site.
+- **Error reports are kept until the maintainer deletes them** (decided Dec 29, 2026): no automatic cleanup; Privacy says so.
 
 ## Roadmap
 
@@ -58,17 +61,25 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - PAC money page: PACs broken down by FEC committee type (Form 1), where each PAC is registered, and contribution size, plus a full sortable list. Per issue, PACs with documented positions on bills the official voted on are split into "same side as the official's votes" and "other side"; a PAC on both sides counts where most of its positions fall.
 - Race card bill per issue: the most recent bill in that issue with a recorded vote. Readers can choose another rule on `/settings`.
 - Topics a reader adds stay in that reader's browser.
+- Home page: a reader can save a ZIP code, and the page then opens with their two senators and their representative, each with their three newest roll-call votes, three newest PAC and party contributions and three newest outside expenditures (maintainer, Dec 29, 2026). Kinds of money are separate lists with no totals; individual donors are left to the record page. A first visit keeps the search page and offers the ZIP entry under the search field.
+- The saved ZIP code stays in the browser (local storage, no account). It is never sent: the browser asks for the districts of every ZIP code with the same first three digits (`/api/zips/[prefix]`), finds its own, and then asks for officials by district (`/api/officials/latest`). Unlike other view state, it is never in the URL.
+- A ZIP code in more than one House district shows every possible representative, marked as such, until the reader picks a district. Districts are looked up again after 30 days and when a new Congress starts.
+- The home page reads tables through Supabase's REST API (`server/utils/tables.ts`), with the same public access as the functions, so it needed no new database function.
 - Error reports (`/report`): no account. A report needs only a description; the page, a source link and an email address are optional. Netlify Forms receives it, filters spam and emails it to the maintainer, so nothing is stored in the database. The form is registered at build time from `public/__forms.html`. Form detection and the notification address are Netlify settings.
 - Vote timing popover: totals and contribution counts from PACs on each side in the 90 days before a vote. No days-before gap.
 - Record page: an "All issues" row under the reader's issues expands the rest.
 - Issue names: each issue uses its official Congressional Research Service name (a policy area or legislative subject term), which also decides which bills are filed under it. Readers can rename any issue for themselves, saved in the browser, and revert to the official name; a renamed issue shows the official name under the reader's name.
 - PACs show their initials, not logos.
-- Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), theme. Shared links still carry their state in the URL.
+- Reader settings live on `/settings`, saved in the browser (local storage), no account: issues, the race card bill rule, default period (2026 or career), ZIP code, theme. Shared links still carry their state in the URL.
 - Database access: anyone reads published data with the public key; ingest and agents write with the service role.
 - Conduit earmarks (ActBlue, WinRed) counted once, from the recipient's own report (15E), with the conduit named. Memo entries are not counted. Refunds reduce the same donor's gifts to that recipient.
 - Individual contribution totals are itemized money only (FEC indiv file); unitemized gifts are not in it. The methodology page says so.
 - Unitemized individual money comes from the campaign's own report totals (FEC candidate summary file) and is shown as its own figure, never added to the itemized total.
 - PAC gifts routed through a joint fundraising committee are not counted as direct PAC money to the candidate; the candidate's share of each PAC's JFC gift is kept as a separate JFC figure. This was most of the gap between PAC totals from the pas2 file and the candidate's own report.
+- "Funded by" on donor pages comes from each committee's own receipts in the FEC indiv and oth files (`fec-committee-funding`, table `committee_funders`), for every committee except House and Senate campaigns, whose receipts are on the candidate's record. Contributions, earmarked contributions and transfers in are separate lists with separate totals. Individuals are named at $1,000 or more to the committee in the cycle, with name, employer, occupation, amount, dates and filing only; everyone else is summed by employer. The 50 largest givers of each list are stored, with totals over all of them.
+- `committee_funders` is closed to the public key, because the key that tells two people of one name apart is made from their name and ZIP code. `public.donor_funding` runs as its owner and returns one committee's lists without that key.
+- A PAC gift filed with a committee's name and no FEC ID is linked only when exactly one committee has that name, and the page says the link rests on the name.
+- The total receipts a committee reports (FEC webk file) are shown beside "Funded by" as their own figure, because the bulk files leave out small gifts, loans and entries the FEC has not coded yet.
 - Self-funding (candidate contributions 15C, loans 16C and repayments 20C), transfers in from joint fundraising committees (18G) and coordinated party spending (24C) are each their own figure, with their own data date and filing ID, never added to direct money.
 - Money from a candidate's own other campaign committees (a pas2 gift from a principal or authorized House, Senate or presidential committee of the same person, in any cycle) is its own figure, "From the candidate's other campaigns", never added to PAC or party money, and those committees are not listed as donors (maintainer, Dec 23, 2026).
 - Negative donor-to-recipient nets (refunds larger than gifts in the cycle) are kept signed, so rows add up to the totals; they are shown as negative amounts.
@@ -86,7 +97,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Charts show one kind of money each; a donut never mixes direct contributions, conduit earmarks, outside spending or the campaign's own report totals.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
 - Lobbying filings: the latest filing for the same registrant, client or lobbyist, year, period and kind is the one in effect; earlier ones point to it. Termination amendments are kept.
-- Ingest downloads and converts with no database transaction open; only loading runs in a transaction. Parquet files go to a private Supabase Storage bucket. Each source has an expected freshness; a stale source or failed job raises an alert (an issue on the repository, and a webhook when set).
+- Ingest downloads and converts with no database transaction open; only loading runs in a transaction. Long loads (`congress-bills`, `congress-votes`, `lda`) save batch by batch, so a run that stops keeps its progress. Parquet files go to a private Supabase Storage bucket. Each source has an expected freshness; a stale source or failed job raises an alert (an issue on the repository, and a webhook when set).
 - Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting.
 - Candidacy ballot status is blank when unknown.
 - Race pages lead with the general-election finalists. Results come from civicAPI (attribution required) and are unofficial until states certify; Won or Lost shows only where civicAPI's winner call matches the leader in the state's own results (pushbuild/us-2026-election-results, CC0). Other results are kept but show no call (`public.race_results`, job `election-results`).
@@ -119,14 +130,14 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 - Classic layout: sidebar nav + global header with search.
 - Search returns grouped results (people, donors, bills, committees) and detects zip codes and addresses.
 - Sidebar: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades, with Settings in the sidebar foot. Collapsible to icons on desktop.
-- Footer: Methodology · Coverage · Corrections · Terms · Privacy, and the FEC no-solicitation notice on every page.
+- Footer: Methodology · Coverage · Corrections · Terms · Privacy · Report an error, and the FEC no-solicitation notice on every page.
 - Every view's state lives in the URL (shareable permalinks instead of saved searches).
 
 ### Routes
 
 | Route | Page |
 |---|---|
-| `/` | Home: search, zip/address lookup |
+| `/` | Home: search, zip/address lookup; the reader's own officials once a ZIP code is saved |
 | `/officials` | Officials & Candidates directory. Query: `state`, `party`, `chamber`, `status`, `ballot`, `sort`, `dir` |
 | `/officials/[slug]` | Record |
 | `/officials/[slug]/pac-money` | PAC money breakdown |
@@ -201,7 +212,7 @@ Hosting setup is handled separately. Everything else:
 2. **Design the remaining pages:** home, races index, donors index, issues index and issue page, bills index and bill page, lobbying, compare, settings, the error report form, methodology, coverage, corrections, and empty, loading and error states. Share cards for links.
 3. **App scaffold** (done): Nuxt + Nuxt UI + Tailwind with `tokens.css` as the theme, the app shell, Netlify build settings, and CI (lint, type check, tests).
 4. **Database** (schema done): Supabase schema and migrations for officials, committees, rollups, contributions above the name threshold, outside spending, bills, votes, issues, tags, and sources. Row-level security: public read; only the ingest writes.
-5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; Parquet upload to Storage, unitemized totals, freshness checks; Arizona from See The Money): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled job outside Netlify's function time limits, with freshness checks. A skipped load counts as a failed one: the run fails and names what was skipped.
+5. **Ingest** (jobs built: members and IDs, FEC candidates, committees, contributions, earmarks and outside spending, congress.gov bills, CRS/CBO and roll calls, LDA; Parquet upload to Storage, unitemized totals, freshness checks; Arizona from See The Money): OpenFEC bulk files to Parquet, DuckDB rollups into Postgres, api.congress.gov bills, roll calls, CRS summaries and CBO estimates, congress-legislators ID crosswalk, LDA. A nightly scheduled workflow outside Netlify's function time limits, split into parts that run on their own (`ingest/lib/parts.ts`), with freshness checks. A skipped load counts as a failed one: the run fails and names what was skipped.
 6. **Donor entity resolution** (done): matching job, confidence scores, merges that undo themselves when the rules no longer support them.
 7. **Tag pipeline:** agent proposals, automatic verification against the source, archived copies, re-verification sweeps, monthly AI spend cap.
 8. **Search** (built: `public.search_all`, `/api/search`, `/api/place`, header dropdown and home lookup): names, donors, committees and bills; zip and address to districts (Census Geocoder). Individual donors are not searched. ZIP codes map to districts through the Census Bureau's ZCTA relationship files; a ZIP code that crosses a district line lists every district with its share of land. States that redraw for a Congress are listed in `public.district_plan_changes`; elsewhere the previous map carries over.

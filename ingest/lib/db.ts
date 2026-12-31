@@ -89,6 +89,10 @@ export async function withRun<T>(db: Db, source: string, job: JobFn | PhasedJob<
   }
 }
 
+/** Wraps the writes of one batch, e.g. in a transaction of its own. */
+export type Write = <T>(work: () => Promise<T>) => Promise<T>
+export const plainWrite: Write = work => work()
+
 /** Runs `work` in a transaction of its own: committed when it returns, rolled back when it throws. */
 export async function inTransaction<T>(db: Db, work: () => Promise<T>): Promise<T> {
   await db.query('begin')

@@ -181,7 +181,7 @@ const escapeProperty = (s: string) => escapeData(s).replaceAll(':', '%3A').repla
 export function annotations(report: Report): string[] {
   const out: string[] = []
   for (const name of report.failed) {
-    out.push(`::error title=${escapeProperty(`Ingest failed: ${name}`)}::${escapeData(`${name} failed; none of its changes were saved. See the log above.`)}`)
+    out.push(`::error title=${escapeProperty(`Ingest failed: ${name}`)}::${escapeData(`${name} failed. Jobs that save as they go keep what they had saved. See the log above.`)}`)
   }
   for (const s of report.skipped) {
     out.push(`::error title=${escapeProperty(`Ingest skipped: ${s.source}`)}::${escapeData(s.reason)}`)

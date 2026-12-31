@@ -4,6 +4,7 @@ import {
   toExpenditures, toRegularExpenditures, type ExpenditureRecord, type Skipped
 } from '../../ingest/jobs/fec-outside-spending.ts'
 import { OpenFecApi, OpenFecBudgetExhausted, PER_PAGE } from '../../ingest/lib/openfec.ts'
+import { cutOffResponse } from './fixtures'
 import { IE_CSV, SCHEDULE_E_ROWS } from './fec-outside-spending.fixtures'
 
 describe('independent expenditure file', () => {
@@ -183,6 +184,11 @@ describe('OpenFEC client', () => {
     expect(sleeps).toEqual([7000])
     const full = new OpenFecApi({ fetch: fakeFetch([{ status: 429 }]).fn, sleep: noSleep })
     await expect(full.get('x')).rejects.toBeInstanceOf(OpenFecBudgetExhausted)
+  })
+
+  it('asks again when the connection closes partway through a response', async () => {
+    const responses = [cutOffResponse(), new Response('{"ok":1}')]
+    expect(await new OpenFecApi({ fetch: async () => responses.shift()!, sleep: noSleep }).get('x')).toEqual({ ok: 1 })
   })
 
   it('retries server errors and explains a refused key', async () => {
