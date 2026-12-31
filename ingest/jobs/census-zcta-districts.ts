@@ -15,6 +15,7 @@
 import { download, isNotFound } from '../lib/fetch.ts'
 import { json, type Db, type JobResult } from '../lib/db.ts'
 import { recordSkip } from '../lib/report.ts'
+import { congressOn } from '../../shared/utils/congress.ts'
 import { districtFromCensus, FIPS_TO_STATE } from '../../shared/utils/fips.ts'
 
 export const fileUrl = (congress: number) =>
@@ -26,13 +27,6 @@ export interface ZctaDistrict {
   /** '07' or 'at-large'. */
   district: string
   land_share: number
-}
-
-/** The Congress in session on a date (YYYY-MM-DD); each starts on January 3 of an odd year. */
-export function congressOn(iso: string): number {
-  const year = Number(iso.slice(0, 4))
-  const before = year % 2 === 1 && iso.slice(5) < '01-03'
-  return Math.floor((year - (before ? 1 : 0) - 1789) / 2) + 1
 }
 
 /**
@@ -112,7 +106,7 @@ export interface Prepared {
 
 /** Downloads and parses, with no transaction open (see PhasedJob in lib/db.ts). */
 export async function prepare(): Promise<Prepared> {
-  return prepareFor(congressOn(new Date().toISOString().slice(0, 10)), download)
+  return prepareFor(congressOn(), download)
 }
 
 /**

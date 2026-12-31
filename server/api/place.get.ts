@@ -1,4 +1,5 @@
 import type { PlaceResult, SeatLookup } from '#shared/types/search'
+import { isoToday } from '#shared/utils/day'
 import { GEOCODER_SOURCE, geocoderUrl, parseGeocoderResponse } from '#shared/utils/census'
 import { parseQuery } from '#shared/utils/search'
 
@@ -7,8 +8,6 @@ interface ZipLookup extends SeatLookup {
   as_of: string | null
   source_url: string | null
 }
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 /**
  * Officials and races for a place. Query: q, a 5-digit ZIP code or a street
@@ -29,7 +28,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
       label: parsed.zip,
       found: r.zcta_districts.length > 0,
       shares: r.zcta_districts.map(({ state, district, land_share }) => ({ state, district, land_share: Number(land_share) })),
-      as_of: r.as_of ?? today(),
+      as_of: r.as_of ?? isoToday(),
       source: 'Census Bureau ZCTA to congressional district relationship file',
       source_url: r.source_url ?? 'https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html'
     }
@@ -56,7 +55,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
     label: match?.matchedAddress || parsed.address,
     found: seats.length > 0,
     shares: [],
-    as_of: today(),
+    as_of: isoToday(),
     source: GEOCODER_SOURCE,
     source_url: 'https://geocoding.geo.census.gov/geocoder/'
   }

@@ -24,7 +24,15 @@
 // - transfers_from_authorized (TRANS_FROM_AUTH, line 12) includes transfers
 //   from joint fundraising committees.
 //
-// The file names no filing: the source of every figure is the summary file
+// The committee summary file (webk{yy}, "PAC summary") has the same totals for
+// PACs, party committees and other committees that are not one candidate's
+// campaign. Only total receipts and the coverage end are kept, in
+// public.fec_committee_summaries: donor pages show them beside the itemized
+// "Funded by" lists, because gifts too small to itemize and reports the FEC has
+// not itemized yet are in this total and in no list.
+// https://www.fec.gov/campaign-finance-data/pac-and-party-summary-file-description/
+//
+// The files name no filing: the source of every figure is the summary file
 // itself (source_file, e.g. weball26), with its date (as_of) and coverage end.
 import { json, type Db, type JobResult } from '../lib/db.ts'
 import { download } from '../lib/fetch.ts'
@@ -66,6 +74,14 @@ export const AMOUNTS = {
   debts: 'DEBTS_OWED_BY'
 } as const satisfies Record<string, Column>
 
+// https://www.fec.gov/campaign-finance-data/pac-and-party-summary-file-description/
+export const WEBK_COLUMNS = [
+  'CMTE_ID', 'CMTE_NM', 'CMTE_TP', 'CMTE_DSGN', 'CMTE_FILING_FREQ', 'TTL_RECEIPTS', 'TRANS_FROM_AFF', 'INDV_CONTRIB',
+  'OTHER_POL_CMTE_CONTRIB', 'CAND_CONTRIB', 'CAND_LOANS', 'TTL_LOANS_RECEIVED', 'TTL_DISB', 'TRANF_TO_AFF',
+  'INDV_REFUNDS', 'OTHER_POL_CMTE_REFUNDS', 'CAND_LOAN_REPAY', 'LOAN_REPAY', 'COH_BOP', 'COH_COP', 'DEBTS_OWED_BY',
+  'NONFED_TRANS_RECEIVED', 'CONTRIB_TO_OTHER_CMTE', 'IND_EXP', 'PTY_COORD_EXP', 'NONFED_SHARE_EXP', 'CVG_END_DT'
+] as const
+
 export type Amount = keyof typeof AMOUNTS
 
 export type SummaryRecord = {
@@ -100,6 +116,41 @@ export function toSummaries(text: string, asOf: string, sourceFile: string): Sum
   return [...byId.values()].sort((a, b) => a.fec_candidate_id.localeCompare(b.fec_candidate_id))
 }
 
+export interface CommitteeSummaryRecord {
+  fec_id: string
+  receipts: string
+  coverage_end_on: string | null
+  as_of: string
+  source_file: string
+}
+
+export function toCommitteeSummaries(text: string, asOf: string, sourceFile: string): CommitteeSummaryRecord[] {
+  const byId = new Map<string, CommitteeSummaryRecord>()
+  for (const r of parsePipe(text, WEBK_COLUMNS)) {
+    if (!r.CMTE_ID || !/^C[0-9]{8}$/.test(r.CMTE_ID)) continue
+    byId.set(r.CMTE_ID, {
+      fec_id: r.CMTE_ID,
+      receipts: amount(r.TTL_RECEIPTS, 'TTL_RECEIPTS'),
+      coverage_end_on: usDate(r.CVG_END_DT),
+      as_of: asOf,
+      source_file: sourceFile
+    })
+  }
+  return [...byId.values()]
+}
+
+/** Replaces the cycle's committee summaries, for committees on file. Returns rows written. */
+export async function loadCommitteeSummaries(db: Db, cycle: number, records: CommitteeSummaryRecord[]): Promise<number> {
+  await db.query(`delete from public.fec_committee_summaries where cycle = $1`, [cycle])
+  const { rowCount } = await db.query(`
+    insert into public.fec_committee_summaries (committee_id, cycle, receipts, coverage_end_on, as_of, source_file)
+    select c.id, $2, x.receipts, x.coverage_end_on, x.as_of, x.source_file
+    from json_to_recordset($1::json) as x(fec_id text, receipts numeric, coverage_end_on date, as_of date, source_file text)
+    join public.committees c on c.fec_id = x.fec_id`,
+  [json(records), cycle])
+  return rowCount ?? 0
+}
+
 /**
  * Replaces the cycle's summaries with these records, for candidate IDs that
  * belong to a person. Returns rows written.
@@ -118,25 +169,41 @@ export async function loadSummaries(db: Db, cycle: number, records: SummaryRecor
   return rowCount ?? 0
 }
 
-/** Downloads and parses every cycle's file, with no transaction open (see PhasedJob in lib/db.ts). */
-export async function prepare(): Promise<Array<{ cycle: number, sourceFile: string, records: SummaryRecord[], asOf: string }>> {
-  const prepared = []
+export interface Prepared {
+  cycle: number
+  candidates: { sourceFile: string, records: SummaryRecord[], asOf: string }
+  committees: { sourceFile: string, records: CommitteeSummaryRecord[], asOf: string }
+}
+
+async function summaryFile<R>(cycle: number, name: string, parse: (text: string, asOf: string, sourceFile: string) => R[]) {
+  const file = await download(bulkUrl(cycle, name))
+  const sourceFile = `${name}${String(cycle).slice(2)}`
+  return { sourceFile, records: parse(unzipText(file.body), file.asOf, sourceFile), asOf: file.asOf }
+}
+
+/** Downloads and parses every cycle's files, with no transaction open (see PhasedJob in lib/db.ts). */
+export async function prepare(): Promise<Prepared[]> {
+  const prepared: Prepared[] = []
   for (const cycle of cycles()) {
-    const file = await download(bulkUrl(cycle, 'weball'))
-    const sourceFile = `weball${String(cycle).slice(2)}`
-    prepared.push({ cycle, sourceFile, records: toSummaries(unzipText(file.body), file.asOf, sourceFile), asOf: file.asOf })
+    prepared.push({
+      cycle,
+      candidates: await summaryFile(cycle, 'weball', toSummaries),
+      committees: await summaryFile(cycle, 'webk', toCommitteeSummaries)
+    })
   }
   return prepared
 }
 
-export async function load(db: Db, prepared: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
+export async function load(db: Db, prepared: Prepared[]): Promise<JobResult> {
   let rows = 0
   let asOf: string | null = null
-  for (const { cycle, sourceFile, records, asOf: fileAsOf } of prepared) {
-    const written = await loadSummaries(db, cycle, records)
-    console.log(`fec-summaries: ${cycle}: ${records.length} candidates in ${sourceFile}, ${written} linked to people`)
-    rows += written
-    if (!asOf || fileAsOf > asOf) asOf = fileAsOf
+  for (const { cycle, candidates, committees } of prepared) {
+    const people = await loadSummaries(db, cycle, candidates.records)
+    const filers = await loadCommitteeSummaries(db, cycle, committees.records)
+    console.log(`fec-summaries: ${cycle}: ${candidates.records.length} candidates in ${candidates.sourceFile}, ${people} linked to people; `
+      + `${committees.records.length} committees in ${committees.sourceFile}, ${filers} on file`)
+    rows += people + filers
+    for (const date of [candidates.asOf, committees.asOf]) if (!asOf || date > asOf) asOf = date
   }
   return { rows, asOf }
 }
