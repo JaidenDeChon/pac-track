@@ -202,6 +202,10 @@ export interface Source {
   asOf: string
 }
 
+/** Whether a memo says the gift was earmarked ("EARMARKED BY JANE DOE"), as a DuckDB expression over `col`. */
+export const earmarkMemoSql = (col: string) => `(regexp_matches(upper(coalesce(${col}, '')), 'EARMARK|EARMK|ERMK')
+  and not regexp_matches(upper(coalesce(${col}, '')), 'NOT EARMARK|NON-?EARMARK'))`
+
 /** Figures of rules 9-11, each a column pair (amount, count) in recipient_cycle_totals. */
 export const OTHER_FIGURES = ['candidate_contributions', 'candidate_loans', 'candidate_loan_repayments', 'jfc_transfers', 'coordinated_party', 'own_committee_transfers'] as const
 
@@ -429,8 +433,7 @@ export async function computeCycle(duck: DuckDBConnection, indiv: string, pas2: 
     where p.transaction_tp in ('24K', '24Z', '24P')
       and coalesce(p.memo_cd, '') <> 'X'
       and p.transaction_amt is not null
-      and not (regexp_matches(upper(coalesce(p.memo_text, '')), 'EARMARK|EARMK|ERMK')
-        and not regexp_matches(upper(coalesce(p.memo_text, '')), 'NOT EARMARK|NON-?EARMARK'))
+      and not ${earmarkMemoSql('p.memo_text')}
     qualify p.tran_id is null or row_number() over (
       partition by p.cmte_id, p.tran_id, p.transaction_tp, p.other_id, p.transaction_dt, p.transaction_amt
       order by p.file_num desc nulls last, p.sub_id desc) = 1`)
