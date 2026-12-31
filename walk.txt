@@ -1,0 +1,28 @@
+desktop before record ["U.S. REPRESENTATIVE, NORTH DAKOTA'S NANTH DISTRICT","U.S. Representative, North Dakota's NaNth district","U.S. House, ND-at-large, 2026","No campaign finance filings on file for 2026. "] "Julie Fedorchak, U.S. Representative, North Dakota's NaNth district: campaign money by source, with FEC filing IDs and data dates."
+desktop before race ["ND-at-large","U.S. HOUSE · ND AT LARGE · 2026","North Dakota at large"] "North Dakota at large, 2026: 3 candidates side by side, campaign money by source and outside spending, with FEC filing IDs and data dates."
+desktop before donor [] "Herbalife International Inc. PAC: contributions to candidates and outside spending, with FEC filing IDs and data dates."
+no seat shown locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.
+Call log:
+  - waiting for locator('section[aria-labelledby=h-recip] :text-matches("at.large", "i")').last()
+
+desktop after record ["U.S. REPRESENTATIVE, NORTH DAKOTA AT LARGE","U.S. Representative, North Dakota at large","U.S. House, ND at large, 2026","No campaign finance filings on file for 2026. "] "Julie Fedorchak, U.S. Representative, North Dakota at large: campaign money by source, with FEC filing IDs and data dates."
+desktop after race ["U.S. HOUSE · ND AT LARGE · 2026","North Dakota at large"] "North Dakota at large, 2026: 3 candidates side by side, campaign money by source and outside spending, with FEC filing IDs and data dates."
+desktop after donor [] "Herbalife International Inc. PAC: contributions to candidates and outside spending, with FEC filing IDs and data dates."
+no seat shown locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.
+Call log:
+  - waiting for locator('section[aria-labelledby=h-recip] :text-matches("at.large", "i")').last()
+
+phone before record ["U.S. REPRESENTATIVE, NORTH DAKOTA'S NANTH DISTRICT","U.S. Representative, North Dakota's NaNth district","U.S. House, ND-at-large, 2026","No campaign finance filings on file for 2026. "] "Julie Fedorchak, U.S. Representative, North Dakota's NaNth district: campaign money by source, with FEC filing IDs and data dates."
+phone before race ["ND-at-large","U.S. HOUSE · ND AT LARGE · 2026","North Dakota at large"] "North Dakota at large, 2026: 3 candidates side by side, campaign money by source and outside spending, with FEC filing IDs and data dates."
+phone before donor [] "Herbalife International Inc. PAC: contributions to candidates and outside spending, with FEC filing IDs and data dates."
+no seat shown locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.
+Call log:
+  - waiting for locator('section[aria-labelledby=h-recip] :text-matches("at.large", "i")').last()
+
+phone after record ["U.S. REPRESENTATIVE, NORTH DAKOTA AT LARGE","U.S. Representative, North Dakota at large","U.S. House, ND at large, 2026","No campaign finance filings on file for 2026. "] "Julie Fedorchak, U.S. Representative, North Dakota at large: campaign money by source, with FEC filing IDs and data dates."
+phone after race ["U.S. HOUSE · ND AT LARGE · 2026","North Dakota at large"] "North Dakota at large, 2026: 3 candidates side by side, campaign money by source and outside spending, with FEC filing IDs and data dates."
+phone after donor [] "Herbalife International Inc. PAC: contributions to candidates and outside spending, with FEC filing IDs and data dates."
+no seat shown locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.
+Call log:
+  - waiting for locator('section[aria-labelledby=h-recip] :text-matches("at.large", "i")').last()
+
