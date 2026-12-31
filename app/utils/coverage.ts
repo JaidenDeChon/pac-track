@@ -104,7 +104,7 @@ export const COVERAGE_SOURCES: CoverageSource[] = [
     url: 'https://api.congress.gov/',
     covers: 'Bills, CRS summaries, CBO cost estimates',
     jurisdiction: 'Federal',
-    cycles: '119th Congress'
+    cycles: 'Since the 119th Congress (2025)'
   },
   {
     jobs: ['congress-votes'],
@@ -113,7 +113,7 @@ export const COVERAGE_SOURCES: CoverageSource[] = [
     url: 'https://api.congress.gov/',
     covers: 'House and Senate roll calls and member votes',
     jurisdiction: 'Federal',
-    cycles: '119th Congress'
+    cycles: 'Since the 119th Congress (2025)'
   },
   {
     jobs: ['lda'],
@@ -131,7 +131,7 @@ export const COVERAGE_SOURCES: CoverageSource[] = [
     url: 'https://www.census.gov/geographies/reference-files.html',
     covers: 'Which districts each ZIP code area is in, for the ZIP code lookup',
     jurisdiction: 'Federal',
-    cycles: '119th Congress'
+    cycles: 'Current and next Congress'
   },
   {
     jobs: ['az-contributions'],
