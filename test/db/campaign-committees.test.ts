@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { campaignReport } from '../../app/utils/money'
 import { addCommittees, committeeLinks, hasRepeatedCycle, type CommitteeLink } from '../../server/utils/campaignCommittees'
 import { sqlQuery } from '../../server/utils/tables'
-import type { CampaignSummary, OfficialRecord } from '../../shared/types/official'
+import type { LinkedCampaignSummary, OfficialRecord } from '../../shared/types/official'
 import { createTestDb } from './harness'
 
 // Made-up candidates with two FEC candidate IDs, read as the site reads them, with the public key's access.
@@ -26,7 +26,7 @@ async function asAnon<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function summariesOf(slug: string): Promise<CampaignSummary[]> {
+async function summariesOf(slug: string): Promise<LinkedCampaignSummary[]> {
   return await asAnon(async () => {
     const { rows } = await db.query('select public.official_record($1, 2026::smallint) as r', [slug])
     const { summaries } = rows[0].r as OfficialRecord

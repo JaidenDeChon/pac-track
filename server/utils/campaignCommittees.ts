@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { CampaignSummary } from '#shared/types/official'
+import type { LinkedCampaignSummary } from '#shared/types/official'
 import type { TableRead } from './tables'
 
 /** Principal (P) and authorized (A) campaign committees: the ones an FEC candidate's report totals cover. */
@@ -16,7 +16,7 @@ export interface CommitteeLink {
 
 interface Campaigner {
   slug: string
-  summaries: CampaignSummary[]
+  summaries: LinkedCampaignSummary[]
 }
 
 /** The campaign committees of these people, with the FEC candidate IDs each one stands behind. */
@@ -32,11 +32,11 @@ export const committeeLinks = (slugs: string[]): TableRead => ({
 })
 
 /** Whether any cycle has more than one report, so the reports could be one campaign's. */
-export function hasRepeatedCycle(summaries: CampaignSummary[]): boolean {
+export function hasRepeatedCycle(summaries: LinkedCampaignSummary[]): boolean {
   return new Set(summaries.map(s => s.cycle)).size < summaries.length
 }
 
-export function addCommittees(summaries: CampaignSummary[], links: CommitteeLink[]): void {
+export function addCommittees(summaries: LinkedCampaignSummary[], links: CommitteeLink[]): void {
   for (const s of summaries) {
     s.committee_ids = links
       .filter(l => l.cycle === s.cycle && l.fec_candidate_ids.includes(s.fec_candidate_id))

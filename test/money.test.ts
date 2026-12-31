@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CampaignSummary, CommitteeDonor } from '../shared/types/official'
+import type { CommitteeDonor, LinkedCampaignSummary } from '../shared/types/official'
 import {
   campaignReport, compactUsd, donutPaths, formatShare, mapBin, mapThresholds, pacSlices, signedUsd, sumUsd
 } from '../app/utils/money'
@@ -50,7 +50,7 @@ describe('pacSlices', () => {
   })
 })
 
-const summary = (over: Partial<CampaignSummary>): CampaignSummary => ({
+const summary = (over: Partial<LinkedCampaignSummary>): LinkedCampaignSummary => ({
   cycle: 2026, fec_candidate_id: 'S4AZ00139', coverage_end_on: '2026-09-30', receipts: 1000,
   individual_contributions: 600, committee_contributions: 300, party_contributions: 0,
   candidate_contributions: 0, candidate_loans: 0, other_loans: 0, transfers_from_authorized: 50,

@@ -53,11 +53,6 @@ export interface OfficialCommittee {
 export interface CampaignSummary {
   cycle: number
   fec_candidate_id: string
-  /**
-   * Campaign committees the FEC links to this candidate ID in the cycle. Empty when it links none. Set only for a
-   * person with more than one report in a cycle (server/utils/campaignCommittees.ts).
-   */
-  committee_ids?: string[]
   coverage_end_on: string | null
   receipts: number
   individual_contributions: number
@@ -75,6 +70,15 @@ export interface CampaignSummary {
   debts: number
   as_of: string
   source_file: string
+}
+
+/** A campaign summary as the site's API returns it. */
+export interface LinkedCampaignSummary extends CampaignSummary {
+  /**
+   * Campaign committees the FEC links to this candidate ID in the cycle. Empty when it links none. Set only for a
+   * person with more than one report in a cycle (server/utils/campaignCommittees.ts).
+   */
+  committee_ids?: string[]
 }
 
 /** One jurisdiction's per-kind figures. A null *_as_of means that kind is not loaded. */
@@ -231,7 +235,7 @@ export interface OfficialRecord {
   ids: PersonId[]
   doubts: LinkDoubtRow[]
   committees: OfficialCommittee[]
-  summaries: CampaignSummary[]
+  summaries: LinkedCampaignSummary[]
   money: JurisdictionMoney[]
 }
 

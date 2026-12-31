@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CampaignSummary } from '../shared/types/official'
+import type { LinkedCampaignSummary } from '../shared/types/official'
 import { committeeLinks, nameCampaignCommittees } from '../server/utils/campaignCommittees'
 import { restQuery } from '../server/utils/tables'
 
@@ -16,7 +16,7 @@ describe('committeeLinks', () => {
 
 describe('nameCampaignCommittees', () => {
   const event = {} as H3Event
-  const report = (fec_candidate_id: string, cycle = 2026) => ({ fec_candidate_id, cycle }) as CampaignSummary
+  const report = (fec_candidate_id: string, cycle = 2026) => ({ fec_candidate_id, cycle }) as LinkedCampaignSummary
   const twoReports = () => ({ slug: 'ruben-gallego', summaries: [report('H4AZ07043'), report('S4AZ00139')] })
 
   afterEach(() => {
