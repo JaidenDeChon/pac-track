@@ -138,10 +138,12 @@ const sharesFigure = (a: CampaignSummary, b: CampaignSummary) =>
  * the link of an ID the person no longer runs under and still lists the report there, so when either ID has no
  * committee the reports' amounts decide.
  */
-export function isSameCampaign(a: CampaignSummary, b: CampaignSummary): boolean {
+function isSameCampaign(a: CampaignSummary, b: CampaignSummary): boolean {
   if (a.cycle !== b.cycle) return false
-  if (!a.committee_ids?.length || !b.committee_ids?.length) return sharesFigure(a, b)
-  return a.committee_ids.some(id => b.committee_ids!.includes(id))
+  const committees = a.committee_ids
+  const others = b.committee_ids
+  if (!committees?.length || !others?.length) return sharesFigure(a, b)
+  return committees.some(id => others.includes(id))
 }
 
 /**
