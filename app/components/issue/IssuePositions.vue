@@ -11,7 +11,7 @@
  */
 import type { IssuePage, IssueTag } from '#shared/types/issue'
 import { formatDate, formatUsd } from '~/utils/format'
-import { committeeName } from '~/utils/issue'
+import { CHAMBER, committeeName } from '~/utils/issue'
 
 const props = defineProps<{ page: IssuePage }>()
 const route = useRoute()
@@ -26,7 +26,10 @@ function pacGiving(t: IssueTag) {
     return m ? { id: c.committeeId, name: committeeName(props.page, c.committeeId), yea: m.yea, nay: m.nay } : null
   }).filter(r => !!r && (r.yea.amount || r.nay.amount))
 }
-const chamberWord = (t: IssueTag) => (props.page.bills.find(b => b.key === t.bill)?.moneyChamber === 'house' ? 'representatives' : 'senators')
+const chamberWord = (t: IssueTag) => {
+  const chamber = props.page.bills.find(b => b.key === t.bill)?.moneyChamber
+  return chamber ? CHAMBER[chamber].members : ''
+}
 const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.moneyFile }])
 
 const billOf = (key: string) => props.page.bills.find(b => b.key === key)
@@ -117,10 +120,10 @@ const rechecking = (t: IssueTag) => t.verification !== 'confirmed'
               </div>
             </td>
             <td class="px-4 py-3">
-              <span
-                class="mr-1.5 inline-block rounded-sm px-1.5 text-xs font-semibold"
-                :class="t.stance === 'supports' ? 'bg-(--pt-success-tint)' : 'bg-(--pt-critical-tint)'"
-              >{{ t.stance === 'supports' ? 'Supports' : 'Opposes' }}</span>
+              <IssueStancePill
+                class="mr-1.5"
+                :stance="t.stance"
+              />
               <span class="font-mono text-xs">{{ billOf(t.bill)?.number }}</span>
               <div class="text-xs text-toned">
                 {{ billOf(t.bill)?.title }}

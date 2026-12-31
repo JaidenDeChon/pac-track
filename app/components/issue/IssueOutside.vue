@@ -6,6 +6,7 @@
  */
 import type { IssueOutsideRow, IssuePage } from '#shared/types/issue'
 import type { Column } from '~/components/record/DataTable.vue'
+import type { IssueBarRow } from '~/components/issue/IssueBarRows.vue'
 import { formatUsd } from '~/utils/format'
 import { compactUsd, sumUsd } from '~/utils/money'
 import { candidateName, committeeName, raceOf } from '~/utils/issue'
@@ -19,7 +20,15 @@ const totals = computed(() => ({
   opposing: sumUsd(props.page.data.committees.map(c => c.opposing))
 }))
 const rows = computed(() => props.page.data.outside.filter(r => r.kind === kind.value).sort((a, b) => b.amount - a.amount))
-const max = computed(() => rows.value[0]?.amount ?? 1)
+/** Rows shown as bars; the rest are in the table. */
+const TOP_ROWS = 8
+const topRows = computed<IssueBarRow[]>(() => rows.value.slice(0, TOP_ROWS).map(r => ({
+  key: `${r.committeeId}-${r.candidateId}`,
+  name: candidateName(r.name),
+  party: r.party,
+  sub: `${raceOf(r)} · ${committeeName(props.page, r.committeeId)}`,
+  amount: r.amount
+})))
 const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.moneyFile }])
 const columns: Column<IssueOutsideRow>[] = [
   { key: 'name', label: 'Candidate', text: r => candidateName(r.name) },
@@ -63,31 +72,12 @@ const columns: Column<IssueOutsideRow>[] = [
       </UFieldGroup>
     </div>
     <div class="card">
-      <ol
+      <IssueBarRows
         v-if="rows.length"
-        class="grid gap-2"
-      >
-        <li
-          v-for="r in rows.slice(0, 8)"
-          :key="`${r.committeeId}-${r.candidateId}`"
-          class="grid items-center gap-x-3 text-sm grid-cols-[minmax(0,1fr)_auto] gap-y-1 sm:grid-cols-[minmax(0,18em)_minmax(0,1fr)_5em]"
-        >
-          <span class="min-w-0">
-            <span class="flex items-center gap-1.5">
-              <span class="truncate font-medium">{{ candidateName(r.name) }}</span>
-              <PartyChip :party="r.party" />
-            </span>
-            <small class="block truncate text-xs text-muted">{{ raceOf(r) }} · {{ committeeName(page, r.committeeId) }}</small>
-          </span>
-          <span class="col-span-full row-start-2 h-2.5 rounded-[3px] bg-elevated sm:col-span-1 sm:row-start-auto">
-            <span
-              class="block h-full rounded-[3px] bg-(--pt-chart-2)"
-              :style="{ width: `${(r.amount / max) * 100}%` }"
-            />
-          </span>
-          <b class="text-right font-semibold whitespace-nowrap">{{ compactUsd(r.amount) }}</b>
-        </li>
-      </ol>
+        :rows="topRows"
+        color="var(--pt-chart-2)"
+        wide
+      />
       <p
         v-else
         class="text-sm text-muted"

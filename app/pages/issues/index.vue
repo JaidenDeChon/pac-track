@@ -4,11 +4,10 @@
  * Pew rank order, and the next tier under "More issues".
  */
 import type { Issue } from '~/utils/issues'
-import { ISSUES, MORE_ISSUES, officialName } from '~/utils/issues'
+import { ISSUES, issueRank, MORE_ISSUES, officialName } from '~/utils/issues'
 
 const { settings } = useSettings()
 const mine = computed(() => settings.value.issues.map(s => ISSUES.find(i => i.slug === s)).filter(i => !!i))
-const rankOf = (slug: string) => ISSUES.findIndex(i => i.slug === slug) + 1
 const { ownName, displayName } = useIssueNames()
 /** The official name, shown under the card's name only when the reader renamed the issue. */
 const officialUnder = (i: Issue) => (ownName(i.slug) ? officialName(i) : null)
@@ -54,7 +53,7 @@ useSeoMeta({
           :slug="i.slug"
           :name="displayName(i)"
           :official="officialUnder(i)"
-          :rank="rankOf(i.slug)"
+          :rank="issueRank(i.slug)"
           tracked
         />
       </div>

@@ -45,12 +45,16 @@ const tracked = computed(() => settings.value.issues.includes(slug.value))
 const full = computed(() => !tracked.value && settings.value.issues.length >= MAX_ISSUES)
 /** Only the v1 lenses can be a reader's issue for now (settings keep v1 slugs only). */
 const trackable = computed(() => rank.value !== null)
+const fullReason = `You follow ${MAX_ISSUES} issues. Remove one in Settings to add this one.`
+const fullReasonId = useId()
 
 function toggle() {
   if (tracked.value) save({ issues: settings.value.issues.filter(s => s !== slug.value) })
   else if (!full.value) save({ issues: [...settings.value.issues, slug.value] })
 }
 
+/** How long the Share button shows 'Link copied' after copying. */
+const COPIED_MS = 2000
 const copied = ref(false)
 async function share() {
   const url = window.location.href
@@ -59,7 +63,7 @@ async function share() {
     else {
       await navigator.clipboard.writeText(url)
       copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
+      setTimeout(() => (copied.value = false), COPIED_MS)
     }
   } catch {
     // Dismissed share sheet or blocked clipboard: nothing to do.
@@ -195,7 +199,7 @@ async function share() {
       <div class="flex items-center gap-1">
         <UTooltip
           v-if="trackable"
-          :text="full ? `You follow ${MAX_ISSUES} issues. Remove one in Settings to add this one.` : undefined"
+          :text="full ? fullReason : undefined"
           :disabled="!full"
         >
           <UButton
@@ -204,10 +208,16 @@ async function share() {
             :color="tracked ? 'primary' : 'neutral'"
             :variant="tracked ? 'soft' : 'outline'"
             :aria-pressed="tracked"
-            :disabled="full"
+            :aria-disabled="full || undefined"
+            :aria-describedby="full ? fullReasonId : undefined"
             @click="toggle"
           />
         </UTooltip>
+        <span
+          v-if="trackable && full"
+          :id="fullReasonId"
+          class="sr-only"
+        >{{ fullReason }}</span>
         <UButton
           :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
           color="neutral"
@@ -217,6 +227,10 @@ async function share() {
           :title="copied ? 'Link copied' : 'Share'"
           @click="share"
         />
+        <span
+          class="sr-only"
+          aria-live="polite"
+        >{{ copied ? 'Link copied' : '' }}</span>
       </div>
     </div>
   </div>

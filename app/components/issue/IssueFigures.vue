@@ -7,18 +7,12 @@
 import type { IssuePage } from '#shared/types/issue'
 import { formatUsd } from '~/utils/format'
 import { compactUsd } from '~/utils/money'
-import { sideOf, groupOfCommittee } from '~/utils/issue'
+import { directBySide } from '~/utils/issue'
 
 const props = defineProps<{ page: IssuePage }>()
 
 const anchor = computed(() => props.page.bills.find(b => b.key === props.page.anchorBill)!)
-const committees = computed(() => props.page.data.committees)
-const sideTotal = (side: 'favor' | 'opposed') => committees.value
-  .filter((c) => {
-    const g = groupOfCommittee(props.page, c.committeeId)
-    return g && sideOf(props.page, g.key) === side
-  })
-  .reduce((s, c) => s + c.direct, 0)
+const totals = computed(() => ({ favor: directBySide(props.page, 'favor'), opposed: directBySide(props.page, 'opposed') }))
 const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.moneyFile }])
 
 const groups = computed(() => new Set(props.page.tags.map(t => t.group)).size)
@@ -29,10 +23,10 @@ const cells = computed(() => [
     note: 'Bills filed under this issue that have at least one position checked against its source.', stamps: [] },
   { key: 'groups', label: 'Groups with positions', value: String(groups.value), sub: 'Checked against sources',
     note: 'Organizations with at least one position, checked against its source, on a bill in this issue. Each position links to its source.', stamps: [] },
-  { key: 'favor', label: `From PACs of groups in favor of ${anchor.value.number}`, value: compactUsd(sideTotal('favor')), sub: `Direct to candidates, ${props.page.cycle}`,
-    note: `Direct contributions to candidates from the PACs of groups whose own statements support ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(sideTotal('favor'))}.`, stamps: stamp.value },
-  { key: 'opposed', label: `From PACs of groups opposed to ${anchor.value.number}`, value: compactUsd(sideTotal('opposed')), sub: `Direct to candidates, ${props.page.cycle}`,
-    note: `Direct contributions to candidates from the PACs of groups whose own statements oppose ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(sideTotal('opposed'))}.`, stamps: stamp.value }
+  { key: 'favor', label: `From PACs of groups in favor of ${anchor.value.number}`, value: compactUsd(totals.value.favor), sub: `Direct to candidates, ${props.page.cycle}`,
+    note: `Direct contributions to candidates from the PACs of groups whose own statements support ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(totals.value.favor)}.`, stamps: stamp.value },
+  { key: 'opposed', label: `From PACs of groups opposed to ${anchor.value.number}`, value: compactUsd(totals.value.opposed), sub: `Direct to candidates, ${props.page.cycle}`,
+    note: `Direct contributions to candidates from the PACs of groups whose own statements oppose ${anchor.value.number}, net of refunds. The statement is the group's, not the PAC's. ${formatUsd(totals.value.opposed)}.`, stamps: stamp.value }
 ])
 </script>
 

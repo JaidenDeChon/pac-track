@@ -10,7 +10,7 @@ import type { Column } from '~/components/record/DataTable.vue'
 import { formatDate, formatUsd } from '~/utils/format'
 import { compactUsd } from '~/utils/money'
 import { stateName } from '~/utils/states'
-import { tagsFor } from '~/utils/issue'
+import { CHAMBER, type Chamber, membersFor, tagsFor } from '~/utils/issue'
 
 const props = defineProps<{
   page: IssuePage
@@ -36,15 +36,16 @@ function onScroll() {
 const groupName = (key: string) => props.page.groups.find(g => g.key === key)?.name ?? key
 const pacsOf = (key: string) => props.page.groups.find(g => g.key === key)?.committees ?? []
 
-const chamberName = (c: string) => (c === 'senate' ? 'Senate' : 'House')
-const memberWord = (b: IssueBill) => (b.moneyChamber === 'senate' ? 'senators' : 'representatives')
-const members = computed(() => props.page.data.senators)
+const chamberName = (c: Chamber) => CHAMBER[c].name
+const memberWord = (b: IssueBill) => (b.moneyChamber ? CHAMBER[b.moneyChamber].members : '')
+const membersOf = (b: IssueBill) => (b.moneyChamber ? membersFor(props.page, b.moneyChamber) : [])
 
 const VOTE_LABEL: Record<VoteCast, string> = { yea: 'Voted for', nay: 'Voted against', not_voting: 'Did not vote' }
 function voteRows(b: IssueBill) {
   if (!b.moneyChamber || !b.votes.length) return []
+  const members = membersOf(b)
   return (['yea', 'nay', 'not_voting'] as VoteCast[]).map((v) => {
-    const ms = members.value.filter(m => m.vote === v)
+    const ms = members.filter(m => m.vote === v)
     return {
       vote: v,
       label: VOTE_LABEL[v],
@@ -221,10 +222,7 @@ const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.m
                       Group's statement
                     </p>
                     <p>
-                      <span
-                        class="inline-block rounded-sm px-1.5 text-xs font-semibold"
-                        :class="t.stance === 'supports' ? 'bg-(--pt-success-tint)' : 'bg-(--pt-critical-tint)'"
-                      >{{ t.stance === 'supports' ? 'Supports' : 'Opposes' }}</span>
+                      <IssueStancePill :stance="t.stance" />
                       {{ b.number }}, {{ b.title }}.
                     </p>
                     <blockquote
@@ -252,9 +250,9 @@ const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.m
             </div>
             <p
               v-else
-              class="mt-2 text-sm text-muted"
+              class="mt-2 text-sm text-toned"
             >
-              —
+              <span aria-hidden="true">—</span><span class="sr-only">No group</span>
             </p>
           </div>
         </div>
@@ -276,7 +274,7 @@ const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.m
             >
               <RecordDataTable
                 :columns="columns"
-                :rows="members"
+                :rows="membersOf(b)"
                 caption="Members, their votes, and direct contributions from each side's PACs"
                 initial-sort="fromOpposed"
                 :row-key="m => m.bioguide"

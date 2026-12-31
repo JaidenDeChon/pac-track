@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { candidateName, committeeName, issueCounts, issuePage, raceOf, sideOf, tagsFor } from '../app/utils/issue'
-import { ALL_ISSUES, emptyIssueNames, issueRank, MAX_ISSUE_NAME, MORE_ISSUES, officialName, parseIssueNames, shouldAskAboutName } from '../app/utils/issues'
+import { candidateName, committeeName, directBySide, issueCounts, issuePage, membersFor, raceOf, sideOf, tagsFor } from '../app/utils/issue'
+import { ALL_ISSUES, answeredRecord, emptyIssueNames, issueRank, MAX_ISSUE_NAME, MORE_ISSUES, officialName, parseIssueNames, renamedRecord, shouldAskAboutName } from '../app/utils/issues'
 
 const page = issuePage('gun-policy')!
 
@@ -106,5 +106,61 @@ describe('gun policy fixture', () => {
     const vote = page.bills[0]!.votes.find(v => v.chamber === 'senate')!
     expect(yea).toBeLessThanOrEqual(vote.yea)
     expect(nay).toBeLessThanOrEqual(vote.nay)
+  })
+})
+
+describe('issue names: rename, revert and answer', () => {
+  const NOW = '2026-12-31T00:00:00.000Z'
+  const gun = ALL_ISSUES.find(i => i.slug === 'gun-policy')!
+  const topic = { slug: 'gun-policy', name: 'Gun policy', recommended: 'Firearms' }
+
+  it('saves a trimmed name and keeps other issues', () => {
+    const start = renamedRecord(emptyIssueNames(), ALL_ISSUES.find(i => i.slug === 'housing')!, 'Rent', NOW)
+    const next = renamedRecord(start, gun, '  Guns  ', NOW)
+    expect(next.names['gun-policy']).toEqual({ name: 'Guns', updatedAt: NOW })
+    expect(next.names.housing?.name).toBe('Rent')
+  })
+
+  it('reverts on a blank name or the official name', () => {
+    const named = renamedRecord(emptyIssueNames(), gun, 'Guns', NOW)
+    expect(renamedRecord(named, gun, '   ', NOW).names['gun-policy']).toBeUndefined()
+    expect(renamedRecord(named, gun, officialName(gun), NOW).names['gun-policy']).toBeUndefined()
+  })
+
+  it('records "used" and switches to the recommended name', () => {
+    const own = renamedRecord(emptyIssueNames(), topic, 'My guns topic', NOW)
+    const next = answeredRecord(own, topic, 'used', NOW)
+    expect(next.names['gun-policy']?.name).toBe('Firearms')
+    expect(next.choices['gun-policy']).toEqual({ recommended: 'Firearms', answer: 'used', decidedAt: NOW })
+    expect(shouldAskAboutName(next, topic)).toBe(false)
+  })
+
+  it('records "kept" and leaves the reader\'s name', () => {
+    const own = renamedRecord(emptyIssueNames(), topic, 'My guns topic', NOW)
+    const next = answeredRecord(own, topic, 'kept', NOW)
+    expect(next.names['gun-policy']?.name).toBe('My guns topic')
+    expect(next.choices['gun-policy']?.answer).toBe('kept')
+    expect(shouldAskAboutName(next, topic)).toBe(false)
+  })
+
+  it('changes nothing when there is no recommendation', () => {
+    const own = renamedRecord(emptyIssueNames(), gun, 'Guns', NOW)
+    expect(answeredRecord(own, gun, 'used', NOW)).toBe(own)
+  })
+})
+
+describe('issue money and chambers', () => {
+  const page = issuePage('gun-policy')!
+  it('sums direct money per side of the anchor bill only', () => {
+    const favor = directBySide(page, 'favor')
+    const opposed = directBySide(page, 'opposed')
+    expect(favor).toBeGreaterThan(0)
+    expect(opposed).toBeGreaterThan(0)
+    const nra = page.data.committees.find(c => c.committeeId === 'C00053553')!
+    expect(opposed).toBeGreaterThanOrEqual(nra.direct)
+  })
+  it('has senators on file and no House members yet', () => {
+    expect(membersFor(page, 'senate').length).toBeGreaterThan(0)
+    expect(membersFor(page, 'house')).toEqual([])
   })
 })

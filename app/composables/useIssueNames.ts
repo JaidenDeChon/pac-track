@@ -1,5 +1,5 @@
 import type { Issue, IssueNamesRecord } from '~/utils/issues'
-import { cleanIssueName, emptyIssueNames, ISSUE_NAMES_KEY, officialName, parseIssueNames, shouldAskAboutName } from '~/utils/issues'
+import { answeredRecord, emptyIssueNames, ISSUE_NAMES_KEY, officialName, parseIssueNames, renamedRecord, shouldAskAboutName } from '~/utils/issues'
 
 /**
  * Readers' own names for issues, saved in the browser's local storage for now (no accounts yet).
@@ -35,12 +35,7 @@ export function useIssueNames() {
 
   /** Renames an issue for this reader. A blank name or the official name itself reverts it. */
   function rename(issue: Issue, name: string) {
-    const clean = cleanIssueName(name)
-    const rest = Object.fromEntries(Object.entries(record.value.names).filter(([slug]) => slug !== issue.slug))
-    const names = !clean || clean === officialName(issue)
-      ? rest
-      : { ...rest, [issue.slug]: { name: clean, updatedAt: new Date().toISOString() } }
-    persist({ ...record.value, names })
+    persist(renamedRecord(record.value, issue, name, new Date().toISOString()))
   }
 
   function revert(issue: Issue) {
@@ -52,12 +47,7 @@ export function useIssueNames() {
 
   /** Records the reader's answer; "used" also switches their name to the recommended one. */
   function answerRecommended(issue: Issue, answer: 'used' | 'kept') {
-    if (!issue.recommended) return
-    if (answer === 'used') rename(issue, issue.recommended)
-    persist({
-      ...record.value,
-      choices: { ...record.value.choices, [issue.slug]: { recommended: issue.recommended, answer, decidedAt: new Date().toISOString() } }
-    })
+    persist(answeredRecord(record.value, issue, answer, new Date().toISOString()))
   }
 
   return { ownName, displayName, rename, revert, askAboutName, answerRecommended }

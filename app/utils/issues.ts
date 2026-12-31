@@ -141,3 +141,20 @@ export function parseIssueNames(raw: string | null | undefined): IssueNamesRecor
   }
   return { version: ISSUE_NAMES_VERSION, names, choices }
 }
+
+/** The names record after a reader renames an issue. A blank name or the official name itself reverts it. */
+export function renamedRecord(record: IssueNamesRecord, issue: Issue, name: string, now: string): IssueNamesRecord {
+  const clean = cleanIssueName(name)
+  const rest = Object.fromEntries(Object.entries(record.names).filter(([slug]) => slug !== issue.slug))
+  const names = !clean || clean === officialName(issue)
+    ? rest
+    : { ...rest, [issue.slug]: { name: clean, updatedAt: now } }
+  return { ...record, names }
+}
+
+/** The names record after a reader answers a recommended name; "used" also switches their name to it. */
+export function answeredRecord(record: IssueNamesRecord, issue: Issue, answer: IssueNameChoice['answer'], now: string): IssueNamesRecord {
+  if (!issue.recommended) return record
+  const base = answer === 'used' ? renamedRecord(record, issue, issue.recommended, now) : record
+  return { ...base, choices: { ...base.choices, [issue.slug]: { recommended: issue.recommended, answer, decidedAt: now } } }
+}

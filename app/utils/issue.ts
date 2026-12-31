@@ -1,5 +1,5 @@
 /* Helpers for the issue pages (docs/design-drafts/issues.md). */
-import type { IssueGroup, IssuePage, IssueRecipient, IssueTag, Side } from '#shared/types/issue'
+import type { IssueGroup, IssueMember, IssuePage, IssueRecipient, IssueTag, Side } from '#shared/types/issue'
 import { titleCaseName } from './record'
 import { GUN_POLICY } from './issue-fixtures/gun-policy'
 
@@ -64,3 +64,25 @@ export function tagsFor(page: IssuePage, bill: string, stance: IssueTag['stance'
 }
 
 export const SIDE_LABEL: Record<Side, string> = { favor: 'In favor', opposed: 'Opposed' }
+
+/** Direct contributions from the PACs of groups on one side of the anchor bill, summed per side only. */
+export function directBySide(page: IssuePage, side: Side): number {
+  return page.data.committees
+    .filter((c) => {
+      const g = groupOfCommittee(page, c.committeeId)
+      return g !== null && sideOf(page, g.key) === side
+    })
+    .reduce((sum, c) => sum + c.direct, 0)
+}
+
+export type Chamber = 'senate' | 'house'
+/** How each chamber and its members are named on the issue pages. */
+export const CHAMBER: Record<Chamber, { name: string, members: string }> = {
+  senate: { name: 'Senate', members: 'senators' },
+  house: { name: 'House', members: 'representatives' }
+}
+
+/** Members of the chamber whose money is shown next to a bill's votes. FIXTURE: only senators are on file. */
+export function membersFor(page: IssuePage, chamber: Chamber): IssueMember[] {
+  return chamber === 'senate' ? page.data.senators : []
+}

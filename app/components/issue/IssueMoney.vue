@@ -7,11 +7,12 @@
  */
 import type { IssuePage, IssueRecipient, Side } from '#shared/types/issue'
 import type { Column } from '~/components/record/DataTable.vue'
+import type { IssueBarRow } from '~/components/issue/IssueBarRows.vue'
 import type { DonutItem } from '~/components/record/MoneyDonut.vue'
 import { formatUsd } from '~/utils/format'
-import { compactUsd, formatShare, sumUsd } from '~/utils/money'
+import { CHART_PALETTE, compactUsd, formatShare, sumUsd } from '~/utils/money'
 import { stateName } from '~/utils/states'
-import { candidateName, committeeName, groupOfCommittee, raceOf, SIDE_LABEL, sideOf } from '~/utils/issue'
+import { candidateName, committeeName, directBySide, groupOfCommittee, raceOf, SIDE_LABEL, sideOf } from '~/utils/issue'
 
 const props = defineProps<{ page: IssuePage }>()
 
@@ -20,7 +21,6 @@ const sideHeading = (s: Side) => `PACs of groups ${s === 'favor' ? 'in favor of'
 const stamp = computed(() => [{ asOf: props.page.moneyAsOf, source: props.page.moneyFile }])
 
 /* Donut: one slice per PAC with direct contributions, favor side first. */
-const COLORS = ['var(--pt-chart-1)', 'var(--pt-chart-2)', 'var(--pt-chart-3)', 'var(--pt-chart-4)', 'var(--pt-chart-5)']
 const pacRows = computed(() => props.page.data.committees
   .filter(c => c.direct > 0)
   .map((c) => {
@@ -32,7 +32,7 @@ const donutItems = computed<DonutItem[]>(() => pacRows.value.map((r, i) => ({
   key: r.committeeId,
   label: r.name,
   amount: r.direct,
-  color: COLORS[i % COLORS.length]!,
+  color: CHART_PALETTE[i % CHART_PALETTE.length]!,
   note: `PAC of ${r.group} · ${r.recipients} candidates · ${r.committeeId}`,
   group: r.side ? sideHeading(r.side) : 'No position on this bill',
   short: r.group
@@ -50,7 +50,11 @@ const pacColumns = computed<Column<PacRow>[]>(() => [
 /* Top recipients and the map: one side at a time. */
 const side = ref<Side>('opposed')
 const recipients = computed(() => props.page.data.recipients[side.value])
-const sideTotal = computed(() => sumUsd(pacRows.value.filter(r => r.side === side.value).map(r => r.direct)))
+/** Recipients shown as bars; the rest are in the table. */
+const TOP_ROWS = 8
+const topRows = computed<IssueBarRow[]>(() => recipients.value.slice(0, TOP_ROWS)
+  .map(r => ({ key: r.candidateId, name: candidateName(r.name), party: r.party, sub: raceOf(r), amount: r.amount })))
+const sideTotal = computed(() => directBySide(props.page, side.value))
 const recipColumns: Column<IssueRecipient>[] = [
   { key: 'name', label: 'Candidate', text: r => candidateName(r.name) },
   { key: 'race', label: 'Race', text: r => raceOf(r), sort: r => raceOf(r), wide: true },
@@ -152,28 +156,10 @@ const stateColumns = computed<Column<StateRow>[]>(() => [
             @click="side = s"
           />
         </UFieldGroup>
-        <ol class="grid gap-2">
-          <li
-            v-for="r in recipients.slice(0, 8)"
-            :key="r.candidateId"
-            class="grid items-center gap-x-3 text-sm grid-cols-[minmax(0,1fr)_auto] gap-y-1 sm:grid-cols-[minmax(0,15em)_minmax(0,1fr)_5em]"
-          >
-            <span class="min-w-0">
-              <span class="flex items-center gap-1.5">
-                <span class="truncate font-medium">{{ candidateName(r.name) }}</span>
-                <PartyChip :party="r.party" />
-              </span>
-              <small class="block text-xs text-muted">{{ raceOf(r) }}</small>
-            </span>
-            <span class="col-span-full row-start-2 h-2.5 rounded-[3px] bg-elevated sm:col-span-1 sm:row-start-auto">
-              <span
-                class="block h-full rounded-[3px] bg-(--pt-chart-1)"
-                :style="{ width: `${Math.max(0, (r.amount / (recipients[0]?.amount || 1)) * 100)}%` }"
-              />
-            </span>
-            <b class="text-right font-semibold whitespace-nowrap">{{ compactUsd(r.amount) }}</b>
-          </li>
-        </ol>
+        <IssueBarRows
+          :rows="topRows"
+          color="var(--pt-chart-1)"
+        />
         <p class="mt-3 text-xs text-muted">
           {{ page.data.recipientCounts[side] }} candidates received {{ formatUsd(sideTotal) }} in all.
         </p>
