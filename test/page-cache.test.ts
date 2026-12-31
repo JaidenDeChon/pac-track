@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isSharedPage, SHARED_PAGE_HEADERS } from '../app/utils/pageCache'
+import { isSharedPage, pageCacheHeaders, SHARED_PAGE_HEADERS } from '../app/utils/pageCache'
 import { READER_PLACE_CACHE_CONTROL } from '../server/utils/cache'
 
 const APP = join(import.meta.dirname, '../app')
@@ -23,6 +23,21 @@ describe('isSharedPage', () => {
   it('keeps pages in the CDN only, not in browsers', () => {
     expect(SHARED_PAGE_HEADERS['Cache-Control']).toContain('max-age=0')
     expect(SHARED_PAGE_HEADERS['Netlify-CDN-Cache-Control']).toContain('s-maxage=')
+  })
+})
+
+describe('pageCacheHeaders', () => {
+  const drawn = { path: '/donors', status: 200, errors: [undefined, null] }
+
+  it('keeps a shared page that loaded whole', () => {
+    expect(pageCacheHeaders(drawn)).toEqual(SHARED_PAGE_HEADERS)
+  })
+
+  it('does not keep a page that failed, whole or in part, or one tied to a reader', () => {
+    expect(pageCacheHeaders({ ...drawn, errors: [undefined, new Error('The directory could not be loaded')] })).toBeNull()
+    expect(pageCacheHeaders({ ...drawn, status: 404 })).toBeNull()
+    expect(pageCacheHeaders({ ...drawn, status: 500 })).toBeNull()
+    expect(pageCacheHeaders({ ...drawn, path: '/report' })).toBeNull()
   })
 })
 

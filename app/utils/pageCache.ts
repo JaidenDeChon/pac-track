@@ -27,3 +27,20 @@ export const SHARED_PAGE_HEADERS = {
   'Cache-Control': BROWSER,
   'Netlify-CDN-Cache-Control': CDN
 }
+
+const OK = 200
+
+export interface DrawnPage {
+  path: string
+  status: number
+  /** What went wrong while the page was drawn, by request; undefined or null for the ones that worked. */
+  errors: readonly unknown[]
+}
+
+/**
+ * The headers for a page the server has drawn, or null for one the CDN must not keep: a page tied to one reader,
+ * or one that failed. A page can load with one section failed and still answer 200.
+ */
+export function pageCacheHeaders({ path, status, errors }: DrawnPage): typeof SHARED_PAGE_HEADERS | null {
+  return isSharedPage(path) && status === OK && !errors.some(Boolean) ? SHARED_PAGE_HEADERS : null
+}
