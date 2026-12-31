@@ -1,9 +1,14 @@
 import { BILL_LIST_FIELDS, type BillListItem, type BillPage } from '../types/bill'
 import { billHref, billSession } from './search'
 
+function pick<T, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> {
+  const out = {} as Pick<T, K>
+  for (const key of keys) out[key] = from[key]
+  return out
+}
+
 /** The fields of a bill that the bills index shows. */
-export const toBillListItem = (bill: BillPage) =>
-  Object.fromEntries(BILL_LIST_FIELDS.map(k => [k, bill[k]])) as unknown as BillListItem
+export const toBillListItem = (bill: BillPage): BillListItem => pick(bill, BILL_LIST_FIELDS)
 
 const place = (b: BillListItem) => ({ jurisdiction: b.jurisdiction, session: String(b.congress), slug: b.slug })
 

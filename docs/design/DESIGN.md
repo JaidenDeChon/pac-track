@@ -69,6 +69,17 @@ Mockup: [`mockups/app-shell.html`](mockups/app-shell.html).
 - **Sidebar**: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades · Compare. Icons and labels; the current page is an ink pill. The bottom of the sidebar holds the theme buttons (system, light, dark) and, on desktop, the collapse button. Collapsed, it shows icons only and the theme buttons stack (the choice is saved in the browser). Under 960px it becomes a slide-out drawer opened from a menu button. The drawer has its own header with a close button and the logo, in the same place as in the page header. The drawer slides in and the backdrop behind it fades in together, over 0.3s. With Reduce Motion on, both appear instantly. Both directions use `ease-in-out`. The closed drawer stays rendered just off screen (inert), so the slide starts on the first frame, and focus moves into it only after the slide ends.
 - **Footer**: Methodology · Coverage · Corrections · Terms · Privacy · Report an error (opens the form with the current page filled in), the license, and the FEC no-solicitation notice (`FecNotice`) on its own line.
 
+## Home page
+
+Route `/`. Two views of one page; a reader sees only theirs, from the first paint.
+
+- **First visit**: title, the large search field, then a **Your officials** card with the ZIP code field. A search or place lookup (`q` in the URL) shows its results in place of the card.
+- **With a saved ZIP code**: title "Your officials", the ZIP code as the eyebrow, and a **Change ZIP code** button whose popover changes or removes it.
+  - **District picker**, only when the ZIP code covers more than one House district: one row of buttons, "Not sure" (all of them, the default) and one per district with its share of the ZIP code's land. Until a district is picked, each representative's card says "1 of 2 possible". Picking moves the remaining cards into place over 0.3s.
+  - **One card per official**, senators first: initials with the party line, name, party chip and office; then **Newest votes**, **PACs and parties** and **Outside spending**, three rows each, with the data date beside each heading and the roll call or filing ID in each row's ⓘ. No totals.
+  - A seat with no one on file has a card that says so. A place with no senators has a line under the cards that says what its delegate can vote on.
+- Skeletons take the same space as what they stand for, including the number of cards the reader last saw.
+
 ## Race card
 
 Used on race pages, side by side. Order from top to bottom:
@@ -115,7 +126,7 @@ Mockup: [`mockups/donor.html`](mockups/donor.html). Opened from a PAC avatar, a 
 3. **Positions**: one block per reader issue, then "Other issues". Bills are snapping slides, as on the record page. Each slide shows the bill meta (with a "Re-checking" pill while a tag's source is being re-verified), the summary line led by a **Supports** or **Opposes** tag, and the cost line. The two boxes are **Voted for** and **Voted against**: the amount this PAC gave to recipients on each side, with up to three recipient avatars and a count. Tapping an avatar shows the person, party, office, their vote with the roll call, and what this PAC gave them, with its stamp. A bill with no floor vote shows a dash in both boxes.
 4. **Giving over time**: bars of direct contributions to candidates, monthly for 2026 and quarterly for Career. No action lane.
 5. **Top recipients**: Candidates (party chip and office under the name) or Outside spending (with a Supporting or Opposing tag).
-6. **Funded by**: Employers (individual contributions grouped by reported employer) or Committees (transfers in). Rows link to the donor's own page. Names of individual donors are not listed.
+6. **Funded by**: a strip of five separate amounts (From individuals, Via conduits, From organizations, From committees, Transfers in), each with its ⓘ, then the total receipts the committee reported as its own line. Two dropdowns at the top right of the content choose who gave (Individuals, Employers, Organizations, Committees) and the kind of money; it opens on the largest list. Ten bars, and up to 50 rows in **View as table**. Committees link to their own page. Individuals are named at $1,000 or more to the committee in the cycle, with name, occupation, employer, amount, dates and filing only. A House or Senate campaign committee shows a link to the candidate's record instead. A list with nothing to show says why.
 
 ## Officials directory
 

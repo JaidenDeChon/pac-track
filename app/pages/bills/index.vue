@@ -23,13 +23,13 @@ const { data: bills, error } = await useFetch<BillListItem[]>('/api/bills', { ke
       >
         <NuxtLink
           :to="billListHref(b)"
-          class="card flex min-h-11 items-center justify-between gap-3 py-3 no-underline hover:bg-elevated"
+          class="group card flex min-h-11 items-center justify-between gap-3 py-3 no-underline hover:bg-elevated"
         >
           <span class="min-w-0">
             <span class="block font-semibold">{{ b.short_title ?? b.title }}</span>
-            <span class="block text-xs text-muted">{{ billListMeta(b) }}</span>
+            <span class="block text-xs text-muted group-hover:text-toned">{{ billListMeta(b) }}</span>
           </span>
-          <span class="text-sm whitespace-nowrap text-muted">{{ STATUS_LABEL[b.status] }}</span>
+          <span class="text-sm whitespace-nowrap text-muted group-hover:text-toned">{{ STATUS_LABEL[b.status] }}</span>
         </NuxtLink>
       </li>
     </ul>

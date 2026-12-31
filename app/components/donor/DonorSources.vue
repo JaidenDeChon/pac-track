@@ -1,23 +1,24 @@
 <script setup lang="ts">
 /* Sources and notes for the donor page: where every figure comes from, with data dates. */
-import type { DonorProfile } from '#shared/types/donor'
-import { FUNDED_BY_FIXTURE } from '~/fixtures/donor-funded-by'
+import type { DonorFunding, DonorProfile } from '#shared/types/donor'
 import { formatDate } from '~/utils/format'
 import { titleCaseName } from '~/utils/record'
 
 const props = defineProps<{
   profile: DonorProfile
+  funding: DonorFunding | null
 }>()
 
 const c = computed(() => props.profile.committee)
-const funded = computed(() => props.profile.cycle === 2026 ? FUNDED_BY_FIXTURE[c.value.slug] ?? null : null)
+const hasFunding = computed(() => (props.funding?.lists.length ?? 0) > 0)
 const dates = computed(() => {
   const t = props.profile.totals
   return [
     { label: 'Committee registration', asOf: c.value.as_of },
     { label: 'Contributions to candidates', asOf: t.direct_as_of },
     { label: 'Outside spending', asOf: t.outside_as_of },
-    { label: 'Funded by', asOf: funded.value?.as_of ?? null }
+    { label: 'Funded by', asOf: hasFunding.value ? props.funding?.loaded_as_of ?? null : null },
+    { label: 'Total receipts reported', asOf: props.funding?.reported?.as_of ?? null }
   ].filter(d => d.asOf)
 })
 </script>
@@ -53,9 +54,7 @@ const dates = computed(() => {
               target="_blank"
               rel="noopener"
               class="underline"
-            >FEC bulk data</a>: committee master, contributions from committees to candidates, transactions between committees<template v-if="funded">
-              , contributions by individuals
-            </template>, and 24- and 48-hour independent expenditure reports
+            >FEC bulk data</a>: committee master, contributions from committees to candidates, transactions between committees, {{ hasFunding ? 'contributions by individuals, PAC and party summary, ' : '' }}and 24- and 48-hour independent expenditure reports
           </li>
           <li>
             Map shapes: <a
@@ -93,6 +92,7 @@ const dates = computed(() => {
           <li>Amounts are net of refunds. A candidate who refunded more than this committee gave in the period shows a negative amount.</li>
           <li>A campaign committee's transfers to its own candidate are not counted as gifts to candidates.</li>
           <li>Individuals who gave this committee $1,000 or more in a cycle are named, with the occupation and employer they reported. Smaller amounts are grouped by reported employer.</li>
+          <li>Money the committee received is listed by kind: contributions, contributions through conduits such as ActBlue and WinRed, and transfers from other committees. Contributions a conduit passes on are listed on the committee or candidate that received them, not on the conduit.</li>
           <li>
             FEC contributor data may not be used to solicit contributions or for commercial purposes (52 U.S.C. § 30111(a)(4)). See the <NuxtLink
               to="/methodology"

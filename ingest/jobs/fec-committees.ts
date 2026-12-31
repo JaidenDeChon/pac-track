@@ -78,16 +78,17 @@ export async function loadCommittees(db: Db, records: CommitteeRecord[]): Promis
   return rows.length
 }
 
-/** Links committees to people known by FEC candidate ID. Returns rows linked. */
+/** Links committees to people known by FEC candidate ID, keeping every ID that makes a link. Returns rows linked. */
 export async function loadLinks(db: Db, links: LinkRecord[]): Promise<number> {
   const { rowCount } = await db.query(`
-    insert into public.committee_candidates (committee_id, person_id, cycle, designation)
-    select distinct on (c.id, pi.person_id, x.cycle) c.id, pi.person_id, x.cycle, x.designation
+    insert into public.committee_candidates (committee_id, person_id, cycle, designation, fec_candidate_ids)
+    select c.id, pi.person_id, x.cycle, min(x.designation), array_agg(distinct x.cand_id order by x.cand_id)
     from json_to_recordset($1::json) as x(cand_id text, cmte_id text, cycle int, designation text)
     join public.committees c on c.fec_id = x.cmte_id
     join public.person_ids pi on pi.scheme = 'fec_candidate' and pi.value = x.cand_id
-    order by c.id, pi.person_id, x.cycle, x.designation
-    on conflict (committee_id, person_id, cycle) do update set designation = excluded.designation`,
+    group by c.id, pi.person_id, x.cycle
+    on conflict (committee_id, person_id, cycle) do update set
+      designation = excluded.designation, fec_candidate_ids = excluded.fec_candidate_ids`,
   [json(links)])
   return rowCount ?? 0
 }
