@@ -106,7 +106,7 @@ beforeAll(async () => {
   ;({ db, drop } = await createTestDb())
   await db.query(DIRECTORY_FIXTURES)
   // The directory reads rows the ingest rebuilds after a load (ingest/lib/derived.ts).
-  await db.query(`select public.refresh_officials_directory('2026-06-01')`)
+  await db.query(`select public.refresh_officials_directory(2026::smallint, '2026-06-01')`)
 })
 
 afterAll(async () => {
@@ -216,7 +216,7 @@ describe('officials directory', () => {
     try {
       await db.query(`update public.recipient_cycle_totals set direct_pac = 1 where direct_filing_id = '1849571'`)
       expect((await row('ben-birch')).from_pacs).toBe(20000)
-      await db.query(`select public.refresh_officials_directory('2027-01-04')`)
+      await db.query(`select public.refresh_officials_directory(2026::smallint, '2027-01-04')`)
       expect(await row('ben-birch')).toMatchObject({ from_pacs: 1, status: 'challenger' })
     } finally {
       await db.query('rollback')
@@ -227,7 +227,7 @@ describe('officials directory', () => {
     await db.query('begin')
     try {
       await db.query('set local role anon')
-      await expect(db.query('select public.refresh_officials_directory()')).rejects.toThrow(/permission denied/)
+      await expect(db.query('select public.refresh_officials_directory(2026::smallint)')).rejects.toThrow(/permission denied/)
     } finally {
       await db.query('rollback')
     }

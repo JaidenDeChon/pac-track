@@ -5,6 +5,7 @@
 // Parts run on runners of their own (lib/parts.ts), so a part rebuilds what its
 // own jobs feed; `people` finishes before `money` starts, so the money part's
 // rebuild sees both.
+import { CURRENT_CYCLE } from '../../shared/utils/period.ts'
 import type { Db } from './db.ts'
 import type { JobOutcome } from './report.ts'
 
@@ -27,7 +28,7 @@ export const DERIVED: readonly Derived[] = [
   {
     // supabase/migrations/20261231190000_officials_directory_rows.sql
     name: 'officials-directory',
-    refresh: 'select public.refresh_officials_directory()',
+    refresh: `select public.refresh_officials_directory(p_current_cycle => ${CURRENT_CYCLE}::smallint)`,
     sources: ['legislators', 'fec-candidates', 'election-results', 'fec-contributions', 'fec-outside-spending', 'congress-votes']
   }
 ]

@@ -53,9 +53,10 @@ revoke all on public.officials_directory_rows from public, anon, authenticated;
 grant select on public.officials_directory_rows to anon, authenticated, service_role;
 
 -- Rebuilds the rows. Readers keep the old ones until it commits; a second rebuild waits for the first.
+-- The caller names the current cycle, so it is set in one place (CURRENT_CYCLE in shared/utils/period.ts).
 create function public.refresh_officials_directory(
-  p_today date default current_date,
-  p_current_cycle smallint default 2026
+  p_current_cycle smallint,
+  p_today date default current_date
 ) returns void
 language sql security invoker set search_path = ''
 as $$
@@ -177,8 +178,8 @@ comment on function public.refresh_officials_directory is
 
 revoke all on function public.refresh_officials_directory from public, anon, authenticated;
 
--- Same arguments and result as before. p_current_cycle and p_today now belong to the rebuild; they stay here
--- so the app's calls do not change, and p_today still counts the years in office.
+-- Same arguments and result as before, so the app that is live when this runs keeps working. p_current_cycle is
+-- no longer read here: the rebuild uses it. p_today still counts the years in office.
 create or replace function public.officials_directory(
   p_cycle smallint default 2026,
   p_state text default null,
@@ -289,4 +290,5 @@ $$;
 comment on function public.officials_directory is
   'Officials & Candidates directory page: filtered, sorted, paged rows with separate money figures and their stamps. Reads public.officials_directory_rows, which the ingest rebuilds. See docs/PLAN.md, Decisions.';
 
-select public.refresh_officials_directory();
+-- The first build; the ingest makes the rest.
+select public.refresh_officials_directory(p_current_cycle => 2026::smallint);
