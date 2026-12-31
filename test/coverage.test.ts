@@ -2,16 +2,19 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COVERAGE_SOURCES, FRESHNESS, dataAgeLabel } from '../app/utils/coverage'
 
-const migration = readFileSync(new URL('../supabase/migrations/20261219040000_ingest_freshness.sql', import.meta.url), 'utf8')
+const MIGRATIONS = ['20261219040000_ingest_freshness.sql', '20261229190000_committee_funding.sql']
 
-/** Rows of the insert into public.ingest_expectations: (source, run hours, data days). */
+/** Rows of the inserts into public.ingest_expectations: (source, run hours, data days). */
 function expectations() {
-  const block = migration.split('insert into public.ingest_expectations')[1]!.split('\');')[0]!
-  return [...block.matchAll(/\('([a-z-]+)',\s*(\d+),\s*(\d+|null),/g)].map(m => ({
-    source: m[1],
-    maxRunAgeHours: Number(m[2]),
-    maxDataAgeDays: m[3] === 'null' ? null : Number(m[3])
-  }))
+  return MIGRATIONS
+    .map(file => readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'))
+    .flatMap(sql => sql.split('insert into public.ingest_expectations').slice(1))
+    .flatMap(rest => [...rest.split('\');')[0]!.matchAll(/\('([a-z-]+)',\s*(\d+),\s*(\d+|null),/g)])
+    .map(m => ({
+      source: m[1],
+      maxRunAgeHours: Number(m[2]),
+      maxDataAgeDays: m[3] === 'null' ? null : Number(m[3])
+    }))
 }
 
 describe('coverage content', () => {
