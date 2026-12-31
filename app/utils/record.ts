@@ -4,10 +4,7 @@ import { stateName } from './states'
 
 export type OfficialStatus = 'incumbent' | 'challenger' | 'former'
 
-/** Today as YYYY-MM-DD (UTC), the form terms and races use. */
-export function isoToday(now = new Date()): string {
-  return now.toISOString().slice(0, 10)
-}
+export { isoToday } from '#shared/utils/day'
 
 /** The term in effect on `today`: started on or before it and ending after it (terms end the day the next begins). */
 export function currentTerm(terms: OfficialTerm[], today: string): OfficialTerm | null {

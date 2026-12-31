@@ -1,7 +1,8 @@
 /**
  * Shapes returned by public.donor_profile and public.donor_directory
- * (supabase/migrations/20261223224500_donor_pages.sql). Committees only: individual donors
- * appear on recipients' pages, not here. Every amount keeps its own data date and filing;
+ * (supabase/migrations/20261223224500_donor_pages.sql), and by public.donor_funding
+ * (20261229190000_committee_funding.sql). Pages are for committees only; individual donors are
+ * named in a committee's funding at $1,000 or more. Every amount keeps its own data date and filing;
  * none of them is a sum of two kinds of money.
  */
 import type { Chamber } from './official'
@@ -106,6 +107,54 @@ export interface DonorProfile {
   recipients: DonorRecipient[]
   gift_months: GiftMonth[]
   spend_months: SpendMonth[]
+}
+
+/** Who gave to a committee (public.donor_funding). Employers stand for people below the naming threshold. */
+export type FundingGiver = 'individual' | 'employer' | 'organization' | 'committee'
+/** Contributions, contributions passed on by a conduit, and transfers in. Never added together. */
+export type FundingMoney = 'direct' | 'earmarked' | 'transfer'
+
+export interface FunderRow {
+  name: string
+  /** Committees only: the page and ID of the giving committee, when it is on file. */
+  slug?: string
+  fec_id?: string
+  /** The filing gave the committee's name and no FEC ID; exactly one committee has that name. */
+  linked_by_name?: true
+  /** Individuals only: as filed on their latest contribution. */
+  employer?: string
+  occupation?: string
+  amount: number
+  gifts: number
+  first_on?: string
+  last_on?: string
+  filing_id?: string
+}
+
+/** One kind of money from one kind of giver: its total over every giver, and the largest rows. */
+export interface FundingList {
+  giver: FundingGiver
+  money: FundingMoney
+  amount: number
+  gifts: number
+  /** Null for career, where a giver can be in more than one cycle. */
+  funders: number | null
+  last_on: string | null
+  as_of: string
+  filing_id: string | null
+  rows: FunderRow[]
+}
+
+export interface DonorFunding {
+  cycle: number | null
+  jurisdiction: string
+  /** Data date of the newest load for the period; null when none has run. */
+  loaded_as_of: string | null
+  /** Set for a House or Senate campaign committee, whose receipts are on the candidate's own page. */
+  candidate: { slug: string, full_name: string } | null
+  /** Total receipts from the committee's own reports, its own figure. */
+  reported: { receipts: number, coverage_end_on: string | null, as_of: string, source_file: string } | null
+  lists: FundingList[]
 }
 
 export type DonorProfileResult = DonorProfile | { redirect: string } | null
