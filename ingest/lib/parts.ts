@@ -5,7 +5,8 @@
 // `people` runs first, since the rest look up the people, races and committees
 // it loads. The others run at the same time, so jobs belong in the same part when
 // one reads what the other writes, or when both write the same tables:
-//   money     donors and contributions, then the matching of donor records
+//   money     donors and contributions, then who funds each committee (from the same
+//             files, already on disk) and the matching of donor records
 //   congress  bills, then the votes on them
 //   lobbying  its own tables only
 // OpenFEC (money) and Congress.gov (congress) take the same api.data.gov key, but
@@ -13,7 +14,7 @@
 
 export const PARTS = {
   people: ['census-zcta-districts', 'legislators', 'fec-candidates', 'election-results', 'fec-committees', 'fec-summaries'],
-  money: ['fec-contributions', 'fec-outside-spending', 'az-contributions', 'donor-resolution'],
+  money: ['fec-contributions', 'fec-outside-spending', 'fec-committee-funding', 'az-contributions', 'donor-resolution'],
   congress: ['congress-bills', 'congress-votes'],
   lobbying: ['lda']
 } as const satisfies Record<string, readonly string[]>
