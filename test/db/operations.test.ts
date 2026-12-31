@@ -124,6 +124,7 @@ describe('freshness', () => {
       'congress-votes': [false, true],
       'donor-resolution': [true, true],
       'fec-candidates': [false, false],
+      'fec-committee-funding': [true, true],
       'fec-committees': [true, true],
       'fec-contributions': [false, false],
       'fec-outside-spending': [false, true],
@@ -154,8 +155,9 @@ describe('freshness', () => {
         { source: 'lda', ran: true, run_stale: true }
       ])
       const expectations = await db.query(`select count(*)::int as n from public.ingest_expectations`)
-      // 10 sources from the freshness migration, plus donor-resolution and census-zcta-districts.
-      expect(expectations.rows).toEqual([{ n: 12 }])
+      // 10 sources from the freshness migration, plus donor-resolution, census-zcta-districts and
+      // fec-committee-funding.
+      expect(expectations.rows).toEqual([{ n: 13 }])
       await expect(db.query(`select error from public.ingest_runs`)).rejects.toThrow(/permission denied/)
     } finally {
       await db.query('rollback')

@@ -2,6 +2,29 @@
 useSeoMeta({ title: 'Settings' })
 
 const { settings, save, reset } = useSettings()
+const { place, clear } = useHomePlace()
+const ready = usePageReady()
+
+const zipForm = useTemplateRef<{ focus: () => void }>('zipForm')
+const savedZip = useTemplateRef<HTMLElement>('savedZip')
+const zipStatus = ref('')
+
+// Saving or removing the ZIP code swaps what is there, so focus moves to what took its place. Reset keeps it.
+watch(() => place.value?.zip, (zip) => {
+  zipStatus.value = zip ? `ZIP code ${zip} saved` : 'ZIP code removed'
+  if (zip) savedZip.value?.focus()
+}, { flush: 'post' })
+
+async function removeZip() {
+  clear()
+  await nextTick()
+  zipForm.value?.focus()
+}
+
+function resetAll() {
+  reset()
+  clear()
+}
 
 function toggleIssue(slug: string) {
   const current = settings.value.issues
@@ -89,12 +112,52 @@ const periods = [
       </UFieldGroup>
     </section>
 
+    <section
+      class="mt-10"
+      aria-labelledby="s-zip"
+    >
+      <h2
+        id="s-zip"
+        class="mb-3 font-heading text-xl"
+      >
+        Your officials
+      </h2>
+      <div
+        v-if="ready && place"
+        class="flex items-center gap-3"
+      >
+        <span
+          ref="savedZip"
+          tabindex="-1"
+          class="outline-none"
+        >ZIP code <b class="font-semibold">{{ place.zip }}</b></span>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          label="Remove"
+          aria-label="Remove ZIP code"
+          @click="removeZip"
+        />
+      </div>
+      <HomeZipForm
+        v-else
+        ref="zipForm"
+      />
+      <p
+        role="status"
+        class="sr-only"
+      >
+        {{ zipStatus }}
+      </p>
+    </section>
+
     <UButton
       class="mt-10"
       label="Reset"
       color="neutral"
       variant="ghost"
-      @click="reset"
+      @click="resetAll"
     />
   </div>
 </template>
