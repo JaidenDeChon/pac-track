@@ -35,7 +35,7 @@ Every chart and the map has **View as table**. Every figure's ⓘ carries its da
 - `supabase/migrations/20261223224500_donor_pages.sql`: `public.donor_profile(slug, cycle)` and `public.donor_directory(...)`, both security invoker, granted to anon. Each kind of money comes back in its own field with its own data date and filing; career adds one kind across cycles only. An FEC committee ID redirects to the slug.
 - A campaign committee's transfers to its own candidate are left out of "To candidates" (they move money inside one campaign).
 - Committees only, so the functions read `recipient_donor_totals` directly: donor matching (`donor_canonical`) merges individual records only, and a committee's donor record is always its own canonical record.
-- Timing on the full 2026 load (local Postgres): profile about 50 ms, directory about 0.5 s. The NAR PAC profile payload is about 220 kB (517 recipients); trimming unused recipient fields would cut it.
+- Timing on the full 2026 load (local Postgres): profile about 50 ms. The directory took about 0.5 s locally and 0.8 s on the live database when it added up every gift on each view, and passed the 3 s anon limit when those pages were out of cache. Since `20261231180000_donor_directory_rows.sql` it reads `public.donor_directory_rows`, built once per load by the ingest (`ingest/lib/derived.ts`, about 2 s), and answers in about 20 ms. The NAR PAC profile payload is about 220 kB (517 recipients); trimming unused recipient fields would cut it.
 
 ### Funded by
 
