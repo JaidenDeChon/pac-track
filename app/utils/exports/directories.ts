@@ -81,6 +81,10 @@ export function officialsDirectoryFiles(page: ExportPage, total: number, fetchRo
   return listFile(page, { key: 'officials', label: 'Officials & Candidates', total, noun: ['person', 'people'], fetchRows, columns: officialColumns })
 }
 
+/** The list gives 0 for a kind of money a committee has no records of; only a data date tells it from a real 0. */
+const ifGiftsOnFile = (value: (r: DonorDirectoryRow) => number) => (r: DonorDirectoryRow) => (r.direct_as_of ? value(r) : null)
+const ifSpendingOnFile = (value: (r: DonorDirectoryRow) => number) => (r: DonorDirectoryRow) => (r.outside_as_of ? value(r) : null)
+
 const donorColumns: CsvColumn<DonorDirectoryRow>[] = [
   { header: 'Committee', value: r => titleCaseName(r.name) },
   { header: 'FEC committee ID', value: r => r.fec_id },
@@ -88,15 +92,15 @@ const donorColumns: CsvColumn<DonorDirectoryRow>[] = [
   { header: 'Type', value: r => committeeTypeLabel(r.committee_type) },
   { header: 'Connected organization', value: r => (r.connected_org ? titleCaseName(r.connected_org) : null) },
   { header: 'Registered state', value: r => stateCode(r.state) },
-  { header: 'To candidates (USD)', value: r => r.direct },
-  { header: 'Gifts', value: r => r.direct_count },
-  { header: 'Candidates given to', value: r => r.recipients },
-  { header: 'Of gifts: to Democratic candidates (USD)', value: r => r.to_dem },
-  { header: 'Of gifts: to Republican candidates (USD)', value: r => r.to_rep },
-  { header: 'Of gifts: to other and independent candidates (USD)', value: r => r.to_other },
+  { header: 'To candidates (USD)', value: ifGiftsOnFile(r => r.direct) },
+  { header: 'Gifts', value: ifGiftsOnFile(r => r.direct_count) },
+  { header: 'Candidates given to', value: ifGiftsOnFile(r => r.recipients) },
+  { header: 'Of gifts: to Democratic candidates (USD)', value: ifGiftsOnFile(r => r.to_dem) },
+  { header: 'Of gifts: to Republican candidates (USD)', value: ifGiftsOnFile(r => r.to_rep) },
+  { header: 'Of gifts: to other and independent candidates (USD)', value: ifGiftsOnFile(r => r.to_other) },
   ...stampColumns<DonorDirectoryRow>(r => r.direct_as_of, r => filingSource('us', r.direct_filing_id), 'Contributions'),
-  { header: 'Spent supporting (USD)', value: r => r.supports },
-  { header: 'Spent opposing (USD)', value: r => r.opposes },
+  { header: 'Spent supporting (USD)', value: ifSpendingOnFile(r => r.supports) },
+  { header: 'Spent opposing (USD)', value: ifSpendingOnFile(r => r.opposes) },
   ...stampColumns<DonorDirectoryRow>(r => r.outside_as_of, r => filingSource('us', r.outside_filing_id), 'Outside spending')
 ]
 

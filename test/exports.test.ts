@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { billFixture } from '../server/fixtures/bill-us-119-s-1582'
 import { lobbyingFixture } from '../server/fixtures/lobbying'
+import type { DonorDirectoryRow } from '../shared/types/donor'
 import { MAX_ROWS_PER_REQUEST, parseLimit } from '../shared/utils/paging'
 import { buildDirectory, buildFirm, buildOrganization, parseLobbyQuery } from '../shared/utils/lobbying'
 import { csvCell, NO_FILINGS, toCsv, UNAVAILABLE, type CsvFile } from '../app/utils/csv'
 import { downloadName } from '../app/utils/download'
 import { billFiles } from '../app/utils/exports/bill'
 import { exportPage } from '../app/utils/exports/common'
-import { allRows, lobbyingDirectoryFiles } from '../app/utils/exports/directories'
+import { allRows, donorsDirectoryFiles, lobbyingDirectoryFiles } from '../app/utils/exports/directories'
 import { donorFiles } from '../app/utils/exports/donor'
 import { lobbyFirmFiles, lobbyOrganizationFiles } from '../app/utils/exports/lobbying'
 import { campaignsOnce, officialFiles } from '../app/utils/exports/official'
@@ -140,6 +141,16 @@ describe('list files', () => {
     const fetchRows = vi.fn(async (offset: number, limit: number) => ({ total: people.length, rows: people.slice(offset, offset + limit) }))
     expect(await allRows(fetchRows)).toEqual(people)
     expect(fetchRows).toHaveBeenCalledTimes(7)
+  })
+  it('says Unavailable, not 0, for a kind of money a committee has no records of', async () => {
+    const row: DonorDirectoryRow = {
+      slug: 'ad-fund', name: 'AD FUND', fec_id: 'C00000003', committee_type: 'O', designation: 'U', connected_org: null, state: 'az', party: null, kind: 'super-pac',
+      direct: 0, direct_count: 0, recipients: 0, to_dem: 0, to_rep: 0, to_other: 0, direct_as_of: null, direct_filing_id: null,
+      supports: 90_000, supports_count: 2, opposes: 0, opposes_count: 0, outside_as_of: '2026-12-29', outside_filing_id: '2001198'
+    }
+    const [listed] = await read(donorsDirectoryFiles(page, 1, async () => ({ total: 1, rows: [row] })), 'donors')
+    expect(listed).toMatchObject({ 'To candidates (USD)': UNAVAILABLE, 'Gifts': UNAVAILABLE, 'Of gifts: to Democratic candidates (USD)': UNAVAILABLE })
+    expect(listed).toMatchObject({ 'Spent supporting (USD)': '90000', 'Spent opposing (USD)': '0', 'Outside spending: data date': '2026-12-29' })
   })
   it('reads the limit from the query', () => {
     expect(parseLimit(undefined, 50)).toBe(50)
