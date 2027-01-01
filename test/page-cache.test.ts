@@ -9,7 +9,7 @@ const APP = join(import.meta.dirname, '../app')
 
 describe('isSharedPage', () => {
   it('covers the public-record sections, lists and pages', () => {
-    for (const path of ['/officials', '/officials/ruben-gallego/pac-money', '/donors/x', '/races/az/house-07/2026', '/bills/119/hr-2', '/lobbying/firms/x']) {
+    for (const path of ['/officials', '/officials/ruben-gallego/pac-money', '/donors/x', '/races/az/house-07/2026', '/bills/119/hr-2', '/lobbying/firms/x', '/coverage']) {
       expect(isSharedPage(path), path).toBe(true)
     }
   })

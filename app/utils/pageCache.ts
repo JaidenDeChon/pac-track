@@ -7,7 +7,7 @@ import { SHARED_FRESH_S, SHARED_STALE_S } from '#shared/utils/cacheTimes'
  * Only the sections listed here are kept. Everything tied to one reader stays out: a ZIP code or address is
  * looked up in the browser (pages/index.vue), and saved choices are read there too (useSettings, useHomePlace).
  */
-const SHARED_SECTIONS = ['officials', 'races', 'donors', 'bills', 'lobbying']
+const SHARED_SECTIONS = ['officials', 'races', 'donors', 'bills', 'lobbying', 'coverage']
 
 /** True for a path whose HTML is the same for every reader who opens the same address. */
 export function isSharedPage(path: string): boolean {
