@@ -6,13 +6,15 @@ import type { OfficialRecord } from '#shared/types/official'
 import type { RaceRecord } from '#shared/types/race'
 import { isoToday } from '../../app/utils/record'
 import { billCard, donorCard, lobbyFirmCard, lobbyOrganizationCard, officialCard, raceCard, type ShareCard } from '../../app/utils/shareCards'
+import { SLUG_PATTERN } from './slug'
 
 /*
- * The card of a page, for its picture (/api/cards). It takes the page's own path, and the numbers come from the
- * page's own data (/api plus the path), so nobody can put other numbers on a card through its address.
+ * The card of a page, for its picture (/api/cards) and its embed (/embed). Both take the page's own path, and the
+ * numbers come from the page's own data (/api plus the path), so nobody can put other numbers on a card through
+ * its address.
  */
 
-const slug = '[a-z0-9]+(?:-[a-z0-9]+)*'
+const slug = SLUG_PATTERN
 /** A page with a card: its path, and how the data its own API route returns becomes the card. */
 const page = <Data>(path: RegExp, card: (data: Data) => ShareCard) => ({ path, card: (data: unknown) => card(data as Data) })
 

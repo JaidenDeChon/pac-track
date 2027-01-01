@@ -11,6 +11,7 @@ import { pacContributorsFile } from '~/utils/exports/official'
 import { formatDate } from '~/utils/format'
 import { committeeTypeLabel, compactUsd, directPacs, pacSizeGroups, signedUsd, SOLO_MIN, sumUsd, totalsBy } from '~/utils/money'
 import { filingSource, isoToday, titleCaseName } from '~/utils/record'
+import { officialFeed } from '~/utils/feeds'
 import { officialCard } from '~/utils/shareCards'
 import { stateName } from '~/utils/states'
 
@@ -67,7 +68,8 @@ const outputs = usePageOutputs(() => record.value && {
   files: (page) => {
     const file = money.value && pacContributorsFile(page, money.value)
     return file ? [file] : []
-  }
+  },
+  feed: officialFeed(record.value.person.slug, record.value.person.full_name)
 })
 
 useSeoMeta({

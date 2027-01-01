@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /*
  * Share button and its dialog: the page's share card, as link previews show it, with the link to copy and the
- * picture to save. Phones and browsers with a share sheet of their own get a button for it too.
+ * picture to save. Phones and browsers with a share sheet of their own get a button for it too. A second tab has
+ * the code that shows the card on another site.
  */
 import type { PageOutputs } from '~/composables/usePageOutputs'
 import { CARD_SIZE } from '~/utils/shareCards'
@@ -10,14 +11,18 @@ const props = defineProps<{
   /** What is being shared, e.g. the person's name. */
   title: string
   card: PageOutputs['card']
+  embed: PageOutputs['embed']
 }>()
 
-/** How long the button reads "Link copied". */
-const COPIED_MS = 2000
+const TABS = [
+  { label: 'Link and card', value: 'card', slot: 'card' as const },
+  { label: 'Embed', value: 'embed', slot: 'embed' as const }
+]
 
 const toast = useToast()
 const open = ref(false)
-const copied = ref(false)
+const tab = ref<'card' | 'embed'>('card')
+const { copied, copy } = useCopy()
 const picture = ref<'loading' | 'ready' | 'failed'>('loading')
 const hasShareSheet = ref(false)
 onMounted(() => (hasShareSheet.value = 'share' in navigator))
@@ -28,16 +33,6 @@ function pageLink() {
   const url = new URL(window.location.href)
   for (const [key, value] of Object.entries(props.card.query)) url.searchParams.set(key, value)
   return url.href
-}
-
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(pageLink())
-    copied.value = true
-    setTimeout(() => (copied.value = false), COPIED_MS)
-  } catch {
-    toast.add({ title: 'The link could not be copied', description: 'Copy it from the address bar.', color: 'error', icon: 'i-lucide-circle-alert' })
-  }
 }
 
 async function saveImage() {
@@ -61,7 +56,7 @@ async function openShareSheet() {
   <UModal
     v-model:open="open"
     title="Share"
-    description="Links to this page show this card."
+    description="Links to this page show this card. Other sites can embed it."
     :ui="{ content: 'sm:max-w-2xl', footer: 'flex-wrap' }"
   >
     <UButton
@@ -73,40 +68,55 @@ async function openShareSheet() {
       title="Share"
     />
     <template #body>
-      <div
-        class="relative overflow-hidden rounded-md border border-default bg-elevated"
-        :style="{ aspectRatio: `${CARD_SIZE.width} / ${CARD_SIZE.height}` }"
-        :aria-busy="picture === 'loading'"
+      <UTabs
+        v-model="tab"
+        :items="TABS"
+        color="neutral"
+        :ui="{ content: 'pt-3', trigger: 'data-[state=inactive]:text-toned' }"
       >
-        <USkeleton
-          v-if="picture === 'loading'"
-          class="absolute inset-0 rounded-none"
-        />
-        <p
-          v-if="picture === 'failed'"
-          class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted"
-          role="alert"
-        >
-          The card could not be drawn. The link still works.
-        </p>
-        <img
-          v-else
-          :src="card.image"
-          :alt="card.alt"
-          :width="CARD_SIZE.width"
-          :height="CARD_SIZE.height"
-          class="block h-auto w-full transition-opacity duration-(--pt-duration-fade) motion-reduce:transition-none"
-          :class="picture === 'ready' ? 'opacity-100' : 'opacity-0'"
-          @load="picture = 'ready'"
-          @error="picture = 'failed'"
-        >
-      </div>
+        <template #card>
+          <div
+            class="relative overflow-hidden rounded-md border border-default bg-elevated"
+            :style="{ aspectRatio: `${CARD_SIZE.width} / ${CARD_SIZE.height}` }"
+            :aria-busy="picture === 'loading'"
+          >
+            <USkeleton
+              v-if="picture === 'loading'"
+              class="absolute inset-0 rounded-none"
+            />
+            <p
+              v-if="picture === 'failed'"
+              class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted"
+              role="alert"
+            >
+              The card could not be drawn. The link still works.
+            </p>
+            <img
+              v-else
+              :src="card.image"
+              :alt="card.alt"
+              :width="CARD_SIZE.width"
+              :height="CARD_SIZE.height"
+              class="block h-auto w-full transition-opacity duration-(--pt-duration-fade) motion-reduce:transition-none"
+              :class="picture === 'ready' ? 'opacity-100' : 'opacity-0'"
+              @load="picture = 'ready'"
+              @error="picture = 'failed'"
+            >
+          </div>
+        </template>
+        <template #embed>
+          <EmbedPanel :embed="embed" />
+        </template>
+      </UTabs>
     </template>
-    <template #footer>
+    <template
+      v-if="tab === 'card'"
+      #footer
+    >
       <UButton
         :icon="copied ? 'i-lucide-check' : 'i-lucide-link'"
         :label="copied ? 'Link copied' : 'Copy link'"
-        @click="copyLink"
+        @click="copy(pageLink(), 'Copy it from the address bar.')"
       />
       <UButton
         icon="i-lucide-image-down"

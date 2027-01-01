@@ -1,7 +1,9 @@
 import { Resvg } from '@resvg/resvg-js'
 import satori, { type Font } from 'satori'
+import { MARK_PATH } from '#shared/utils/mark'
 import { CARD_SIZE, SITE_CARD_NOTE, SITE_CARD_TITLE, type ShareCard, type ShareCardFigure } from '../../app/utils/shareCards'
 import { partyInfo, type PartyInfo } from '../../app/utils/record'
+import { FONT_FILE } from './fontFile'
 
 /*
  * Draws a share card as a PNG (DESIGN.md, Share cards). Satori lays out a small tree of flex boxes with the
@@ -18,9 +20,6 @@ const PARTY_COLOR: Record<PartyInfo['cls'], { solid: string, tint: string }> = {
   'p-rep': { solid: '#B02B27', tint: '#FFE9E6' },
   'p-oth': { solid: '#5D646F', tint: '#EDEEF2' }
 }
-
-/** The star of AppMark. */
-const STAR = 'M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.1L12 17.6 5.7 21.3l1.7-7.1L2 9.5l7.1-.6z'
 
 const MARGIN = 56
 const HERO_TILE = 168
@@ -51,7 +50,7 @@ const box = (style: Style, ...children: Child[]): Box =>
 const column = (style: Style, ...children: Child[]) => box({ flexDirection: 'column', ...style }, ...children)
 
 const star = (size: number): Box =>
-  ({ type: 'svg', props: { width: size, height: size, viewBox: '0 0 24 24', children: [{ type: 'path', props: { d: STAR, fill: COLOR.brass } }] } })
+  ({ type: 'svg', props: { width: size, height: size, viewBox: '0 0 24 24', children: [{ type: 'path', props: { d: MARK_PATH, fill: COLOR.brass } }] } })
 
 const pill = (text: string) =>
   box({ padding: '4px 14px', border: `1px solid ${COLOR.rule}`, borderRadius: 999, fontSize: 20, color: COLOR.ink2 }, text)
@@ -136,11 +135,11 @@ const siteTree = (host: string) => frame(host,
     box({ fontSize: 30, color: COLOR.ink2 }, SITE_CARD_NOTE)))
 
 const FONT_FILES: { name: string, weight: Font['weight'], file: string }[] = [
-  { name: 'text', weight: 400, file: 'public-sans/files/public-sans-latin-400-normal.woff' },
-  { name: 'text', weight: 600, file: 'public-sans/files/public-sans-latin-600-normal.woff' },
+  { name: 'text', weight: 400, file: FONT_FILE.text },
+  { name: 'text', weight: 600, file: FONT_FILE.textStrong },
   { name: 'text', weight: 800, file: 'public-sans/files/public-sans-latin-800-normal.woff' },
-  { name: 'display', weight: 400, file: 'libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff' },
-  { name: 'mono', weight: 400, file: 'ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff' },
+  { name: 'display', weight: 400, file: FONT_FILE.display },
+  { name: 'mono', weight: 400, file: FONT_FILE.mono },
   { name: 'text-more', weight: 600, file: 'public-sans/files/public-sans-latin-ext-600-normal.woff' },
   { name: 'display-more', weight: 400, file: 'libre-caslon-display/files/libre-caslon-display-latin-ext-400-normal.woff' }
 ]

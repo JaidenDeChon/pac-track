@@ -9,6 +9,7 @@
 import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
 import { NAMED_DONORS_NOTE } from '~/utils/exports/common'
 import { donorFiles } from '~/utils/exports/donor'
+import { donorFeed } from '~/utils/feeds'
 import { titleCaseName } from '~/utils/record'
 import { donorCard } from '~/utils/shareCards'
 
@@ -25,7 +26,8 @@ const outputs = usePageOutputs(() => profile.value && {
   query: { cycle: periodLabel.value },
   name: profile.value.committee.slug,
   card: donorCard(profile.value),
-  files: page => donorFiles(page, profile.value!, funding.value)
+  files: page => donorFiles(page, profile.value!, funding.value),
+  feed: donorFeed(profile.value.committee.slug, titleCaseName(profile.value.committee.name))
 })
 const namesDonors = computed(() => funding.value?.lists.some(l => l.giver === 'individual' && l.rows.length > 0) ?? false)
 
