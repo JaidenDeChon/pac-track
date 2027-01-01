@@ -28,6 +28,9 @@ export function sumUsd(amounts: number[]): number {
 
 // PAC donut: federal limits keep any one PAC's share small, so the top givers get
 // their own slice and everyone else is grouped in $1,000 ranges (locked design, Dec 18).
+/** The five categorical chart colours, in order, for charts with one colour per item. */
+export const CHART_PALETTE = ['var(--pt-chart-1)', 'var(--pt-chart-2)', 'var(--pt-chart-3)', 'var(--pt-chart-4)', 'var(--pt-chart-5)'] as const
+
 export const SOLO_MIN = 10_000
 export const SOLO_MAX_SLICES = 12
 export const RANGE_STEP = 1_000

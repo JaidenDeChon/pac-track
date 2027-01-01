@@ -16,6 +16,8 @@
     { "name": "Officeholder PAC money", "path": "/officials/ruben-gallego/pac-money" },
     { "name": "Races", "path": "/races" },
     { "name": "Issues", "path": "/issues" },
+    { "name": "Issue: gun policy", "path": "/issues/gun-policy" },
+    { "name": "Issue with no positions on file", "path": "/issues/housing" },
     { "name": "Bills", "path": "/bills" },
     { "name": "Bill: GENIUS Act (sample)", "path": "/bills/119/s-1582" },
     { "name": "Bill: GENIUS Act, Senate roll call 318", "path": "/bills/119/s-1582?vote=senate-119-1-318" },
