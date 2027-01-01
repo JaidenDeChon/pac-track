@@ -31,7 +31,10 @@ export interface CoverageSource {
   unloadedNote?: string
 }
 
-/** Ingest jobs that work on what other jobs loaded and read no source of their own. */
+/**
+ * Ingest jobs that work on what other jobs loaded and read no source of their own. The stored lists the
+ * ingest rebuilds after its jobs (ingest/lib/derived.ts) are not jobs, so they are not listed at all.
+ */
 export const DERIVED_JOBS = ['donor-resolution']
 
 export const COVERAGE_SOURCES: CoverageSource[] = [
@@ -132,7 +135,7 @@ export const COVERAGE_SOURCES: CoverageSource[] = [
     url: 'https://www.census.gov/geographies/reference-files.html',
     covers: 'Which districts each ZIP code area is in, for the ZIP code lookup',
     jurisdiction: 'Federal',
-    cycles: 'Current and next Congress'
+    cycles: 'Since the 119th Congress (2025)'
   },
   {
     jobs: ['az-contributions'],

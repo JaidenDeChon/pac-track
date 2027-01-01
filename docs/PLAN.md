@@ -55,6 +55,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - State bills with no published summary: the slide shows the record tag and a note in place of the summary, linking to the bill text.
 - State bill summaries: the summary published by the legislature's nonpartisan staff office, shown as published, plus its fiscal note. Sponsor memos, statements of intent, caucus analyses and committee-chair summaries are never a source; bills with only those get the note above. Coverage by state: [research/state-bill-summaries.md](research/state-bill-summaries.md).
 - Officials' own reasons for a vote are not quoted: picking and checking quotes would take a person.
+- Pages read rows built once per load, not raw totals added up on each view: the donors directory reads `public.donor_directory_rows` and the officials directory `public.officials_directory_rows`, which the ingest rebuilds after the jobs that feed them (`ingest/lib/derived.ts`). An official's status is worked out in the same rebuild, so a term that starts or ends shows after that night's load. Adding up all 2026 gifts on each view passed Supabase's 3-second limit for anonymous reads when the data was out of cache.
 - Officials directory: filters for state, party, chamber, status and "on the 2026 ballot"; sorts by state (default, grouped), name, each money figure on its own, votes with party and years in office. No "share of receipts from PACs" column: total receipts include conduit earmarks, so the share would mix the separate amounts.
 - Officials directory statuses: incumbent (holds a federal seat today), challenger (holds none and is a candidate in the current cycle), former (held a federal seat, holds none and is not a candidate). Candidates from earlier cycles who never held a seat are not listed. "On the 2026 ballot" counts only candidacies a ballot source confirms; unknown is not on. Money is federal only. Votes with party covers the whole federal record, both chambers, whatever the period.
 - Votes with party: the share of an official's roll-call votes cast with a majority of their party, computed from House and Senate roll calls. Independents are compared with the party they caucus with; their share shows an asterisk, with a tooltip on hover naming that party ("Votes with Democratic caucus"). Independents with no caucus and challengers show a dash.
@@ -192,7 +193,7 @@ Merge donor records across sources ("John Smith, Acme" and "John A. Smith, ACME 
 | See The Money (AZ SOS) | Arizona money |
 | Open States (Plural) v3 + bulk | State legislators, bills, votes |
 | State disclosure agencies | Other states' money |
-| Census Bureau relationship files (ZCTA to congressional district) | ZIP code lookup |
+| Census Bureau relationship files (ZCTA to congressional district), and block equivalency files for a new map that has none yet | ZIP code lookup |
 | Census Geocoder | Address lookup |
 | civicAPI + pushbuild/us-2026-election-results | Unofficial general-election results and winner calls |
 

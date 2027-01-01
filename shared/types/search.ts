@@ -106,7 +106,9 @@ export interface PlaceResult extends SeatLookup {
   label: string
   /** False when the ZIP code or address matched no district. */
   found: boolean
-  /** For a ZIP code: each district's share of the ZIP code's land. */
+  /** States that redrew for the Congress in session and whose new map is not loaded, so no House member is shown. */
+  states_without_district: string[]
+  /** For a ZIP code: each known district's share of the ZIP code's land. */
   shares: (Seat & { land_share: number })[]
   /** Data date and source of the district match. */
   as_of: string
