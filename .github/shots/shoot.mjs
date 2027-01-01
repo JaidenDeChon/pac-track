@@ -70,6 +70,57 @@ for (const state of ['before', 'after']) {
     }
   }
 }
+// A reader who collapsed the sidebar opens a page: what the first paint shows, before the page's own scripts run.
+for (const state of ['before', 'after']) {
+  const ctx = await browser.newContext({ viewport: sizes.desktop, colorScheme: 'light' })
+  await ctx.addInitScript(() => localStorage.setItem('pt-nav', '1'))
+  const page = await ctx.newPage()
+  await page.route('**/_nuxt/*.js', r => r.abort())
+  await page.goto(`${BASE[state]}/`, { waitUntil: 'load' })
+  await shot(page, `first-paint-${state}-desktop-light`)
+}
+BASE.combined = 'http://localhost:3302'
+const watchWidths = () => {
+  localStorage.setItem('pt-nav', '1')
+  window.widths = []
+  const look = () => {
+    const w = document.querySelector('.side-nav')?.getBoundingClientRect().width
+    if (w !== undefined && w !== window.widths.at(-1)) window.widths.push(w)
+    requestAnimationFrame(look)
+  }
+  look()
+}
+for (const state of ['before', 'after', 'combined']) {
+  for (const route of ['/', '/donors', '/methodology']) {
+    await check(`${state} ${route}: a collapsed sidebar stays collapsed while the page loads`, async () => {
+      const ctx = await browser.newContext({ viewport: sizes.desktop })
+      await ctx.addInitScript(watchWidths)
+      const page = await ctx.newPage()
+      page.on('console', m => m.type() === 'error' && problems.push(`${state}${route} ${m.text()}`))
+      await page.goto(`${BASE[state]}${route}`, { waitUntil: 'networkidle' })
+      await page.waitForTimeout(SETTLE_MS)
+      const widths = await page.evaluate(() => window.widths)
+      console.log(state, route, 'sidebar widths', widths.join())
+      if (state === 'before') return
+      assert.deepEqual(widths, [64])
+      await page.getByRole('button', { name: 'Expand sidebar' }).click()
+      await page.getByRole('button', { name: 'Collapse sidebar' }).waitFor()
+      assert.equal(await page.evaluate(() => document.querySelector('.side-nav').getBoundingClientRect().width), 240)
+      assert.equal(await page.evaluate(() => localStorage.getItem('pt-nav')), '0')
+    })
+  }
+}
+await check('phone: a saved collapse does not change the menu', async () => {
+  const { isMobile, deviceScaleFactor, ...viewport } = sizes.phone
+  const ctx = await browser.newContext({ viewport, isMobile, deviceScaleFactor })
+  await ctx.addInitScript(() => localStorage.setItem('pt-nav', '1'))
+  const page = await ctx.newPage()
+  await page.goto(`${BASE.after}/`, { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.waitForTimeout(SETTLE_MS)
+  assert.ok(await page.getByRole('navigation', { name: 'Main' }).getByText('Settings').isVisible())
+  assert.equal(await page.evaluate(() => document.querySelector('.side-nav').getBoundingClientRect().width), 300)
+})
 await check('phone: no Collapse button in the menu', async () => {
   const page = await open('after', '/', 'phone', 'light')
   await page.getByRole('button', { name: 'Menu', exact: true }).click()

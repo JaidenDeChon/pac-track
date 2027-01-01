@@ -43,6 +43,10 @@ jobs:
       - name: Build the branch and main
         run: |
           cp .github/shots/*.mjs /tmp/
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git worktree add --detach /tmp/combined origin/claude/search-bills-collapse
+          git -C /tmp/combined merge -q --no-edit origin/claude/server-rendering
+          git -C /tmp/combined merge -q --no-edit origin/claude/link-every-page
           (pnpm install --frozen-lockfile && pnpm run build) > /tmp/build-after.log 2>&1 &
           a=$!
           (cd /tmp/main && pnpm install --frozen-lockfile && pnpm run build) > /tmp/build-before.log 2>&1 &
@@ -50,6 +54,7 @@ jobs:
           (cd /tmp && npm init -y && npm i --no-save pg@8 playwright@1.57.0 && npx playwright install --with-deps chromium) > /tmp/build-browser.log 2>&1 &
           c=$!
           wait $a && wait $b && wait $c
+          (cd /tmp/combined && pnpm install --frozen-lockfile && pnpm run build) > /tmp/build-combined.log 2>&1
       - name: Serve both
         run: |
           cd /tmp
@@ -57,6 +62,7 @@ jobs:
           DB_URL=postgres://postgres:postgres@localhost:5432/before PORT=54322 nohup node /tmp/rpc-stub.mjs > /tmp/stub-before.log 2>&1 &
           NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local PORT=3300 nohup node "$GITHUB_WORKSPACE/.output/server/index.mjs" > /tmp/after.log 2>&1 &
           NUXT_SUPABASE_URL=http://localhost:54322 NUXT_SUPABASE_ANON_KEY=local PORT=3301 nohup node /tmp/main/.output/server/index.mjs > /tmp/before.log 2>&1 &
+          NUXT_SUPABASE_URL=http://localhost:54321 NUXT_SUPABASE_ANON_KEY=local PORT=3302 nohup node /tmp/combined/.output/server/index.mjs > /tmp/combined.log 2>&1 &
           sleep 5
           curl -sf localhost:3300/report > /dev/null && curl -sf localhost:3301/report > /dev/null
       - name: Walk through and shoot
