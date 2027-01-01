@@ -5,7 +5,7 @@
  * individual donors, and sources. Every number carries its data date and filing in its ⓘ.
  */
 import { CURRENT_CYCLE } from '#shared/utils/period'
-import { currentTerm, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
+import { currentTerm, homeStateOf, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
 
 const { record, cycle, setCycle } = await useOfficialRecord()
 
@@ -17,11 +17,7 @@ const money = computed(() => {
 watch(() => record.value?.person.slug, () => (jurisdiction.value = null))
 
 const today = isoToday()
-const homeState = computed(() => {
-  const r = record.value
-  if (!r) return null
-  return (currentTerm(r.terms, today) ?? latestTerm(r.terms))?.state ?? r.candidacies[0]?.state ?? null
-})
+const homeState = computed(() => (record.value ? homeStateOf(record.value, today) : null))
 
 const pacs = useTemplateRef<{ showBand: (key: string) => void }>('pacs')
 const periodLabel = computed(() => (cycle.value === null ? 'career' : String(cycle.value)))

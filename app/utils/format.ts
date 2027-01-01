@@ -6,6 +6,11 @@ export function formatUsd(amount: number): string {
   return usdFormatter.format(Math.round(amount))
 }
 
+/** A count with thousands separators, e.g. 1234 -> "1,234". */
+export function formatCount(n: number): string {
+  return n.toLocaleString('en-US')
+}
+
 /** ISO date (YYYY-MM-DD) -> "Oct 15, 2026". */
 export function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`)

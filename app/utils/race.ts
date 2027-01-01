@@ -50,8 +50,11 @@ export function fecRaceUrl(race: Race): string | null {
   return `https://www.fec.gov/data/elections/house/${st}/${n ? String(n).padStart(2, '0') : '00'}/${race.year}/`
 }
 
+/** The parts of a candidate the money kinds read: their totals and their campaign's reports. */
+export type MoneySubject = Pick<RaceCandidate, 'totals' | 'summaries'>
+
 /** The campaign's own report totals for the race's year, or null when it filed none. */
-export function candidateReport(c: RaceCandidate): CampaignReport | null {
+export function candidateReport(c: MoneySubject): CampaignReport | null {
   return campaignReport(c.summaries)
 }
 
@@ -131,16 +134,19 @@ export interface CompareKind {
   label: string
   /** Popover text: what the figure is. */
   note: string
-  value: (c: RaceCandidate, jurisdiction: string) => KindValue | null
+  value: (c: MoneySubject, jurisdiction: string) => KindValue | null
 }
 
-function reportValue(c: RaceCandidate, pick: (r: CampaignReport) => number): KindValue | null {
+/** Stamp source for a campaign's report totals. */
+export const reportSource = (r: CampaignReport) => `FEC file ${r.sources.join(', ')}`
+
+function reportValue(c: MoneySubject, pick: (r: CampaignReport) => number): KindValue | null {
   const r = candidateReport(c)
   if (!r) return null
-  return { amount: pick(r), count: null, asOf: r.asOf, source: `FEC file ${r.sources.join(', ')}` }
+  return { amount: pick(r), count: null, asOf: r.asOf, source: reportSource(r) }
 }
 
-function totalsValue(c: RaceCandidate, jurisdiction: string, amount: keyof NonNullable<RaceCandidate['totals']>, count: keyof NonNullable<RaceCandidate['totals']>,
+export function totalsValue(c: MoneySubject, jurisdiction: string, amount: keyof NonNullable<RaceCandidate['totals']>, count: keyof NonNullable<RaceCandidate['totals']>,
   asOf: keyof NonNullable<RaceCandidate['totals']>, filing: keyof NonNullable<RaceCandidate['totals']>): KindValue | null {
   const t = c.totals
   if (!t || !t[asOf]) return null
@@ -160,19 +166,19 @@ export const COMPARE_KINDS: CompareKind[] = [
   {
     key: 'raised',
     label: 'Raised',
-    note: 'Total receipts on the campaign\'s own reports for the year (FEC candidate summary file). Includes money from every source the campaign reports, loans and transfers too.',
+    note: 'Total receipts on the campaign\'s own reports for the period shown (FEC candidate summary file). Includes money from every source the campaign reports, loans and transfers too.',
     value: c => reportValue(c, r => r.receipts)
   },
   {
     key: 'spent',
     label: 'Spent',
-    note: 'Total disbursements on the campaign\'s own reports for the year.',
+    note: 'Total disbursements on the campaign\'s own reports for the period shown.',
     value: c => reportValue(c, r => r.disbursements)
   },
   {
     key: 'cash',
     label: 'Cash on hand',
-    note: 'Cash at the end of the campaign\'s newest report for the year.',
+    note: 'Cash at the end of the campaign\'s newest report for the period shown.',
     value: c => reportValue(c, r => r.cashEnd)
   },
   {

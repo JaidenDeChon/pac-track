@@ -1,4 +1,5 @@
-import type { OfficialCandidacy, OfficialTerm, PersonId } from '#shared/types/official'
+import type { OfficialCandidacy, OfficialRecord, OfficialTerm, PersonId } from '#shared/types/official'
+import { CURRENT_CYCLE } from '#shared/utils/period'
 import { stateName } from './states'
 
 export type OfficialStatus = 'incumbent' | 'challenger' | 'former'
@@ -90,6 +91,43 @@ export function inOfficeSince(terms: OfficialTerm[], term: OfficialTerm): string
     since = prev.start
   }
   return since
+}
+
+/** Length of the year at the start of an ISO date. */
+const YEAR_LENGTH = 4
+
+/** What a profile header says about a person: party, office line and status. */
+export interface OfficialProfile {
+  party: string | null
+  /** e.g. "U.S. Senator, Arizona" or "Candidate, U.S. House, AZ-07, 2026". */
+  eyebrow: string
+  status: OfficialStatus
+  /** Year the current run in office began, or null out of office. */
+  since: string | null
+  onBallot: boolean
+}
+
+export function officialProfile(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): OfficialProfile {
+  const { terms, candidacies } = record
+  const term = currentTerm(terms, today)
+  const last = latestTerm(terms)
+  const running = activeCandidacies(candidacies, today)
+  const race = running[0] ?? (last ? undefined : candidacies[0])
+  const eyebrow = term
+    ? officeLabel(term)
+    : race ? `Candidate, ${raceLabel(race)}` : last ? `Former ${officeLabel(last)}` : 'Candidate'
+  return {
+    party: term?.party ?? running[0]?.party ?? last?.party ?? candidacies[0]?.party ?? null,
+    eyebrow,
+    status: officialStatus(terms, candidacies, today),
+    since: term ? inOfficeSince(terms, term).slice(0, YEAR_LENGTH) : null,
+    onBallot: running.some(c => c.year === CURRENT_CYCLE && c.on_ballot)
+  }
+}
+
+/** The state a person represents, last represented or is running in. */
+export function homeStateOf(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): string | null {
+  return (currentTerm(record.terms, today) ?? latestTerm(record.terms))?.state ?? record.candidacies[0]?.state ?? null
 }
 
 export interface PartyInfo {
