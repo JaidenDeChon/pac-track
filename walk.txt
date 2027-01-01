@@ -1,0 +1,29 @@
+light {"visibility":"visible","outline":"rgb(164, 116, 24) solid 3px","color":"rgb(105, 113, 132)"}
+ok light: Collapse works by keyboard and shows focus
+dark {"visibility":"visible","outline":"rgb(216, 166, 69) solid 3px","color":"rgb(134, 142, 156)"}
+ok dark: Collapse works by keyboard and shows focus
+before / sidebar widths 240,64
+ok before /: a collapsed sidebar stays collapsed while the page loads
+before /donors sidebar widths 240,64
+ok before /donors: a collapsed sidebar stays collapsed while the page loads
+before /methodology sidebar widths 240,64
+ok before /methodology: a collapsed sidebar stays collapsed while the page loads
+after / sidebar widths 64
+ok after /: a collapsed sidebar stays collapsed while the page loads
+after /donors sidebar widths 64
+ok after /donors: a collapsed sidebar stays collapsed while the page loads
+after /methodology sidebar widths 64
+ok after /methodology: a collapsed sidebar stays collapsed while the page loads
+combined / sidebar widths 64
+ok combined /: a collapsed sidebar stays collapsed while the page loads
+combined /donors sidebar widths 64
+ok combined /donors: a collapsed sidebar stays collapsed while the page loads
+combined /methodology sidebar widths 64
+ok combined /methodology: a collapsed sidebar stays collapsed while the page loads
+ok phone: a saved collapse does not change the menu
+ok phone: no Collapse button in the menu
+genius act s-1582
+S. 1582 s-1582
+S. 919 
+ok every bill in search opens its page
+NO PROBLEMS
