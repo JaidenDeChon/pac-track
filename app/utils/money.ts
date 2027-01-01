@@ -127,16 +127,36 @@ const REPORT_PARTS: { key: keyof CampaignSummary, label: string }[] = [
   { key: 'transfers_from_authorized', label: 'Transfers from other committees of the candidate' }
 ]
 
+/** Figures that two separate campaigns would not both report, to the cent, in one cycle. */
+const CAMPAIGN_FIGURES = ['receipts', 'individual_contributions', 'committee_contributions', 'cash_start', 'cash_end'] as const
+
+const isSameCampaign = (a: CampaignSummary, b: CampaignSummary) =>
+  a.cycle === b.cycle && CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
+
+/**
+ * Each campaign once. The FEC file has one row per candidate ID, so a person with two IDs (a House and a
+ * Senate one) and one campaign committee gets that committee's money under both. The row with the most
+ * receipts is kept: when the two differ, it is the one that also covers the candidate's other committees.
+ */
+function distinctCampaigns(summaries: CampaignSummary[]): CampaignSummary[] {
+  const kept: CampaignSummary[] = []
+  for (const s of [...summaries].sort((a, b) => Number(b.receipts) - Number(a.receipts))) {
+    if (!kept.some(k => isSameCampaign(k, s))) kept.push(s)
+  }
+  return kept
+}
+
 /**
  * One report figure set for the period: the rows for the cycle shown, or every cycle for career.
- * Flows (receipts, spending and their parts) add across reports; cash and debts are the newest report's.
+ * Flows (receipts, spending and their parts) add across campaigns and cycles; cash and debts are the newest report's.
  * "Other receipts" is the part of the campaign's own receipts total that its listed lines do not cover
  * (offsets, interest, refunds received), shown only when above zero.
  */
 export function campaignReport(summaries: CampaignSummary[]): CampaignReport | null {
   if (!summaries.length) return null
-  const newest = [...summaries].sort((a, b) => (b.coverage_end_on ?? '').localeCompare(a.coverage_end_on ?? '') || b.cycle - a.cycle)[0]!
-  const sum = (k: keyof CampaignSummary) => sumUsd(summaries.map(s => Number(s[k]) || 0))
+  const campaigns = distinctCampaigns(summaries)
+  const newest = [...campaigns].sort((a, b) => (b.coverage_end_on ?? '').localeCompare(a.coverage_end_on ?? '') || b.cycle - a.cycle)[0]!
+  const sum = (k: keyof CampaignSummary) => sumUsd(campaigns.map(s => Number(s[k]) || 0))
   const receipts = sum('receipts')
   const parts = REPORT_PARTS.map(p => ({ key: String(p.key), label: p.label, amount: sum(p.key) }))
   const other = sumUsd([receipts, ...parts.map(p => -p.amount)])
