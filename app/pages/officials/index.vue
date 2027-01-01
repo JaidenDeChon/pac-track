@@ -122,7 +122,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
 </script>
 
 <template>
-  <div>
+  <div class="@container">
     <PageHeader
       title="Officials & Candidates"
       eyebrow="U.S. Congress"
@@ -283,7 +283,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
             scope="col"
             :aria-sort="ariaSort('pacs')"
           >
-            <div class="flex items-center justify-end">
+            <div class="flex items-center justify-end @4xl:whitespace-nowrap">
               <button
                 type="button"
                 class="sort-btn"
@@ -305,7 +305,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
             scope="col"
             :aria-sort="ariaSort('individuals')"
           >
-            <div class="flex items-center justify-end">
+            <div class="flex items-center justify-end @4xl:whitespace-nowrap">
               <button
                 type="button"
                 class="sort-btn"
@@ -327,7 +327,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
             scope="col"
             :aria-sort="ariaSort('outside')"
           >
-            <div class="flex items-center justify-end">
+            <div class="flex items-center justify-end @4xl:whitespace-nowrap">
               <button
                 type="button"
                 class="sort-btn"
@@ -349,7 +349,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
             scope="col"
             :aria-sort="ariaSort('votes')"
           >
-            <div class="flex items-center justify-end">
+            <div class="flex items-center justify-end @4xl:whitespace-nowrap">
               <button
                 type="button"
                 class="sort-btn"
@@ -579,8 +579,8 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
 .party-toggle[aria-pressed="true"] b { background: var(--party); color: var(--pt-surface); }
 
 .dir { border-collapse: separate; border-spacing: 0; }
-/* Headings wrap onto a second line only when the figures leave too little room, so the table
-   fits the page without dropping a column. */
+/* Headings stay on one line while the page is wide enough (the 4xl container size) and may wrap
+   onto two below that, so the table fits without dropping a column. */
 .dir th { padding: 10px 16px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pt-ink-3); border-bottom: 1px solid var(--pt-rule); text-wrap: balance; }
 .dir td { padding: 10px 16px; text-align: right; vertical-align: middle; border-top: 1px solid var(--pt-rule); }
 .dir tbody tr:first-child td { border-top: 0; }

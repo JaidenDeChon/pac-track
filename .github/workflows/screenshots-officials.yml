@@ -1,4 +1,4 @@
-# Temporary: before and after screenshots of the officials list for the officials list fit fix, on committee-level FEC 2026 data kept on the ui-screenshots-pr-54-data branch. Removed again before merge;
+# Temporary: before and after screenshots of the officials list for the officials list fit fix, on public officials records and FEC 2026 totals kept on the ui-screenshots-officials-data branch. Removed again before merge;
 # the repo-wide UI screenshots check (PR 55) replaces it.
 name: Officials list fit screenshots
 
@@ -39,9 +39,9 @@ jobs:
       - run: corepack enable
       - name: Database
         run: |
-          git fetch -q https://github.com/${{ github.repository }}.git ui-screenshots-pr-54-data
+          git fetch -q https://github.com/${{ github.repository }}.git ui-screenshots-officials-data
           psql -h localhost -U postgres -qc 'create database shots_after'
-          { cat test/db/supabase-stub.sql; for f in $(ls supabase/migrations/*.sql | sort); do cat "$f"; echo; done; git show FETCH_HEAD:seed-real.sql.gz | gunzip; echo 'select public.refresh_donor_directory(); select public.refresh_officials_directory(p_current_cycle => 2026::smallint);'; } \
+          { cat test/db/supabase-stub.sql; for f in $(ls supabase/migrations/*.sql | sort); do cat "$f"; echo; done; echo 'set session_replication_role = replica;'; git show FETCH_HEAD:seed-officials.sql.gz | gunzip; echo 'set session_replication_role = origin; select public.refresh_officials_directory(p_current_cycle => 2026::smallint);'; } \
             | psql -h localhost -U postgres -d shots_after -q -v ON_ERROR_STOP=1
       - name: Build the PR
         run: |

@@ -20,6 +20,7 @@ const shots = [
   { size: 'desktop-960', theme: 'light' },
   { size: 'desktop-1024', theme: 'light' },
   { size: 'desktop-1024', theme: 'dark' },
+  { size: 'desktop-1024', theme: 'light', nav: 'collapsed' },
   { size: 'desktop-1100', theme: 'light' },
   { size: 'desktop-1280', theme: 'light' },
   { size: 'desktop-1440', theme: 'light' },
@@ -31,9 +32,10 @@ for (const [side, base] of Object.entries(sides)) {
   for (const s of shots) {
     const vp = sizes[s.size]
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, deviceScaleFactor: vp.deviceScaleFactor ?? 1, colorScheme: s.theme })
-    await ctx.addInitScript((t) => {
+    await ctx.addInitScript(([t, nav]) => {
       localStorage.setItem('pt-theme', t)
-    }, s.theme)
+      if (nav === 'collapsed') localStorage.setItem('pt-nav', '1')
+    }, [s.theme, s.nav])
     const page = await ctx.newPage()
     await page.goto(`${base}/officials`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(SETTLE_MS)
@@ -53,7 +55,7 @@ for (const [side, base] of Object.entries(sides)) {
       }
     })
     metrics.push({ side, ...s, ...m })
-    await page.screenshot({ path: `${out}/${side}-officials-${s.size}-${s.theme}.png` })
+    await page.screenshot({ path: `${out}/${side}-officials-${s.size}-${s.theme}${s.nav ? `-${s.nav}` : ''}.png` })
     await ctx.close()
   }
 }
