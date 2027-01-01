@@ -585,6 +585,9 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
 .dir td { padding: 10px 16px; text-align: right; vertical-align: middle; border-top: 1px solid var(--pt-rule); }
 .dir tbody tr:first-child td { border-top: 0; }
 .dir th:first-child, .dir td.c-name { text-align: left; }
+/* The name column takes the room the figures leave, so the table never runs past the page,
+   whatever the widest figure. A cell ignores max-width unless it is set this way. */
+.dir td.c-name { width: 100%; max-width: 0; }
 .dir tr.grp th { padding: 7px 16px; text-align: left; background: var(--pt-surface-2); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pt-ink-2); border-bottom: 0; }
 .dir tr.grp th span { margin-left: 6px; color: var(--pt-ink-3); font-weight: 600; }
 .dir tr.grp + tr td { border-top: 0; }
@@ -608,6 +611,7 @@ th[aria-sort="ascending"] .sort-icon { transform: rotate(180deg); }
   .dir tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--pt-rule); }
   .dir tbody tr:first-child, .dir tr.grp + tr { border-top: 0; }
   .dir td { padding: 0; border: 0; }
+  .dir td.c-name { width: auto; max-width: none; }
   .dir td.fig { display: none; }
   .dir td.fig.fig-shown { display: block; }
   .dir td.fig.fig-shown::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 11px; font-weight: 500; color: var(--pt-ink-3); }

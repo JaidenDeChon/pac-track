@@ -18,6 +18,7 @@ const sizes = {
 }
 const shots = [
   { size: 'desktop-960', theme: 'light' },
+  { size: 'desktop-960', theme: 'light', sort: 'individuals' },
   { size: 'desktop-1024', theme: 'light' },
   { size: 'desktop-1024', theme: 'dark' },
   { size: 'desktop-1024', theme: 'light', nav: 'collapsed' },
@@ -37,7 +38,7 @@ for (const [side, base] of Object.entries(sides)) {
       if (nav === 'collapsed') localStorage.setItem('pt-nav', '1')
     }, [s.theme, s.nav])
     const page = await ctx.newPage()
-    await page.goto(`${base}/officials`, { waitUntil: 'networkidle' })
+    await page.goto(`${base}/officials${s.sort ? `?sort=${s.sort}` : ''}`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(SETTLE_MS)
     const m = await page.evaluate(() => {
       const table = document.querySelector('table.dir')
@@ -55,7 +56,7 @@ for (const [side, base] of Object.entries(sides)) {
       }
     })
     metrics.push({ side, ...s, ...m })
-    await page.screenshot({ path: `${out}/${side}-officials-${s.size}-${s.theme}${s.nav ? `-${s.nav}` : ''}.png` })
+    await page.screenshot({ path: `${out}/${side}-officials-${s.size}-${s.theme}${s.nav ? `-${s.nav}` : ''}${s.sort ? `-by-${s.sort}` : ''}.png` })
     await ctx.close()
   }
 }
