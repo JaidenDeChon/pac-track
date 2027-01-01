@@ -57,7 +57,7 @@ Variables:
 | `INGEST_PARQUET_DIR` | Where `fec-contributions` keeps Parquet, and `fec-committee-funding` reads it; default `.cache/parquet` |
 | `API_DATA_GOV_KEY` | api.data.gov key, for api.congress.gov and api.open.fec.gov |
 | `OPENFEC_MAX_REQUESTS` | OpenFEC request budget per run; default 900, spaced to stay under its 60 a minute |
-| `CONGRESS_NUMBERS` | Congresses to add to the current one, e.g. `118` |
+| `CONGRESS_NUMBERS` | Congresses to add to the current one and the one before it, e.g. `118` |
 | `CONGRESS_MAX_REQUESTS` | Request budget per run; default 2000 |
 | `CONGRESS_RATE_FLOOR` | Stop when the hourly rate limit left drops below this; default 500 |
 | `CONGRESS_VOTE_CHAMBERS` | `house`, `senate` or both (default) |
