@@ -33,6 +33,7 @@ useSeoMeta({
         <li>Reading pac-track requires no account.</li>
         <li>pac-track runs no ads and no third-party analytics.</li>
         <li>Your settings (issues, race card bill rule, default period, theme, sidebar state) are saved in your browser's local storage and are not sent to pac-track. Clearing your browser's site data removes them.</li>
+        <li>If you save your ZIP code to see your officials, it stays in your browser's local storage and is not sent to pac-track. To find your districts, the site asks for every ZIP code that shares its first three digits, and then for officials by district.</li>
         <li>The site is hosted on Netlify, and its database runs on Supabase. Like any web host, they receive your IP address and browser details with each request and may keep them in server logs under their own policies.</li>
       </ul>
     </section>
