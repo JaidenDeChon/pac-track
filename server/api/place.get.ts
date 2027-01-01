@@ -22,7 +22,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
   if (parsed.kind === 'zip') {
     const r = await rpc<ZipLookup>(event, 'lookup_zip', { p_zip: parsed.zip })
     const missing = statesWithoutDistrict(r.zcta_districts, r.districts)
-    setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
+    setResponseHeader(event, 'Cache-Control', READER_PLACE_CACHE_CONTROL)
     return {
       ...r,
       kind: 'zip',
@@ -49,8 +49,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
   const match = parseGeocoderResponse(body)
   const seats = match?.seats ?? []
   const r = await rpc<SeatLookup>(event, 'lookup_seats', { p_seats: { seats } })
-  // Same address, same districts: cache for a day.
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=3600, s-maxage=86400')
+  setResponseHeader(event, 'Cache-Control', READER_PLACE_CACHE_CONTROL)
   return {
     ...r,
     kind: 'address',
