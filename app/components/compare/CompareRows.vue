@@ -5,7 +5,7 @@
  * each is a different kind of money; pass `scale` when every line is the same kind.
  * On narrow screens the label goes above its two bars.
  */
-import type { Stamp } from '../StampInfo.vue'
+import type { Stamp } from '~/utils/format'
 import { barWidth, scaleOf, type CompareGroup, type CompareRow, type Pair } from '~/utils/compare'
 
 const props = defineProps<{
