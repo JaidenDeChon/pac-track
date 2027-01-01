@@ -1,4 +1,4 @@
-import type { CampaignSummary, CommitteeDonor } from '#shared/types/official'
+import type { CampaignSummary, CommitteeDonor, LinkedCampaignSummary } from '#shared/types/official'
 import { formatUsd } from './format'
 
 /** Short money for big figures so they fit narrow cells: $4.84M, $503K, $9,000. */
@@ -130,16 +130,29 @@ const REPORT_PARTS: { key: keyof CampaignSummary, label: string }[] = [
 /** Figures that two separate campaigns would not both report, to the cent, in one cycle. */
 const CAMPAIGN_FIGURES = ['receipts', 'individual_contributions', 'committee_contributions', 'cash_start', 'cash_end'] as const
 
-const isSameCampaign = (a: CampaignSummary, b: CampaignSummary) =>
-  a.cycle === b.cycle && CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
+const sharesFigure = (a: CampaignSummary, b: CampaignSummary) =>
+  CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
+
+/**
+ * Two reports are one campaign's when the FEC links a campaign committee to both candidate IDs. It often drops
+ * the link of an ID the person no longer runs under and still lists the report there, so when either ID has no
+ * committee the reports' amounts decide.
+ */
+function isSameCampaign(a: LinkedCampaignSummary, b: LinkedCampaignSummary): boolean {
+  if (a.cycle !== b.cycle) return false
+  const committees = a.committee_ids
+  const others = b.committee_ids
+  if (!committees?.length || !others?.length) return sharesFigure(a, b)
+  return committees.some(id => others.includes(id))
+}
 
 /**
  * Each campaign once. The FEC file has one row per candidate ID, so a person with two IDs (a House and a
  * Senate one) and one campaign committee gets that committee's money under both. The row with the most
  * receipts is kept: when the two differ, it is the one that also covers the candidate's other committees.
  */
-function distinctCampaigns(summaries: CampaignSummary[]): CampaignSummary[] {
-  const kept: CampaignSummary[] = []
+function distinctCampaigns(summaries: LinkedCampaignSummary[]): LinkedCampaignSummary[] {
+  const kept: LinkedCampaignSummary[] = []
   for (const s of [...summaries].sort((a, b) => Number(b.receipts) - Number(a.receipts))) {
     if (!kept.some(k => isSameCampaign(k, s))) kept.push(s)
   }
@@ -152,7 +165,7 @@ function distinctCampaigns(summaries: CampaignSummary[]): CampaignSummary[] {
  * "Other receipts" is the part of the campaign's own receipts total that its listed lines do not cover
  * (offsets, interest, refunds received), shown only when above zero.
  */
-export function campaignReport(summaries: CampaignSummary[]): CampaignReport | null {
+export function campaignReport(summaries: LinkedCampaignSummary[]): CampaignReport | null {
   if (!summaries.length) return null
   const campaigns = distinctCampaigns(summaries)
   const newest = [...campaigns].sort((a, b) => (b.coverage_end_on ?? '').localeCompare(a.coverage_end_on ?? '') || b.cycle - a.cycle)[0]!
