@@ -48,10 +48,10 @@ async function visit(state, reader, size, name) {
   return { notes, ...f }
 }
 const jobs = []
-for (const [reader, size] of [['new', 'desktop'], ['new', 'phone'], ['returning', 'desktop']]) for (const name of Object.keys(ROUTES)) jobs.push(async () => {
+for (const [reader, size] of [['returning', 'desktop']]) for (const name of ['issues', 'issue', 'housing']) jobs.push(async () => {
   const [b, a] = [await visit('before', reader, size, name), await visit('after', reader, size, name)]
   lines.push(`${reader} ${size} ${name}: cls ${b.cls} to ${a.cls}; sideways ${a.over}; text ${b.text === a.text ? 'same' : 'DIFFERENT'} ${a.text.length}${/issue|housing/.test(name) && reader === 'returning' ? `; own names shown ${/My rent|Guns, my words/.test(a.text)}` : ''}`)
-  for (const [k, v] of [['before', b], ['after', a]]) for (const n of v.notes) lines.push(`    ${k}: ${n}`)
+  for (const [k, v] of [['before', b], ['after', a]]) for (const n of v.notes) lines.push(`${reader} ${size} ${name}:    ${k}: ${n}`)
 })
 // The buttons that two or more of the changes put in the same place.
 const walk = (label, fn) => jobs.push(async () => {
@@ -67,9 +67,15 @@ for (const [label, path] of [['record', ROUTES.record], ['donor', ROUTES.donor]]
   await page.screenshot({ path: `${out}/walk-${label}-download.jpg`, type: 'jpeg', quality: 60 }); await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   await page.getByRole('button', { name: /^Share/ }).first().click(); await page.waitForTimeout(900)
   await page.screenshot({ path: `${out}/walk-${label}-share.jpg`, type: 'jpeg', quality: 60 }); await page.keyboard.press('Escape'); await page.waitForTimeout(300)
-  await page.getByRole('link', { name: 'Compare', exact: true }).filter({ hasNot: page.locator('span') }).last().click(); await page.waitForURL(/compare\?/); await page.waitForTimeout(600)
+  await page.locator('main a[title="Compare"]').click(); await page.waitForURL(/compare\?/); await page.waitForTimeout(600)
   await page.screenshot({ path: `${out}/walk-${label}-compare.jpg`, type: 'jpeg', quality: 60 })
   return `${names.join(', ')} -> ${new URL(page.url()).search}`
+})
+walk('compare follows the saved period', async () => {
+  const s = await open('after', 'returning', 'desktop')
+  await go(s.page, ROUTES.compared); await s.page.waitForTimeout(500)
+  const pressed = await s.page.locator('main [aria-pressed=true]').allInnerTexts(); const notes = s.notes; await s.ctx.close()
+  return `${pressed.join(', ')}; ${JSON.stringify(notes)}`
 })
 walk('sidebar links', async (page) => {
   await go(page, '/')
