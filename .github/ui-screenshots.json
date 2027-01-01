@@ -1,12 +1,16 @@
 {
+  "before_url": "https://pactrack.netlify.app",
+  "after_url": "https://deploy-preview-{pr}--pactrack.netlify.app",
+  "wait_for": ["deploy/netlify"],
   "viewports": [
     { "name": "desktop", "width": 1280, "height": 800 },
     { "name": "phone", "width": 390, "height": 844, "mobile": true }
   ],
   "themes": [
-    { "name": "light", "color_scheme": "light", "local_storage": { "nuxt-color-mode": "light" } },
-    { "name": "dark", "color_scheme": "dark", "local_storage": { "nuxt-color-mode": "dark" } }
+    { "name": "light", "color_scheme": "light", "local_storage": { "pt-theme": "light" } },
+    { "name": "dark", "color_scheme": "dark", "local_storage": { "pt-theme": "dark" } }
   ],
+  "hide": ["[data-netlify-deploy-id]", "netlify-drawer"],
   "wait_ms": 1200,
   "routes": [
     { "name": "Home", "path": "/" },
@@ -16,6 +20,8 @@
     { "name": "Officeholder PAC money", "path": "/officials/ruben-gallego/pac-money" },
     { "name": "Races", "path": "/races" },
     { "name": "Issues", "path": "/issues" },
+    { "name": "Issue: gun policy", "path": "/issues/gun-policy" },
+    { "name": "Issue with no positions on file", "path": "/issues/housing" },
     { "name": "Bills", "path": "/bills" },
     { "name": "Bill: GENIUS Act (sample)", "path": "/bills/119/s-1582" },
     { "name": "Bill: GENIUS Act, Senate roll call 318", "path": "/bills/119/s-1582?vote=senate-119-1-318" },
@@ -24,6 +30,7 @@
     { "name": "Lobbying", "path": "/lobbying" },
     { "name": "Lobbying organization (Coinbase)", "path": "/lobbying/coinbase" },
     { "name": "Lobbying firm (Franklin Square Group)", "path": "/lobbying/firms/franklin-square-group" },
+    { "name": "Compare officials (Gallego and Kelly)", "path": "/compare?a=ruben-gallego&b=mark-kelly&cycle=2026" },
     { "name": "Methodology", "path": "/methodology" },
     { "name": "Terms", "path": "/terms" },
     { "name": "Privacy", "path": "/privacy" },

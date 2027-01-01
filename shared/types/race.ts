@@ -4,7 +4,7 @@
  * Every amount keeps its own data date and filing; none is a sum of two kinds of money,
  * and nothing adds candidates together.
  */
-import type { CampaignSummary, Chamber, Jurisdiction, MoneyTotals } from './official'
+import type { Chamber, Jurisdiction, LinkedCampaignSummary, MoneyTotals } from './official'
 
 export interface Race {
   jurisdiction: Jurisdiction
@@ -66,7 +66,7 @@ export interface RaceCandidate {
   holds_seat: boolean
   /** Null when no money of any kind is on file for the race's year. */
   totals: MoneyTotals | null
-  summaries: CampaignSummary[]
+  summaries: LinkedCampaignSummary[]
   in_state: InStateMoney | null
   /** Null when no result is on file. */
   call: RaceCall | null

@@ -21,7 +21,7 @@ pnpm build
 
 Database: migrations live in `supabase/migrations`. `pnpm test:db` applies them to a fresh database and checks the access rules; it needs a Postgres server in `TEST_DATABASE_URL` (e.g. `postgres://postgres@localhost:5432/postgres`). Deploy with `npx supabase link`, then, on an up-to-date `main`, `npx supabase db push --remote` (current Supabase CLIs push to the local database unless you pass `--remote`). The local stack uses ports 54420 to 54429 so it can run beside other Supabase projects on the default ports. No one signs in; keep sign-ups off in the Supabase dashboard. New tables start closed: a migration grants the access it means to give.
 
-The app reads the database on the server, through Postgres functions called over Supabase's REST API. Set `NUXT_SUPABASE_URL` and `NUXT_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`, or its legacy anon key) in the hosting environment. For local work without the Supabase stack, set `NUXT_DATABASE_URL` to a Postgres database with the migrations applied (for example one loaded by `pnpm ingest`); in `pnpm dev` the functions then run over that connection as the anon role.
+The app reads the database on the server, through Postgres functions called over Supabase's REST API. Set `NUXT_SUPABASE_URL` and `NUXT_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`, or its legacy anon key) in the hosting environment. For local work without the Supabase stack, set `NUXT_DATABASE_URL` to a Postgres database with the migrations applied (for example one loaded by `pnpm ingest`); in `pnpm dev` the functions then run over that connection as the anon role. The Coverage page reads tables through the REST API, so it needs `NUXT_SUPABASE_URL`; without it, it lists the sources with no dates.
 
 Error reports (`/report`) go through Netlify Forms. In the Netlify project, turn on **Forms > Enable form detection** before a deploy, then add an email notification for `error-report` under **Forms > Submission notifications**. Until then the form says that the report could not be sent.
 
@@ -33,7 +33,7 @@ Design rules: [docs/design/DESIGN.md](docs/design/DESIGN.md). The theme lives in
 
 | Job | Loads | Source |
 |---|---|---|
-| `census-zcta-districts` | ZIP code areas (ZCTAs) to congressional districts, for the ZIP lookup, for the Congress in session and the next | Census Bureau 2020 CD-to-ZCTA relationship files |
+| `census-zcta-districts` | ZIP code areas (ZCTAs) to congressional districts, for the ZIP lookup, for the Congress in session and the next | Census Bureau 2020 CD-to-ZCTA relationship files; until a new map has one, its block equivalency file added up by ZCTA (about 1 GB, read once per map) |
 | `legislators` | Members of Congress, terms, IDs | unitedstates/congress-legislators |
 | `fec-candidates` | Candidates, races (specials under their own `-special` slug), candidacies; joins former members' new FEC IDs to the member | FEC bulk candidate master |
 | `fec-committees` | Committees, candidate-committee links | FEC bulk committee files |

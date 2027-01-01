@@ -1,4 +1,4 @@
-import type { CampaignSummary, CommitteeDonor } from '#shared/types/official'
+import type { CampaignSummary, CommitteeDonor, LinkedCampaignSummary } from '#shared/types/official'
 import { formatUsd } from './format'
 
 /** Short money for big figures so they fit narrow cells: $4.84M, $503K, $9,000. */
@@ -28,6 +28,9 @@ export function sumUsd(amounts: number[]): number {
 
 // PAC donut: federal limits keep any one PAC's share small, so the top givers get
 // their own slice and everyone else is grouped in $1,000 ranges (locked design, Dec 18).
+/** The five categorical chart colours, in order, for charts with one colour per item. */
+export const CHART_PALETTE = ['var(--pt-chart-1)', 'var(--pt-chart-2)', 'var(--pt-chart-3)', 'var(--pt-chart-4)', 'var(--pt-chart-5)'] as const
+
 export const SOLO_MIN = 10_000
 export const SOLO_MAX_SLICES = 12
 export const RANGE_STEP = 1_000
@@ -127,16 +130,49 @@ const REPORT_PARTS: { key: keyof CampaignSummary, label: string }[] = [
   { key: 'transfers_from_authorized', label: 'Transfers from other committees of the candidate' }
 ]
 
+/** Figures that two separate campaigns would not both report, to the cent, in one cycle. */
+const CAMPAIGN_FIGURES = ['receipts', 'individual_contributions', 'committee_contributions', 'cash_start', 'cash_end'] as const
+
+const sharesFigure = (a: CampaignSummary, b: CampaignSummary) =>
+  CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
+
+/**
+ * Two reports are one campaign's when the FEC links a campaign committee to both candidate IDs. It often drops
+ * the link of an ID the person no longer runs under and still lists the report there, so when either ID has no
+ * committee the reports' amounts decide.
+ */
+export function isSameCampaign(a: LinkedCampaignSummary, b: LinkedCampaignSummary): boolean {
+  if (a.cycle !== b.cycle) return false
+  const committees = a.committee_ids
+  const others = b.committee_ids
+  if (!committees?.length || !others?.length) return sharesFigure(a, b)
+  return committees.some(id => others.includes(id))
+}
+
+/**
+ * Each campaign once. The FEC file has one row per candidate ID, so a person with two IDs (a House and a
+ * Senate one) and one campaign committee gets that committee's money under both. The row with the most
+ * receipts is kept: when the two differ, it is the one that also covers the candidate's other committees.
+ */
+function distinctCampaigns(summaries: LinkedCampaignSummary[]): LinkedCampaignSummary[] {
+  const kept: LinkedCampaignSummary[] = []
+  for (const s of [...summaries].sort((a, b) => Number(b.receipts) - Number(a.receipts))) {
+    if (!kept.some(k => isSameCampaign(k, s))) kept.push(s)
+  }
+  return kept
+}
+
 /**
  * One report figure set for the period: the rows for the cycle shown, or every cycle for career.
- * Flows (receipts, spending and their parts) add across reports; cash and debts are the newest report's.
+ * Flows (receipts, spending and their parts) add across campaigns and cycles; cash and debts are the newest report's.
  * "Other receipts" is the part of the campaign's own receipts total that its listed lines do not cover
  * (offsets, interest, refunds received), shown only when above zero.
  */
-export function campaignReport(summaries: CampaignSummary[]): CampaignReport | null {
+export function campaignReport(summaries: LinkedCampaignSummary[]): CampaignReport | null {
   if (!summaries.length) return null
-  const newest = [...summaries].sort((a, b) => (b.coverage_end_on ?? '').localeCompare(a.coverage_end_on ?? '') || b.cycle - a.cycle)[0]!
-  const sum = (k: keyof CampaignSummary) => sumUsd(summaries.map(s => Number(s[k]) || 0))
+  const campaigns = distinctCampaigns(summaries)
+  const newest = [...campaigns].sort((a, b) => (b.coverage_end_on ?? '').localeCompare(a.coverage_end_on ?? '') || b.cycle - a.cycle)[0]!
+  const sum = (k: keyof CampaignSummary) => sumUsd(campaigns.map(s => Number(s[k]) || 0))
   const receipts = sum('receipts')
   const parts = REPORT_PARTS.map(p => ({ key: String(p.key), label: p.label, amount: sum(p.key) }))
   const other = sumUsd([receipts, ...parts.map(p => -p.amount)])

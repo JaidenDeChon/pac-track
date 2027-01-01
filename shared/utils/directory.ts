@@ -94,7 +94,7 @@ export function hasDirectoryFilters(q: DirectoryQuery): boolean {
 }
 
 /** Arguments for public.officials_directory. `cycle` is a cycle year, or null for career. */
-export function directoryRpcArgs(q: DirectoryQuery, cycle: number | null, offset = 0): Record<string, unknown> {
+export function directoryRpcArgs(q: DirectoryQuery, cycle: number | null, offset = 0, limit = DIRECTORY_PAGE_SIZE): Record<string, unknown> {
   return {
     p_cycle: cycle,
     p_state: q.state,
@@ -104,7 +104,7 @@ export function directoryRpcArgs(q: DirectoryQuery, cycle: number | null, offset
     p_ballot: q.ballot,
     p_sort: q.sort,
     p_desc: q.desc,
-    p_limit: DIRECTORY_PAGE_SIZE,
+    p_limit: limit,
     p_offset: Math.max(0, Math.floor(offset)),
     p_current_cycle: CURRENT_CYCLE
   }

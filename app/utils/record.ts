@@ -1,4 +1,5 @@
-import type { OfficialCandidacy, OfficialTerm, PersonId } from '#shared/types/official'
+import type { OfficialCandidacy, OfficialRecord, OfficialTerm, PersonId } from '#shared/types/official'
+import { CURRENT_CYCLE } from '#shared/utils/period'
 import { stateName } from './states'
 
 export type OfficialStatus = 'incumbent' | 'challenger' | 'former'
@@ -34,10 +35,16 @@ export const STATUS_LABELS: Record<OfficialStatus, string> = {
   former: 'Former'
 }
 
+/** A district's number, or null for a Senate seat and for a state with one House seat ("at-large", or "00" in FEC files). */
+export function districtNumber(district: string | null): number | null {
+  const n = Number(district)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
 /** "AZ-07"-style district label, or null for at-large and Senate seats. */
 export function districtLabel(state: string, district: string | null): string | null {
-  if (!district || district === '00' || district === '0') return null
-  return `${state.toUpperCase()}-${district.padStart(2, '0')}`
+  const n = districtNumber(district)
+  return n ? `${state.toUpperCase()}-${String(n).padStart(2, '0')}` : null
 }
 
 function ordinal(n: number): string {
@@ -50,9 +57,8 @@ export function officeLabel(term: Pick<OfficialTerm, 'jurisdiction' | 'chamber' 
   const state = stateName(term.state)
   if (term.jurisdiction === 'us') {
     if (term.chamber === 'upper') return `U.S. Senator, ${state}`
-    const n = Number(term.district)
-    if (!term.district || n === 0) return `U.S. Representative, ${state} at large`
-    return `U.S. Representative, ${state}'s ${ordinal(n)} district`
+    const n = districtNumber(term.district)
+    return n ? `U.S. Representative, ${state}'s ${ordinal(n)} district` : `U.S. Representative, ${state} at large`
   }
   const house = term.chamber === 'upper' ? 'State Senator' : 'State Representative'
   return term.district ? `${house}, ${state} District ${Number(term.district) || term.district}` : `${house}, ${state}`
@@ -90,6 +96,48 @@ export function inOfficeSince(terms: OfficialTerm[], term: OfficialTerm): string
     since = prev.start
   }
   return since
+}
+
+/** Length of the year at the start of an ISO date. */
+const YEAR_LENGTH = 4
+
+/** What a profile header says about a person: party, office line and status. */
+export interface OfficialProfile {
+  party: string | null
+  /** e.g. "U.S. Senator, Arizona" or "Candidate, U.S. House, AZ-07, 2026". */
+  eyebrow: string
+  status: OfficialStatus
+  /** Year the current run in office began, or null out of office. */
+  since: string | null
+  onBallot: boolean
+}
+
+/** The office held now, else the one the person runs for, else the last one held. */
+function eyebrowOf(term: OfficialTerm | null, race: OfficialCandidacy | undefined, last: OfficialTerm | null): string {
+  if (term) return officeLabel(term)
+  if (race) return `Candidate, ${raceLabel(race)}`
+  if (last) return `Former ${officeLabel(last)}`
+  return 'Candidate'
+}
+
+export function officialProfile(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): OfficialProfile {
+  const { terms, candidacies } = record
+  const term = currentTerm(terms, today)
+  const last = latestTerm(terms)
+  const running = activeCandidacies(candidacies, today)
+  const race = running[0] ?? (last ? undefined : candidacies[0])
+  return {
+    party: term?.party ?? running[0]?.party ?? last?.party ?? candidacies[0]?.party ?? null,
+    eyebrow: eyebrowOf(term, race, last),
+    status: officialStatus(terms, candidacies, today),
+    since: term ? inOfficeSince(terms, term).slice(0, YEAR_LENGTH) : null,
+    onBallot: running.some(c => c.year === CURRENT_CYCLE && c.on_ballot)
+  }
+}
+
+/** The state a person represents, last represented or is running in. */
+export function homeStateOf(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): string | null {
+  return (currentTerm(record.terms, today) ?? latestTerm(record.terms))?.state ?? record.candidacies[0]?.state ?? null
 }
 
 export interface PartyInfo {

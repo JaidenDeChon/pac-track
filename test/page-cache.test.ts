@@ -1,14 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isSharedPage, SHARED_PAGE_HEADERS } from '../app/utils/pageCache'
-import { READER_PLACE_CACHE_CONTROL } from '../server/utils/cache'
+import { isSharedPage, pageCacheHeaders, SHARED_PAGE_HEADERS } from '../app/utils/pageCache'
+import { NIGHTLY_CACHE_CONTROL, READER_PLACE_CACHE_CONTROL } from '../server/utils/cache'
+import { statesWithoutDistrict } from '../server/utils/place'
 
 const APP = join(import.meta.dirname, '../app')
 
 describe('isSharedPage', () => {
   it('covers the public-record sections, lists and pages', () => {
-    for (const path of ['/officials', '/officials/ruben-gallego/pac-money', '/donors/x', '/races/az/house-07/2026', '/bills/119/hr-2', '/lobbying/firms/x']) {
+    for (const path of ['/officials', '/officials/ruben-gallego/pac-money', '/donors/x', '/races/az/house-07/2026', '/bills/119/hr-2', '/lobbying/firms/x', '/coverage']) {
       expect(isSharedPage(path), path).toBe(true)
     }
   })
@@ -22,7 +23,23 @@ describe('isSharedPage', () => {
 
   it('keeps pages in the CDN only, not in browsers', () => {
     expect(SHARED_PAGE_HEADERS['Cache-Control']).toContain('max-age=0')
-    expect(SHARED_PAGE_HEADERS['Netlify-CDN-Cache-Control']).toContain('s-maxage=')
+    expect(SHARED_PAGE_HEADERS['Netlify-CDN-Cache-Control']).toContain('s-maxage=3600, stale-while-revalidate=86400')
+    expect(NIGHTLY_CACHE_CONTROL).toBe('public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
+  })
+})
+
+describe('pageCacheHeaders', () => {
+  const drawn = { path: '/donors', status: 200, errors: [undefined, null] }
+
+  it('keeps a shared page that loaded whole', () => {
+    expect(pageCacheHeaders(drawn)).toEqual(SHARED_PAGE_HEADERS)
+  })
+
+  it('does not keep a page that failed, whole or in part, or one tied to a reader', () => {
+    expect(pageCacheHeaders({ ...drawn, errors: [undefined, new Error('The directory could not be loaded')] })).toBeNull()
+    expect(pageCacheHeaders({ ...drawn, status: 404 })).toBeNull()
+    expect(pageCacheHeaders({ ...drawn, status: 500 })).toBeNull()
+    expect(pageCacheHeaders({ ...drawn, path: '/report' })).toBeNull()
   })
 })
 
@@ -51,6 +68,7 @@ describe('/api/place', () => {
       headers[name] = value
     })
     vi.stubGlobal('READER_PLACE_CACHE_CONTROL', READER_PLACE_CACHE_CONTROL)
+    vi.stubGlobal('statesWithoutDistrict', statesWithoutDistrict)
     vi.resetModules()
     const { default: handler } = await import('../server/api/place.get')
     await (handler as unknown as (event: unknown) => Promise<unknown>)({})

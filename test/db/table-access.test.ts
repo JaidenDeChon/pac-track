@@ -55,7 +55,8 @@ describe('what visitors can reach with the public key', () => {
   })
 
   it('still reads everything the site shows', async () => {
-    for (const table of ['link_doubts', 'donor_canonical', 'donor_entities', 'recipient_donor_entity_totals', 'zcta_districts', 'district_plan_changes', 'ingest_freshness']) {
+    for (const table of ['link_doubts', 'donor_canonical', 'donor_entities', 'recipient_donor_entity_totals', 'zcta_districts', 'district_plan_changes', 'ingest_freshness',
+      'races', 'race_results', 'candidacies', 'people', 'fec_candidate_summaries', 'recipient_cycle_totals', 'terms', 'person_vote_stats', 'bills']) {
       await expect(asAnon(`select * from public.${table}`), table).resolves.toBeDefined()
     }
   })

@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
   }
   const record = await rpc<RaceRecord | null>(event, 'race_record', { p_state: state, p_office: office, p_year: year })
   if (!record) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  await nameCampaignCommittees(event, record.candidates)
 
   // Data changes once a night, after the ingest.
   setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')

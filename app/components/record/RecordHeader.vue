@@ -5,59 +5,28 @@
  * the two tabs, and the "Records in doubt" box.
  */
 import type { OfficialRecord } from '#shared/types/official'
+import type { PageOutputs } from '~/composables/usePageOutputs'
 import { CURRENT_CYCLE } from '#shared/utils/period'
-import {
-  activeCandidacies, currentTerm, inOfficeSince, isoToday, latestTerm, officeLabel, officialStatus,
-  partyInfo, personInitials, raceLabel, STATUS_LABELS
-} from '~/utils/record'
+import { NAMED_DONORS_NOTE } from '~/utils/exports/common'
+import { isoToday, officialProfile, partyInfo, personInitials, STATUS_LABELS } from '~/utils/record'
 
 const props = defineProps<{
   record: OfficialRecord
   cycle: number | null
   tab: 'record' | 'pac-money'
+  outputs: PageOutputs
 }>()
 const emit = defineEmits<{ cycle: [number | null] }>()
 
 const route = useRoute()
 const today = isoToday()
-const terms = computed(() => props.record.terms)
-const term = computed(() => currentTerm(terms.value, today))
-const last = computed(() => latestTerm(terms.value))
-const running = computed(() => activeCandidacies(props.record.candidacies, today))
-const status = computed(() => officialStatus(terms.value, props.record.candidacies, today))
-const party = computed(() => term.value?.party ?? running.value[0]?.party ?? last.value?.party ?? props.record.candidacies[0]?.party ?? null)
-const partyCls = computed(() => partyInfo(party.value).cls)
-
-const eyebrow = computed(() => {
-  if (term.value) return officeLabel(term.value)
-  if (running.value[0]) return `Candidate, ${raceLabel(running.value[0])}`
-  if (last.value) return `Former ${officeLabel(last.value)}`
-  const c = props.record.candidacies[0]
-  return c ? `Candidate, ${raceLabel(c)}` : 'Candidate'
-})
-
-const since = computed(() => (term.value ? inOfficeSince(terms.value, term.value).slice(0, 4) : null))
-const onBallot = computed(() => running.value.some(c => c.year === CURRENT_CYCLE && c.on_ballot))
+const profile = computed(() => officialProfile(props.record, today))
+const partyCls = computed(() => partyInfo(profile.value.party).cls)
 
 const tabs = computed(() => [
   { key: 'record', label: 'Record', to: { path: `/officials/${props.record.person.slug}`, query: route.query } },
   { key: 'pac-money', label: 'PAC money', to: { path: `/officials/${props.record.person.slug}/pac-money`, query: route.query } }
 ])
-
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: props.record.person.full_name, url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
 </script>
 
 <template>
@@ -76,20 +45,20 @@ async function share() {
       <div class="grid min-w-0 gap-2.5">
         <div>
           <div class="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
-            {{ eyebrow }}
+            {{ profile.eyebrow }}
           </div>
           <h1 class="mt-1.5 font-display text-[clamp(32px,5vw,48px)] leading-[1.08] font-normal">
             {{ record.person.full_name }}
           </h1>
           <div class="mt-2 flex flex-wrap items-center gap-1.5">
-            <PartyChip :party="party" />
-            <span class="status-pill">{{ STATUS_LABELS[status] }}</span>
+            <PartyChip :party="profile.party" />
+            <span class="status-pill">{{ STATUS_LABELS[profile.status] }}</span>
             <span
-              v-if="since"
+              v-if="profile.since"
               class="status-pill"
-            >Since {{ since }}</span>
+            >Since {{ profile.since }}</span>
             <span
-              v-if="onBallot"
+              v-if="profile.onBallot"
               class="status-pill"
             >On {{ CURRENT_CYCLE }} ballot</span>
           </div>
@@ -114,15 +83,18 @@ async function share() {
               @click="emit('cycle', null)"
             />
           </UFieldGroup>
-          <UButton
-            :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-            color="neutral"
-            variant="ghost"
-            square
-            :aria-label="copied ? 'Link copied' : 'Share'"
-            :title="copied ? 'Link copied' : 'Share'"
-            @click="share"
-          />
+          <div class="flex items-center gap-1">
+            <CompareLink
+              type="officials"
+              :slug="record.person.slug"
+              :cycle="cycle"
+            />
+            <PageActions
+              :title="record.person.full_name"
+              :outputs="outputs"
+              :download-note="NAMED_DONORS_NOTE"
+            />
+          </div>
         </div>
       </div>
     </div>

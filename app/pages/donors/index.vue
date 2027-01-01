@@ -12,6 +12,8 @@ import {
   type DonorQuery, type DonorSort
 } from '#shared/utils/donors'
 import { CURRENT_CYCLE, parseCycle } from '#shared/utils/period'
+import { exportPage } from '~/utils/exports/common'
+import { donorsDirectoryFiles } from '~/utils/exports/directories'
 import { formatStamp, formatUsd } from '~/utils/format'
 import { DONOR_KIND_LABELS } from '~/utils/donor'
 import { committeeTypeLabel, compactUsd, formatShare } from '~/utils/money'
@@ -59,6 +61,13 @@ const loadingMore = ref(false)
 watch(apiQuery, () => (more.value = []))
 const rows = computed(() => [...(data.value?.rows ?? []), ...more.value])
 const total = computed(() => data.value?.total ?? 0)
+const siteUrl = useSiteUrl()
+const files = computed(() => donorsDirectoryFiles(
+  exportPage(siteUrl, '/donors', apiQuery.value, 'donors'),
+  total.value,
+  (offset, limit) => $fetch<DonorDirectoryResult>('/api/donors', { query: { ...apiQuery.value, offset, limit } })
+))
+
 async function showMore() {
   loadingMore.value = true
   try {
@@ -190,6 +199,9 @@ const subline = (r: DonorDirectoryRow) => [
         size="sm"
         @click="clearFilters"
       />
+      <div class="ml-auto">
+        <DownloadMenu :files="files" />
+      </div>
     </div>
 
     <div

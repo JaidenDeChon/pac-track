@@ -5,28 +5,14 @@
  * title, and status pills. Same frame as the record and donor page headers.
  */
 import type { BillPage } from '#shared/types/bill'
+import type { PageOutputs } from '~/composables/usePageOutputs'
 import { formatDate } from '~/utils/format'
 import { billEyebrow, STATUS_LABEL } from '~/utils/bill'
 
-const props = defineProps<{ bill: BillPage }>()
+const props = defineProps<{ bill: BillPage, outputs: PageOutputs }>()
 
 const prefix = computed(() => props.bill.label.split(' ')[0])
 const name = computed(() => props.bill.short_title ?? props.bill.label)
-
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: `${props.bill.label}, ${name.value}`, url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
 </script>
 
 <template>
@@ -86,14 +72,9 @@ async function share() {
           <PartyChip :party="bill.sponsor.party" />
           <span>{{ bill.sponsor.state }}</span>
         </p>
-        <UButton
-          :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-          color="neutral"
-          variant="ghost"
-          square
-          :aria-label="copied ? 'Link copied' : 'Share'"
-          :title="copied ? 'Link copied' : 'Share'"
-          @click="share"
+        <PageActions
+          :title="`${bill.label}, ${name}`"
+          :outputs="outputs"
         />
       </div>
     </div>

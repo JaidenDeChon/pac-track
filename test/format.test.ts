@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatStamp, formatUsd } from '../app/utils/format'
+import { formatCount, formatDate, formatStamp, formatUsd } from '../app/utils/format'
+
+describe('formatCount', () => {
+  it('separates thousands', () => {
+    expect(formatCount(1234)).toBe('1,234')
+    expect(formatCount(7)).toBe('7')
+  })
+})
 
 describe('formatUsd', () => {
   it('formats whole dollars', () => {

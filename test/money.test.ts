@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CampaignSummary, CommitteeDonor } from '../shared/types/official'
+import type { CommitteeDonor, LinkedCampaignSummary } from '../shared/types/official'
 import {
   campaignReport, compactUsd, donutPaths, formatShare, mapBin, mapThresholds, pacSlices, signedUsd, sumUsd
 } from '../app/utils/money'
@@ -50,7 +50,7 @@ describe('pacSlices', () => {
   })
 })
 
-const summary = (over: Partial<CampaignSummary>): CampaignSummary => ({
+const summary = (over: Partial<LinkedCampaignSummary>): LinkedCampaignSummary => ({
   cycle: 2026, fec_candidate_id: 'S4AZ00139', coverage_end_on: '2026-09-30', receipts: 1000,
   individual_contributions: 600, committee_contributions: 300, party_contributions: 0,
   candidate_contributions: 0, candidate_loans: 0, other_loans: 0, transfers_from_authorized: 50,
@@ -73,6 +73,47 @@ describe('campaignReport', () => {
     expect(r.receipts).toBe(1500)
     expect(r.cashEnd).toBe(400)
     expect(r.parts.find(p => p.key === 'individual_contributions')?.amount).toBe(1100)
+  })
+  it('counts a campaign once when the FEC lists it under two candidate IDs', () => {
+    const r = campaignReport([summary({ fec_candidate_id: 'H0AZ07043' }), summary({ fec_candidate_id: 'S0AZ00139' })])!
+    expect(r.receipts).toBe(1000)
+    expect(r.disbursements).toBe(800)
+    expect(r.parts.find(p => p.key === 'committee_contributions')?.amount).toBe(300)
+    expect(r.candidateIds).toEqual(['H0AZ07043', 'S0AZ00139'])
+  })
+  it('keeps the fuller row when one candidate ID also covers a second committee', () => {
+    const r = campaignReport([
+      summary({ fec_candidate_id: 'H0AZ07043', cash_start: 200 }),
+      summary({ fec_candidate_id: 'S0AZ00139', cash_start: 200, receipts: 1300, individual_contributions: 900, cash_end: 450 })
+    ])!
+    expect(r.receipts).toBe(1300)
+    expect(r.cashEnd).toBe(450)
+  })
+  it('adds two campaigns that raised their own money in one cycle', () => {
+    const house = summary({ fec_candidate_id: 'H0AZ07043', receipts: 250, individual_contributions: 200, committee_contributions: 50, cash_end: 10 })
+    expect(campaignReport([summary({}), house])!.receipts).toBe(1250)
+  })
+  it('does not treat zeros as a match', () => {
+    const house = summary({ fec_candidate_id: 'H0AZ07043', receipts: 250, individual_contributions: 250, committee_contributions: 0, cash_end: 0 })
+    const senate = summary({ receipts: 700, individual_contributions: 700, committee_contributions: 0, cash_end: 0 })
+    expect(campaignReport([house, senate])!.receipts).toBe(950)
+  })
+  it('goes by the committees when the FEC links both candidate IDs to some', () => {
+    const first = summary({ fec_candidate_id: 'H6VA11249', committee_ids: ['principal', 'authorized'], receipts: 1000, individual_contributions: 700, cash_end: 400 })
+    const second = summary({ fec_candidate_id: 'H6VA11264', committee_ids: ['authorized'], receipts: 250, individual_contributions: 250, committee_contributions: 0, cash_end: 0 })
+    expect(campaignReport([first, second])!.receipts).toBe(1000)
+  })
+  it('adds two campaigns with their own committees, even when they report an equal amount', () => {
+    const house = summary({ fec_candidate_id: 'H8TX32098', committee_ids: ['house'], receipts: 250 })
+    const senate = summary({ fec_candidate_id: 'S4TX00722', committee_ids: ['senate'] })
+    expect(campaignReport([house, senate])!.receipts).toBe(1250)
+  })
+  it('goes by the amounts when one candidate ID has no committee', () => {
+    const old = summary({ fec_candidate_id: 'H4AZ07043', committee_ids: [] })
+    const current = summary({ fec_candidate_id: 'S4AZ00139', committee_ids: ['gallego'] })
+    const separate = summary({ fec_candidate_id: 'H8IA01094', committee_ids: [], receipts: 250, individual_contributions: 200, committee_contributions: 50, cash_end: 10 })
+    expect(campaignReport([old, current])!.receipts).toBe(1000)
+    expect(campaignReport([separate, current])!.receipts).toBe(1250)
   })
   it('returns null with no reports', () => {
     expect(campaignReport([])).toBeNull()

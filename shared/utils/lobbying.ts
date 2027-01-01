@@ -14,6 +14,8 @@ const MAX_QUERY_LENGTH = 80
 /* ------------------------------------------------------------- periods -- */
 
 export const periodKey = (p: { year: number, quarter: number }) => `${p.year}-q${p.quarter}`
+/** What periodKey writes, for reading one from an address. */
+export const PERIOD_KEY = /^(?:19|20)\d{2}-q[1-4]$/
 const periodOf = (r: { year: number, quarter: number }): LobbyPeriod => ({ key: periodKey(r), year: r.year, quarter: r.quarter })
 const byPeriod = (a: LobbyPeriod, b: LobbyPeriod) => a.year - b.year || a.quarter - b.quarter
 

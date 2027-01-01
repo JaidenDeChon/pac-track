@@ -3,15 +3,7 @@
  * The ⓘ beside a number: what the number is, its source, and its data stamp
  * (data date and filing ID). DESIGN.md: explanations and stamps live in popovers.
  */
-import { formatDate } from '~/utils/format'
-
-export interface Stamp {
-  /** What the stamp covers, when the popover holds more than one. */
-  label?: string
-  asOf: string | null | undefined
-  /** e.g. "FEC filing 1849570" or "FEC file weball26". */
-  source: string | null | undefined
-}
+import { formatDate, type Stamp } from '~/utils/format'
 
 const props = defineProps<{
   /** Accessible name of the button, e.g. "About From PACs". */
