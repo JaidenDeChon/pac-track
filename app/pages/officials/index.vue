@@ -9,6 +9,8 @@ import {
   type DirectoryQuery, type DirectorySort, type PartyGroup
 } from '#shared/utils/directory'
 import { CURRENT_CYCLE, parseCycle } from '#shared/utils/period'
+import { exportPage } from '~/utils/exports/common'
+import { officialsDirectoryFiles } from '~/utils/exports/directories'
 import { formatStamp, formatUsd } from '~/utils/format'
 
 useSeoMeta({ title: 'Officials & Candidates' })
@@ -62,6 +64,13 @@ watch(apiQuery, () => {
 })
 const rows = computed(() => [...(data.value?.rows ?? []), ...more.value])
 const total = computed(() => data.value?.total ?? 0)
+
+const siteUrl = useSiteUrl()
+const files = computed(() => officialsDirectoryFiles(
+  exportPage(siteUrl, '/officials', apiQuery.value, 'officials'),
+  total.value,
+  (offset, limit) => $fetch<DirectoryResult>('/api/officials', { query: { ...apiQuery.value, offset, limit } })
+))
 
 async function showMore() {
   loadingMore.value = true
@@ -237,6 +246,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
           :aria-label="q.desc ? 'Sorted high to low' : 'Sorted low to high'"
           @click="update({ desc: !q.desc })"
         />
+        <DownloadMenu :files="files" />
       </div>
     </div>
 

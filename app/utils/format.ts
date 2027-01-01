@@ -20,3 +20,15 @@ export function formatDate(iso: string): string {
 export function formatStamp(asOf: string, source: string): string {
   return `As of ${formatDate(asOf)} · ${source}`
 }
+
+/** "1 committee", "412 committees" */
+export const countOf = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+
+/** Where a number comes from, for its ⓘ (StampInfo). */
+export interface Stamp {
+  /** What the stamp covers, when the popover holds more than one. */
+  label?: string
+  asOf: string | null | undefined
+  /** e.g. "FEC filing 1849570" or "FEC file weball26". */
+  source: string | null | undefined
+}

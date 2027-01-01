@@ -94,6 +94,11 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Doubtful links between an ID and a person are kept, and the doubt is recorded beside the link (`link_doubts`) and shown on the person's page for as long as the data supports it. The ingest records a doubt when an FEC filing lists the other major party than the person's other records (a possible namesake), and for hand-checked links made on thin evidence.
 - FEC bulk text is read as UTF-8 per field where valid, Latin-1 otherwise.
 - The app reads the database through Postgres functions called over Supabase's REST API with the anon key (`server/utils/supabase.ts`), so row-level security applies. The record and PAC money pages read `public.official_record(slug, cycle)`, one call per page view, with merged donor records combined through `recipient_donor_entity_totals`. In development, `NUXT_DATABASE_URL` runs the same functions over a direct connection as the anon role.
+- CSV downloads: built in the browser from the page's own data, so there is no bulk address to collect from. Every row carries its data date, its filing and the page it came from; campaign money files also carry the FEC notice. Kinds of money are separate columns or separate rows, with no totals across them. Missing values read "Unavailable", never 0. Text that a spreadsheet would run as a formula is written as plain text. List pages download every row that matches the filters. The races list has no file: its rows carry no data date.
+- Named individual donors are in no CSV file and on no share card. Employer totals, which name no donor, are in.
+- Share cards (link previews): each page's picture is drawn on the server from the page's own data (`/api/cards` plus the page's path), so its numbers cannot be changed through its address. Figures are each kind of money apart, with its data date and filing. A race card shows money from PACs for up to four candidates, finalists first, by last name.
+- RSS feeds (`/officials/[slug]/feed.xml`, `/donors/[slug]/feed.xml`): an official's roll-call votes, contributions from committees and outside spending; a donor's contributions to candidates and outside spending. One entry per vote and one per filing, picked by filing number, so a late filing with old payments still shows as new. Entries for filings carry no publication date, because the FEC's files don't give the day a filing arrived; feed readers use the day they first saw it. Individual donors are in no feed. Issues get a feed once issue pages read live data.
+- Embeds (`/embed` plus a page's path): the share card as plain HTML for a frame on other sites, for every page that has a card, with the same numbers and the same limits. An embed runs no script, loads only its own fonts, and has an origin of its own, so it can't read what the site saves in the reader's browser. Every other page can be framed by the site itself only (`server/utils/framing.ts`, `routeRules` in `nuxt.config.ts`).
 - Charts show one kind of money each; a donut never mixes direct contributions, conduit earmarks, outside spending or the campaign's own report totals.
 - Lobbying: LD-2 income, LD-2 expenses and LD-203 contributions are separate amounts, never summed.
 - Lobbying filings: the latest filing for the same registrant, client or lobbyist, year, period and kind is the one in effect; earlier ones point to it. Termination amendments are kept.
@@ -147,6 +152,8 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/bills`, `/bills/[congress]/[bill]`, `/bills/[state]/[session]/[bill]` | Bills & Votes, e.g. `/bills/119/hr-2`, `/bills/az/2022/hb-2417` |
 | `/lobbying` | Lobbying |
 | `/disclosures` | Disclosures & Trades (Phase 4) |
+| `/officials/[slug]/feed.xml`, `/donors/[slug]/feed.xml` | RSS feeds |
+| `/embed/…` | A page's share card for other sites, e.g. `/embed/officials/ruben-gallego`. Query: `theme` |
 | `/compare?a=…&b=…` | Compare two officials or two donors |
 | `/settings` | Reader settings, saved in the browser |
 | `/report` | Error report form. Query: `page` |
@@ -217,7 +224,7 @@ Hosting setup is handled separately. Everything else:
 7. **Tag pipeline:** agent proposals, automatic verification against the source, archived copies, re-verification sweeps, monthly AI spend cap.
 8. **Search** (built: `public.search_all`, `/api/search`, `/api/place`, header dropdown and home lookup): names, donors, committees and bills; zip and address to districts (Census Geocoder). Individual donors are not searched. ZIP codes map to districts through the Census Bureau's ZCTA relationship files; a ZIP code that crosses a district line lists every district with its share of land. States that redraw for a Congress are listed in `public.district_plan_changes`; elsewhere the previous map carries over.
 9. **Pages:** every route above, with a data date and filing ID on every number. Started: official record and PAC money pages on live data.
-10. **Outputs:** CSV export, RSS feeds, permalinks. Email digests and embeds can follow launch.
+10. **Outputs:** CSV export and share cards (built: `app/utils/exports`, `app/utils/shareCards.ts`, `server/utils/shareCardImage.ts`), RSS feeds (built: `server/utils/feedItems.ts`), embeds (built: `server/utils/embedPage.ts`), permalinks. Email digests can follow launch.
 11. **Legal and policy pages** (drafted: methodology, coverage, corrections process, FEC no-solicitation notice in the footer and on methodology; terms and privacy are drafts marked as not in effect): FEC no-solicitation notice, terms, privacy, corrections process.
 12. **Quality:** tests for rollups (separate amounts never summed), end-to-end tests of key pages, accessibility audit, Reduce Motion, performance and caching, SEO.
 13. **Operations:** API keys (api.data.gov for FEC and congress.gov, Anthropic), error tracking, ingest alerts (done), backups, pac-track.com DNS.

@@ -2,35 +2,22 @@
 /*
  * Race header (draft, docs/design-drafts/races.md): state tile in the portrait's place, office as
  * an eyebrow, the seat in the display face, seat pills, a year switch for the seat's races on
- * file, and Share. Same frame as the officeholder profile header.
+ * file, Download and Share. Same frame as the officeholder profile header.
  */
 import type { RaceRecord } from '#shared/types/race'
+import type { PageOutputs } from '~/composables/usePageOutputs'
 import { districtLabel } from '~/utils/record'
 import { raceEyebrow, raceTitle, raceYearPath } from '~/utils/race'
 
 const props = defineProps<{
   record: RaceRecord
+  outputs: PageOutputs
 }>()
 
 const race = computed(() => props.record.race)
 const tileLabel = computed(() => districtLabel(race.value.state, race.value.district) ?? race.value.state.toUpperCase())
 const incumbentRunning = computed(() => props.record.candidates.some(c => c.status === 'incumbent' && !c.withdrew_on))
 const years = computed(() => (props.record.years.length ? props.record.years : [race.value.year]).slice(0, 4))
-
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: raceTitle(race.value), url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
 </script>
 
 <template>
@@ -71,14 +58,9 @@ async function share() {
             :aria-pressed="y === race.year"
           />
         </UFieldGroup>
-        <UButton
-          :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-          color="neutral"
-          variant="ghost"
-          square
-          :aria-label="copied ? 'Link copied' : 'Share'"
-          :title="copied ? 'Link copied' : 'Share'"
-          @click="share"
+        <PageActions
+          :title="raceTitle(race)"
+          :outputs="outputs"
         />
       </div>
     </div>

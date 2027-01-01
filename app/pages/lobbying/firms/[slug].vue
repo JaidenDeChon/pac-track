@@ -6,8 +6,10 @@
 import type { LobbyFirmProfile } from '#shared/types/lobbying'
 import type { LobbyFigure } from '~/components/lobby/LobbyFigures.vue'
 import type { Column } from '~/components/record/DataTable.vue'
+import { lobbyFirmFiles } from '~/utils/exports/lobbying'
 import { amountStamp, filerName, issueAreaLabel, issueAreaName, lobbyAmountText, NO_AMOUNT_NOTE, quarterName, quarterShort } from '~/utils/lobbying'
 import { compactUsd } from '~/utils/money'
+import { lobbyFirmCard } from '~/utils/shareCards'
 
 const { profile, setQuarter } = await useLobbyProfile<LobbyFirmProfile>('firm')
 
@@ -38,6 +40,16 @@ const issueColumns: Column<Issue>[] = [
   { key: 'clients', label: 'Clients', numeric: true }
 ]
 
+const outputs = usePageOutputs(() => profile.value
+  ? {
+      path: `/lobbying/firms/${profile.value.firm.slug}`,
+      query: { quarter: profile.value.period.key },
+      name: `lobbying-firm-${profile.value.firm.slug}`,
+      card: lobbyFirmCard(profile.value),
+      files: page => lobbyFirmFiles(page, profile.value!)
+    }
+  : null)
+
 useSeoMeta({
   title: () => (profile.value ? `${name.value}: lobbying firm` : 'Lobbying firm'),
   description: () => profile.value ? `Clients ${name.value} reported lobbying for in the ${quarterName(profile.value.period)}, with its income from each.` : undefined
@@ -45,7 +57,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="profile">
+  <div v-if="profile && outputs">
     <LobbyHeader
       eyebrow="Lobbying · Firm"
       :name="name"
@@ -55,6 +67,7 @@ useSeoMeta({
       :period="profile.period"
       :periods="profile.periods"
       :sample="profile.sample"
+      :outputs="outputs"
       @quarter="setQuarter"
     />
 

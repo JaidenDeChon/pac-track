@@ -6,9 +6,11 @@
  * candidate, money from the state, a closer look at one candidate with the officeholder page's own
  * sections, and sources. Every number carries its data date and filing in its ⓘ.
  */
+import { raceFiles } from '~/utils/exports/race'
 import { DEFAULT_ISSUES } from '~/utils/issues'
-import { parseRaceSort, RACE_SORTS, raceTitle, sortCandidates, splitCandidates, splitFinalists, type RaceSort } from '~/utils/race'
+import { parseRaceSort, RACE_SORTS, raceTitle, raceYearPath, sortCandidates, splitCandidates, splitFinalists, type RaceSort } from '~/utils/race'
 import { partyInfo } from '~/utils/record'
+import { raceCard } from '~/utils/shareCards'
 
 const route = useRoute()
 const { race: record } = await useRace()
@@ -44,6 +46,18 @@ const issues = computed(() => (settings.value.issues.length ? settings.value.iss
 
 const spending = useTemplateRef<{ showAll: () => void }>('spending')
 
+const outputs = usePageOutputs(() => {
+  if (!record.value) return null
+  const { race } = record.value
+  return {
+    path: raceYearPath(race, race.year),
+    query: {},
+    name: `${race.state}-${race.office_slug}-${race.year}`,
+    card: raceCard(record.value),
+    files: page => raceFiles(page, record.value!)
+  }
+})
+
 useSeoMeta({
   title: () => (record.value ? `${raceTitle(record.value.race)}, ${record.value.race.year}` : 'Race'),
   description: () => record.value
@@ -53,8 +67,11 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="record">
-    <RaceHeader :record="record" />
+  <div v-if="record && outputs">
+    <RaceHeader
+      :record="record"
+      :outputs="outputs"
+    />
     <RaceOverview
       :record="record"
       @all-spenders="spending?.showAll()"
