@@ -11,13 +11,19 @@ export function useIssueNames() {
   const record = useState<IssueNamesRecord>('pt-issue-names', emptyIssueNames)
   const loaded = useState('pt-issue-names-loaded', () => false)
 
-  if (import.meta.client && !loaded.value) {
-    loaded.value = true
+  function load() {
     try {
       record.value = parseIssueNames(localStorage.getItem(ISSUE_NAMES_KEY))
     } catch {
       // Storage can be unavailable (private mode, blocked site data). Official names stay in place.
     }
+  }
+
+  // The server draws every page with the official names, so the browser's first pass has to match; the reader's
+  // own names take over once it is done.
+  if (import.meta.client && !loaded.value) {
+    loaded.value = true
+    whenHydrated(load)
   }
 
   function persist(next: IssueNamesRecord) {
