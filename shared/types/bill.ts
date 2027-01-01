@@ -199,3 +199,8 @@ export interface BillPage {
   status_url: string
   as_of: string
 }
+
+/** What the bills index (/bills) shows of a bill. */
+export const BILL_LIST_FIELDS = ['jurisdiction', 'congress', 'slug', 'label', 'short_title', 'title', 'status'] as const satisfies readonly (keyof BillPage)[]
+
+export type BillListItem = Pick<BillPage, typeof BILL_LIST_FIELDS[number]>

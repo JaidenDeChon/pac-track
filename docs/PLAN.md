@@ -132,8 +132,9 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 
 - Classic layout: sidebar nav + global header with search.
 - Search returns grouped results (people, donors, bills, committees) and detects zip codes and addresses.
-- Sidebar: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades, with Settings in the sidebar foot. Collapsible to icons on desktop.
+- Sidebar: Officials & Candidates · Races · Donors · Issues · Bills & Votes · Lobbying · Disclosures & Trades · Compare, with Settings in the sidebar foot. Collapsible to icons on desktop.
 - Footer: Methodology · Coverage · Corrections · Terms · Privacy · Report an error, and the FEC no-solicitation notice on every page.
+- Every page is reachable by links: fixed pages from the sidebar or footer (`test/page-links.test.ts` checks this), pages with a slug from their list. `/bills` lists the bills that have a page.
 - Every view's state lives in the URL (shareable permalinks instead of saved searches).
 
 ### Routes
