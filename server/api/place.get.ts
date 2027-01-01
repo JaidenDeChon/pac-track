@@ -1,5 +1,6 @@
 import type { PlaceResult, SeatLookup } from '#shared/types/search'
 import { isoToday } from '#shared/utils/day'
+import { CURRENT_CYCLE } from '#shared/utils/period'
 import { GEOCODER_SOURCE, geocoderUrl, parseGeocoderResponse } from '#shared/utils/census'
 import { parseQuery } from '#shared/utils/search'
 
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
   const parsed = parseQuery(typeof raw === 'string' ? raw : '')
 
   if (parsed.kind === 'zip') {
-    const r = await rpc<ZipLookup>(event, 'lookup_zip', { p_zip: parsed.zip })
+    const r = await rpc<ZipLookup>(event, 'lookup_zip', { p_zip: parsed.zip, p_cycle: CURRENT_CYCLE })
     const missing = statesWithoutDistrict(r.zcta_districts, r.districts)
     setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
     return {
@@ -48,7 +49,7 @@ export default defineEventHandler(async (event): Promise<PlaceResult> => {
   }
   const match = parseGeocoderResponse(body)
   const seats = match?.seats ?? []
-  const r = await rpc<SeatLookup>(event, 'lookup_seats', { p_seats: { seats } })
+  const r = await rpc<SeatLookup>(event, 'lookup_seats', { p_seats: { seats }, p_cycle: CURRENT_CYCLE })
   // Same address, same districts: cache for a day.
   setResponseHeader(event, 'Cache-Control', 'public, max-age=3600, s-maxage=86400')
   return {
