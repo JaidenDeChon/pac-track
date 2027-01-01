@@ -7,7 +7,7 @@ import type { DonorProfile, DonorRecipient } from '#shared/types/donor'
 import type { CommitteeDonor, JurisdictionMoney, OfficialRecord } from '#shared/types/official'
 import type { SharedKind, SharedSort } from '#shared/utils/compare'
 import { byParty, PARTY_GROUP_LABELS, seatLabel, type PartyGroup } from './donor'
-import { formatDate } from './format'
+import { formatCount, formatDate } from './format'
 import { campaignReport, committeeTypeLabel, compactUsd, directPacs, formatShare, signedUsd, sumUsd } from './money'
 import { COMPARE_KINDS, reportSource, totalsValue, type CompareKind } from './race'
 import { filingSource, titleCaseName } from './record'
@@ -235,7 +235,7 @@ export const SHARED_KIND_TEXT: Record<SharedKind, { label: string, about: string
   opposes: { label: 'Spent opposing', about: 'Candidates both made independent expenditures against.' }
 }
 
-const people = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'candidate' : 'candidates'}`
+const people = (n: number) => `${formatCount(n)} ${n === 1 ? 'candidate' : 'candidates'}`
 
 export function donorGroups(sides: Pair<ComparedDonor>): CompareGroup[] {
   const row = (key: string, label: string, about: string, pick: (d: ComparedDonor) => { amount: number, count: number, asOf: string | null, filing: string | null }): CompareRow => ({

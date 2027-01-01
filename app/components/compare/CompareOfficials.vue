@@ -27,8 +27,7 @@ const homes = computed(() => homeStateRows(props.sides, {
 const shared = computed(() => sharedPacs(props.sides, props.jurisdiction))
 const summary = computed(() => {
   const { rows, onlyA, onlyB } = shared.value
-  const count = (n: number) => n.toLocaleString('en-US')
-  return `${count(rows.length)} ${rows.length === 1 ? 'PAC' : 'PACs'} gave to both. Only to ${names.value.a}: ${count(onlyA)}. Only to ${names.value.b}: ${count(onlyB)}.`
+  return `${formatCount(rows.length)} ${rows.length === 1 ? 'PAC' : 'PACs'} gave to both. Only to ${names.value.a}: ${formatCount(onlyA)}. Only to ${names.value.b}: ${formatCount(onlyB)}.`
 })
 const bothFiled = computed(() => Boolean(moneyIn(props.sides.a, props.jurisdiction) && moneyIn(props.sides.b, props.jurisdiction)))
 </script>

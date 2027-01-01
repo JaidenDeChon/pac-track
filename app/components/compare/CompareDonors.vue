@@ -21,8 +21,7 @@ const shared = computed(() => sharedRecipients(props.sides, kind.value))
 const kinds = SHARED_KINDS.map(value => ({ value, label: SHARED_KIND_TEXT[value].label }))
 const summary = computed(() => {
   const { rows, onlyA, onlyB } = shared.value
-  const count = (n: number) => n.toLocaleString('en-US')
-  return `${count(rows.length)} ${rows.length === 1 ? 'candidate' : 'candidates'} in common. Only ${names.value.a}: ${count(onlyA)}. Only ${names.value.b}: ${count(onlyB)}.`
+  return `${formatCount(rows.length)} ${rows.length === 1 ? 'candidate' : 'candidates'} in common. Only ${names.value.a}: ${formatCount(onlyA)}. Only ${names.value.b}: ${formatCount(onlyB)}.`
 })
 </script>
 
