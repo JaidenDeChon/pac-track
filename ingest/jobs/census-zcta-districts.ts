@@ -277,9 +277,10 @@ export async function prepareFor(
   return { files }
 }
 
+/** The data date is the newest map's, also on the nights that map is already loaded and only the older one is read. */
 export async function load(db: Db, { files }: Prepared): Promise<JobResult> {
   let rows = 0
   for (const [congress, parts] of Map.groupBy(files, f => f.congress)) rows += await replaceCongress(db, congress, parts)
-  const asOf = files.map(f => f.asOf).sort().at(-1) ?? null
-  return { rows, asOf }
+  const { rows: [newest] } = await db.query<{ as_of: string | null }>('select max(as_of)::text as as_of from public.zcta_districts')
+  return { rows, asOf: newest!.as_of }
 }

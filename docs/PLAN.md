@@ -33,7 +33,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 
 ### Phase 3: More states
 - One connector per state, ordered by data quality
-- Data Coverage page: per-state grid of sources, freshness and gaps
+- Data Coverage page (built, `/coverage`): per-state grid of sources, freshness and gaps. A new state's source joins it from the source list in `app/utils/coverage.ts`
 
 ### Phase 4: Secondary data
 - Financial disclosures
@@ -103,6 +103,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Lobbying filings: the latest filing for the same registrant, client or lobbyist, year, period and kind is the one in effect; earlier ones point to it. Termination amendments are kept.
 - Ingest downloads and converts with no database transaction open; only loading runs in a transaction. Long loads (`congress-bills`, `congress-votes`, `lda`) save batch by batch, so a run that stops keeps its progress. Parquet files go to a private Supabase Storage bucket. Each source has an expected freshness; a stale source or failed job raises an alert (an issue on the repository, and a webhook when set).
 - Votes with party counts yea and nay votes only. A roll call is skipped for a party that splits evenly or has fewer than two members voting.
+- The Coverage page fills itself: load dates, data dates and counts come from the database (`/api/coverage`), and a measured gap leaves the page when it closes. It shows counts of records, never amounts. It reads tables over the REST API instead of a Postgres function, so it needed no migration (`server/utils/rest.ts`).
 - Candidacy ballot status is blank when unknown.
 - Race pages lead with the general-election finalists. Results come from civicAPI (attribution required) and are unofficial until states certify; Won or Lost shows only where civicAPI's winner call matches the leader in the state's own results (pushbuild/us-2026-election-results, CC0). Other results are kept but show no call (`public.race_results`, job `election-results`).
 - Arizona money (See The Money) is its own jurisdiction in every table and never added to federal money. Kinds come from the transaction type name: individual, PAC and party contributions count, refunds count as minus their amount in the same kind, "$100 or less" lump sums are unitemized and not counted, and every other type is skipped and logged.
@@ -155,7 +156,8 @@ Next tier: civil rights & LGBTQ equality · foreign policy & defense (incl. Isra
 | `/compare?a=…&b=…` | Compare two officials or two donors |
 | `/settings` | Reader settings, saved in the browser |
 | `/report` | Error report form. Query: `page` |
-| `/methodology`, `/coverage`, `/corrections`, `/terms`, `/privacy` | Footer pages |
+| `/coverage` | Coverage: what is loaded per state, each source's last load and data date, gaps. Query: `show`, `sort` |
+| `/methodology`, `/corrections`, `/terms`, `/privacy` | Footer pages |
 
 Every route also takes `cycle` (`2026` or `career`) and `issues` (up to 3 issue slugs). Slugs come from names, with the district or state added when two people share a name; FEC candidate IDs and Bioguide IDs redirect to the slug.
 - Component library: **Nuxt UI + Tailwind CSS.**

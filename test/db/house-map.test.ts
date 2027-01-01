@@ -103,7 +103,7 @@ describe('the House map of the next Congress', () => {
     await run(119)
     for (const current of [119, 120]) {
       requests = []
-      await run(current)
+      expect((await run(current)).asOf).toBe('2026-10-07')
       expect(requests).not.toContain(`GET ${ZCTA_BLOCKS_URL}`)
       expect(await districts('77003', '2027-01-03')).toEqual(['tx-07'])
     }

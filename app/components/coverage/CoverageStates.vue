@@ -1,0 +1,231 @@
+<script setup lang="ts">
+/*
+ * Coverage by state: a row per state or territory, a column per kind of record. A federal column's
+ * data date is the same for every state, so it sits in the header; state records carry their own.
+ * Filter and sort are at the top right of the content and in the URL (show, sort).
+ */
+import type { SourceRun, StateCoverage } from '#shared/types/coverage'
+import { CURRENT_CYCLE } from '#shared/utils/period'
+import { asOfText, sourceFreshness, stateSource, STATUS_INFO, type StateRecords } from '~/utils/coverage'
+import { arrangeStates, COVERAGE_FILTERS, COVERAGE_SORTS, FEDERAL_COLUMNS, parseCoverageQuery, STATE_COLUMNS } from '~/utils/coverageStates'
+import { stateName } from '~/utils/states'
+
+const props = defineProps<{ states: StateCoverage[], runs: SourceRun[] }>()
+
+/** Rows shown before "Show all". */
+const PREVIEW_ROWS = 12
+
+const route = useRoute()
+const router = useRouter()
+const view = computed(() => parseCoverageQuery(route.query))
+function update(patch: Partial<typeof view.value>) {
+  const next = { ...view.value, ...patch }
+  router.replace({
+    query: {
+      ...route.query,
+      show: next.show === COVERAGE_FILTERS[0].value ? undefined : next.show,
+      sort: next.sort === COVERAGE_SORTS[0].value ? undefined : next.sort
+    }
+  })
+}
+
+const expanded = ref(false)
+const arranged = computed(() => arrangeStates(props.states, view.value))
+const rows = computed(() => (expanded.value ? arranged.value : arranged.value.slice(0, PREVIEW_ROWS)).map(s => ({
+  ...s,
+  records: STATE_COLUMNS.map(c => ({ ...c, text: stateRecord(s.state, c.key) }))
+})))
+
+const columns = computed(() => FEDERAL_COLUMNS.map(c => ({ ...c, freshness: sourceFreshness(c.jobs, props.runs) })))
+
+/** What a state's own cell says: the data date, "Not loaded yet", or null when pac-track has no source. */
+function stateRecord(state: string, kind: StateRecords): string | null {
+  const source = stateSource(state, kind)
+  if (!source) return null
+  return asOfText(sourceFreshness(source.jobs, props.runs).asOf)
+}
+</script>
+
+<template>
+  <section aria-labelledby="h-states">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2
+          id="h-states"
+          class="sec-title"
+        >
+          By state
+        </h2>
+        <p
+          class="mt-1 text-sm text-muted"
+          aria-live="polite"
+        >
+          {{ CURRENT_CYCLE }} · {{ arranged.length }} {{ arranged.length === 1 ? 'state or territory' : 'states and territories' }}
+        </p>
+      </div>
+      <div
+        class="flex w-full gap-1.5 sm:w-auto"
+        role="group"
+        aria-label="Filter and sort"
+      >
+        <USelect
+          :model-value="view.show"
+          :items="[...COVERAGE_FILTERS]"
+          aria-label="Show"
+          icon="i-lucide-filter"
+          class="min-w-0 flex-1 sm:w-60 sm:flex-none"
+          @update:model-value="v => update({ show: v })"
+        />
+        <USelect
+          :model-value="view.sort"
+          :items="[...COVERAGE_SORTS]"
+          aria-label="Sort by"
+          icon="i-lucide-arrow-down-up"
+          class="min-w-0 flex-1 sm:w-56 sm:flex-none"
+          @update:model-value="v => update({ sort: v })"
+        />
+      </div>
+    </div>
+
+    <!-- Narrow screens have no column headers, so what each count is and its data date go here. -->
+    <details class="mt-3 hidden rounded-md border border-default bg-default px-3.5 py-2.5 text-sm max-stack:block">
+      <summary class="cursor-pointer font-semibold">
+        About these counts
+      </summary>
+      <dl class="mt-2 grid gap-2.5">
+        <div
+          v-for="c in columns"
+          :key="c.key"
+        >
+          <dt>
+            <span class="font-semibold">{{ c.label }}</span>
+            <span class="text-muted"> · {{ asOfText(c.freshness.asOf, 'As of ') }}<template v-if="c.freshness.status === 'late'"> ({{ STATUS_INFO.late.label }})</template></span>
+          </dt>
+          <dd class="text-toned">
+            {{ c.note }}
+          </dd>
+        </div>
+      </dl>
+    </details>
+
+    <table
+      role="table"
+      aria-labelledby="h-states"
+      class="stack-table mt-3 w-full [--stack-col:96px] overflow-hidden rounded-md border border-default bg-default text-sm tabular-nums"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
+          <th
+            role="columnheader"
+            scope="col"
+          >
+            State
+          </th>
+          <th
+            v-for="c in columns"
+            :key="c.key"
+            role="columnheader"
+            scope="col"
+          >
+            <span class="flex items-start gap-0.5">
+              {{ c.label }}
+              <StampInfo
+                :label="`About ${c.label}`"
+                :title="c.label"
+                :note="c.note"
+              />
+            </span>
+            <span class="mt-0.5 block font-normal whitespace-nowrap">{{ asOfText(c.freshness.asOf) }}</span>
+            <CoverageStatus
+              v-if="c.freshness.status === 'late'"
+              :status="c.freshness.status"
+              class="font-normal"
+            />
+          </th>
+          <th
+            v-for="c in STATE_COLUMNS"
+            :key="c.key"
+            role="columnheader"
+            scope="col"
+          >
+            <span class="flex items-start gap-0.5">
+              {{ c.label }}
+              <StampInfo
+                :label="`About ${c.label}`"
+                :title="c.label"
+                :note="c.note"
+              />
+            </span>
+            <span class="mt-0.5 block font-normal whitespace-nowrap">Per state</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr
+          v-for="s in rows"
+          :key="s.state"
+          role="row"
+        >
+          <th
+            role="rowheader"
+            scope="row"
+          >
+            <NuxtLink
+              :to="{ path: '/races', query: { state: s.state } }"
+              class="font-semibold text-default no-underline hover:underline"
+            >{{ stateName(s.state) }}</NuxtLink>
+            <span class="block text-xs font-normal text-muted">{{ s.races || 'No' }} {{ s.races === 1 ? 'race' : 'races' }}</span>
+          </th>
+          <td
+            v-for="c in columns"
+            :key="c.key"
+            role="cell"
+            :data-l="c.label"
+          >
+            <CoverageCell :count="c.cell(s)" />
+          </td>
+          <td
+            v-for="r in s.records"
+            :key="r.key"
+            role="cell"
+            :data-l="r.label"
+            :class="{ 'max-stack:hidden': r.text === null }"
+          >
+            <template v-if="r.text">
+              {{ r.text }}
+            </template>
+            <span
+              v-else
+              class="whitespace-nowrap text-muted"
+            >None yet</span>
+          </td>
+        </tr>
+        <tr
+          v-if="!rows.length"
+          role="row"
+        >
+          <td
+            role="cell"
+            :colspan="1 + columns.length + STATE_COLUMNS.length"
+            class="py-7 text-center text-muted"
+          >
+            No matches
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div
+      v-if="arranged.length > PREVIEW_ROWS"
+      class="mt-4 flex justify-center"
+    >
+      <UButton
+        :label="expanded ? `Show ${PREVIEW_ROWS}` : `Show all ${arranged.length}`"
+        :aria-expanded="expanded"
+        color="neutral"
+        variant="outline"
+        @click="expanded = !expanded"
+      />
+    </div>
+  </section>
+</template>
