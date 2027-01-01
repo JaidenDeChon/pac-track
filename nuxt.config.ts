@@ -49,6 +49,10 @@ export default defineNuxtConfig({
     '/methodology': { prerender: true },
     '/coverage': { prerender: true },
     '/corrections': { prerender: true },
+    '/disclosures': { prerender: true },
+    '/privacy': { prerender: true },
+    '/settings': { prerender: true },
+    '/terms': { prerender: true },
     '/suggest': { redirect: '/report' }
   },
 
