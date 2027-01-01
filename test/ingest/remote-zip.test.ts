@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { zipSync } from 'fflate'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { INDIV_COLUMNS, textToParquet } from '../../ingest/jobs/fec-contributions.ts'
 import { openDuckDb, sqlString } from '../../ingest/lib/duckdb.ts'
 import { fetchZipEntryAsGzip, gunzippedSize, readRemoteZip } from '../../ingest/lib/remote-zip.ts'
 
@@ -148,6 +149,21 @@ describe('remote zip entries', () => {
     const got = await fetchZipEntryAsGzip(URL_, n => n === 'itcont.txt', out, { fetch: s.fetch })
     expect(got.entry.method).toBe(0)
     expect(gunzipSync(readFileSync(out)).toString('latin1')).toBe(ITCONT)
+  })
+
+  it('saves an empty stored entry, as the FEC publishes for a cycle with no filings yet, and DuckDB reads no rows', async () => {
+    const s = server(zipSync({ 'itcont.txt': [new Uint8Array(0), { level: 0 }] }))
+    const out = join(dir, 'empty', 'indiv.txt.gz')
+    await fetchZipEntryAsGzip(URL_, n => n === 'itcont.txt', out, { fetch: s.fetch })
+    const { duck, close } = await openDuckDb(join(dir, 'empty-tmp'))
+    try {
+      const parquet = join(dir, 'empty', 'indiv.parquet')
+      await textToParquet(duck, out, parquet, INDIV_COLUMNS)
+      const rows = await duck.runAndReadAll(`select count(*)::int as n from read_parquet(${sqlString(parquet)})`)
+      expect(rows.getRowObjectsJson()).toEqual([{ n: 0 }])
+    } finally {
+      close()
+    }
   })
 
   it('rejects a corrupt entry', async () => {

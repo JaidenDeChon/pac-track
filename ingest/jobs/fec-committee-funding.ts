@@ -60,7 +60,7 @@ import { donorKeySql, employerKeySql, zip5Sql } from '../lib/donor-key.ts'
 import { limitDuckDbTemp } from '../lib/disk.ts'
 import { createTextTable, forEachBatch, openDuckDb, sqlString } from '../lib/duckdb.ts'
 import { replaceRows, type Replaced } from '../lib/replace.ts'
-import { cycles } from './fec-committees.ts'
+import { readCycles } from '../lib/fec-cycles.ts'
 import { earmarkMemoSql, NAME_THRESHOLD, prepareSource, readReference, type Source } from './fec-contributions.ts'
 
 /** After fec-contributions (40), which leaves the Parquet files this job reads. */
@@ -304,18 +304,18 @@ export interface Prepared {
 const cacheDir = resolve(import.meta.dirname, '../../.cache')
 
 /** Finds each cycle's Parquet files, downloading only what fec-contributions has not (see PhasedJob in lib/db.ts). */
-export async function prepare(): Promise<Prepared[]> {
-  const prepared: Prepared[] = []
+export async function prepare(db: Db): Promise<Prepared[]> {
   const { duck, close } = await openDuckDb(join(cacheDir, 'duckdb-tmp'))
   try {
     await limitDuckDbTemp(duck, join(cacheDir, 'duckdb-tmp'))
-    for (const cycle of cycles()) {
-      prepared.push({ cycle, indiv: await prepareSource(duck, cycle, 'indiv'), oth: await prepareSource(duck, cycle, 'oth') })
-    }
+    return await readCycles(db, {
+      source: 'fec-committee-funding',
+      stored: 'select from public.committee_funding_totals where cycle = $1',
+      read: async cycle => ({ cycle, indiv: await prepareSource(duck, cycle, 'indiv'), oth: await prepareSource(duck, cycle, 'oth') })
+    })
   } finally {
     close()
   }
-  return prepared
 }
 
 export async function load(db: Db, prepared: Prepared[]): Promise<JobResult> {

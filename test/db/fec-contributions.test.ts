@@ -36,10 +36,10 @@ async function sources(indiv: string, pas2: string, oth: string, asOf = '2026-12
   ]
 }
 
-async function ingest(indiv = INDIV, pas2 = PAS2, oth = OTH) {
+async function ingest(indiv = INDIV, pas2 = PAS2, oth = OTH, cycle = 2026) {
   const [i, p, o] = await sources(indiv, pas2, oth)
   return withRun(db, 'fec-contributions', async (d) => {
-    const c = await ingestCycle(d, duck, 2026, i, p, o)
+    const c = await ingestCycle(d, duck, cycle, i, p, o)
     return { rows: c.contributions + c.earmarks, asOf: i.asOf }
   })
 }
@@ -267,6 +267,14 @@ describe('FEC contributions ingest', () => {
     expect(after.rows.map(r => r.id)).toEqual(before.rows.map(r => r.id))
     expect(after.rows.map(r => r.slug)).toContain('jane-doe-az')
     expect((await totals()).rows[0].direct_individual).toBe('1850.00')
+  })
+
+  it('loads a new cycle\'s first, empty files without touching the cycle before it', async () => {
+    const money = () => db.query(`select id, cycle, as_of::text from public.contributions order by id`)
+    const before = (await money()).rows
+    expect(before.length).toBeGreaterThan(0)
+    expect(await ingest('', '', '', 2028)).toMatchObject({ rows: 0 })
+    expect((await money()).rows).toEqual(before)
   })
 
   it('removes a donor who falls below the threshold', async () => {

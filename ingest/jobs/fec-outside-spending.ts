@@ -3,7 +3,7 @@ import { download } from '../lib/fetch.ts'
 import { FEC_BULK } from '../lib/fec.ts'
 import { OpenFecApi, OpenFecBudgetExhausted, type ApiScheduleE } from '../lib/openfec.ts'
 import { recordSkip } from '../lib/report.ts'
-import { cycles } from './fec-committees.ts'
+import { cycles, readCycles } from '../lib/fec-cycles.ts'
 
 // Independent expenditures (FEC Schedule E) for and against House and Senate
 // candidates, from two sources:
@@ -587,17 +587,17 @@ export async function fetchCycle(cycle: number, api: OpenFecApi): Promise<CycleD
 }
 
 /** Downloads every cycle's notices and regular-report rows, with no transaction open (see PhasedJob in lib/db.ts). */
-export async function prepare(): Promise<Array<{ cycle: number, data: CycleData }>> {
+export function prepare(db: Db): Promise<Array<{ cycle: number, data: CycleData }>> {
   const api = OpenFecApi.fromEnv()
-  const prepared: Array<{ cycle: number, data: CycleData }> = []
-  for (const cycle of cycles()) {
-    if (cycle < FIRST_CYCLE) {
-      console.log(`fec-outside-spending ${cycle}: skipped, the FEC file starts with ${FIRST_CYCLE}`)
-      continue
-    }
-    prepared.push({ cycle, data: await fetchCycle(cycle, api) })
-  }
-  return prepared
+  const wanted = cycles().filter((cycle) => {
+    if (cycle < FIRST_CYCLE) console.log(`fec-outside-spending ${cycle}: skipped, the FEC file starts with ${FIRST_CYCLE}`)
+    return cycle >= FIRST_CYCLE
+  })
+  return readCycles(db, {
+    source: 'fec-outside-spending',
+    stored: 'select from public.outside_spending where cycle = $1',
+    read: async cycle => ({ cycle, data: await fetchCycle(cycle, api) })
+  }, wanted)
 }
 
 export async function load(db: Db, prepared: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {
