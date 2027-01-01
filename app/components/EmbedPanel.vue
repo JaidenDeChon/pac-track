@@ -44,7 +44,7 @@ const path = computed(() => themedPath(props.embed, theme.value))
       :title="embed.title"
       :width="EMBED_WIDTH"
       :height="embed.height"
-      class="mx-auto max-w-full"
+      class="mx-auto max-w-full border-0"
     />
   </div>
 </template>
