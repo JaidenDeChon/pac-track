@@ -191,7 +191,7 @@ Merge donor records across sources ("John Smith, Acme" and "John A. Smith, ACME 
 | See The Money (AZ SOS) | Arizona money |
 | Open States (Plural) v3 + bulk | State legislators, bills, votes |
 | State disclosure agencies | Other states' money |
-| Census Bureau relationship files (ZCTA to congressional district) | ZIP code lookup |
+| Census Bureau relationship files (ZCTA to congressional district), and block equivalency files for a new map that has none yet | ZIP code lookup |
 | Census Geocoder | Address lookup |
 | civicAPI + pushbuild/us-2026-election-results | Unofficial general-election results and winner calls |
 
