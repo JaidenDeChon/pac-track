@@ -41,14 +41,18 @@ describe('office and race labels', () => {
     expect(officeLabel(term({ chamber: 'upper', district: null }))).toBe('U.S. Senator, Arizona')
     expect(officeLabel(term({ district: '03' }))).toBe('U.S. Representative, Arizona\'s 3rd district')
     expect(officeLabel(term({ district: '11' }))).toBe('U.S. Representative, Arizona\'s 11th district')
-    expect(officeLabel(term({ state: 'wy', district: '00' }))).toBe('U.S. Representative, Wyoming at large')
+  })
+  it.each(['at-large', '00'])('names the only House seat in a state, on file as "%s"', (district) => {
+    expect(officeLabel(term({ state: 'wy', district }))).toBe('U.S. Representative, Wyoming at large')
+    expect(districtLabel('wy', district)).toBeNull()
+    expect(raceLabel(race({ state: 'wy', district }))).toBe('U.S. House, WY at large, 2026')
   })
   it('names state offices', () => {
     expect(officeLabel(term({ jurisdiction: 'az', chamber: 'upper', district: '01' }))).toBe('State Senator, Arizona District 1')
   })
   it('labels districts and races', () => {
     expect(districtLabel('az', '7')).toBe('AZ-07')
-    expect(districtLabel('wy', '00')).toBeNull()
+    expect(districtLabel('az', null)).toBeNull()
     expect(raceLabel(race({}))).toBe('U.S. House, AZ-07, 2026')
     expect(raceLabel(race({ chamber: 'upper', district: null, election_type: 'special' }))).toBe('U.S. Senate, Arizona, 2026 special election')
   })
