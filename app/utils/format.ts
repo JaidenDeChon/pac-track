@@ -1,5 +1,4 @@
 const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-const countFormatter = new Intl.NumberFormat('en-US')
 const dateFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
 /** Whole dollars, e.g. 412300 -> "$412,300". */
@@ -7,9 +6,9 @@ export function formatUsd(amount: number): string {
   return usdFormatter.format(Math.round(amount))
 }
 
-/** A count of records, e.g. 20817 -> "20,817". */
+/** A count with thousands separators, e.g. 1234 -> "1,234". */
 export function formatCount(n: number): string {
-  return countFormatter.format(n)
+  return n.toLocaleString('en-US')
 }
 
 /** ISO date (YYYY-MM-DD) -> "Oct 15, 2026". */

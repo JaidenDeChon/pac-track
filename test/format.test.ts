@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { formatCount, formatDate, formatStamp, formatUsd } from '../app/utils/format'
 
+describe('formatCount', () => {
+  it('separates thousands', () => {
+    expect(formatCount(1234)).toBe('1,234')
+    expect(formatCount(7)).toBe('7')
+  })
+})
+
 describe('formatUsd', () => {
   it('formats whole dollars', () => {
     expect(formatUsd(412300)).toBe('$412,300')
@@ -17,11 +24,5 @@ describe('formatStamp', () => {
   })
   it('rejects bad dates', () => {
     expect(() => formatDate('not-a-date')).toThrow()
-  })
-})
-
-describe('formatCount', () => {
-  it('groups thousands', () => {
-    expect(formatCount(20817)).toBe('20,817')
   })
 })
