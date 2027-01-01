@@ -1,7 +1,7 @@
 import { json, type Db, type JobResult } from '../lib/db.ts'
 import { download } from '../lib/fetch.ts'
-import { bulkUrl, CCL_COLUMNS, CM_COLUMNS, cycleOf, letter, parsePipe, party, state, unzipText } from '../lib/fec.ts'
-import { selected } from '../lib/selection.ts'
+import { bulkUrl, CCL_COLUMNS, CM_COLUMNS, letter, parsePipe, party, state, unzipText } from '../lib/fec.ts'
+import { readCycles } from '../lib/fec-cycles.ts'
 import { SlugAllocator } from '../lib/slug.ts'
 
 // FEC committee master (cm) and candidate-committee linkage (ccl) bulk files.
@@ -93,23 +93,19 @@ export async function loadLinks(db: Db, links: LinkRecord[]): Promise<number> {
   return rowCount ?? 0
 }
 
-/** Cycles to load: FEC_CYCLES (comma-separated) or the current cycle. */
-export function cycles(env = process.env.FEC_CYCLES): number[] {
-  if (!env) return [cycleOf()]
-  return selected('FEC_CYCLES', env, env.split(',').map(Number).filter(c => c % 2 === 0).sort())
-}
-
 /** Run order: see ingest/run.ts. */
 export const order = 30
 
 /** Downloads and parses every cycle, with no transaction open (see PhasedJob in lib/db.ts). */
-export async function prepare() {
-  const files = []
-  for (const cycle of cycles()) {
-    const [cm, ccl] = await Promise.all([download(bulkUrl(cycle, 'cm')), download(bulkUrl(cycle, 'ccl'))])
-    files.push({ asOf: cm.asOf, committees: toCommittees(unzipText(cm.body), cm.asOf), links: toLinks(unzipText(ccl.body)) })
-  }
-  return files
+export function prepare(db: Db) {
+  return readCycles(db, {
+    source: 'fec-committees',
+    stored: 'select from public.committee_candidates where cycle = $1',
+    read: async (cycle) => {
+      const [cm, ccl] = await Promise.all([download(bulkUrl(cycle, 'cm')), download(bulkUrl(cycle, 'ccl'))])
+      return { asOf: cm.asOf, committees: toCommittees(unzipText(cm.body), cm.asOf), links: toLinks(unzipText(ccl.body)) }
+    }
+  })
 }
 
 export async function load(db: Db, files: Awaited<ReturnType<typeof prepare>>): Promise<JobResult> {

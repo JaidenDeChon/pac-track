@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { cycles, toCommittees, toLinks } from '../../ingest/jobs/fec-committees.ts'
+import { toCommittees, toLinks } from '../../ingest/jobs/fec-committees.ts'
 import { toPeople } from '../../ingest/jobs/legislators.ts'
 import { bulkUrl, cycleOf, parsePipe } from '../../ingest/lib/fec.ts'
+import { cycles } from '../../ingest/lib/fec-cycles.ts'
 import { CCL, CM, LEGISLATORS_CURRENT, LEGISLATORS_HISTORICAL } from './fixtures'
 
 describe('FEC helpers', () => {

@@ -4,7 +4,7 @@ import { download } from '../lib/fetch.ts'
 import { bulkUrl, parsePipe, party, state, unzipText } from '../lib/fec.ts'
 import { parseFecName, type PersonName } from '../lib/names.ts'
 import { SlugAllocator, slugify } from '../lib/slug.ts'
-import { cycles } from './fec-committees.ts'
+import { readCycles } from '../lib/fec-cycles.ts'
 
 // FEC candidate master bulk file (cn): House and Senate candidates, their races
 // and candidacies. Presidential candidates are skipped.
@@ -903,14 +903,17 @@ export async function loadCandidates(db: Db, files: CandidateFile[], today?: str
 export const order = 20
 
 /** Downloads every cycle's candidate master, with no transaction open (see PhasedJob in lib/db.ts). */
-export async function prepare(): Promise<{ files: CandidateFile[], asOf: string | null }> {
-  const files: CandidateFile[] = []
+export async function prepare(db: Db): Promise<{ files: CandidateFile[], asOf: string | null }> {
   let asOf: string | null = null
-  for (const cycle of cycles()) {
-    const cn = await download(bulkUrl(cycle, 'cn'))
-    files.push({ cycle, text: unzipText(cn.body) })
-    if (!asOf || cn.asOf > asOf) asOf = cn.asOf
-  }
+  const files = await readCycles(db, {
+    source: 'fec-candidates',
+    stored: `select from public.races where jurisdiction = 'us' and year = $1`,
+    read: async (cycle) => {
+      const cn = await download(bulkUrl(cycle, 'cn'))
+      if (!asOf || cn.asOf > asOf) asOf = cn.asOf
+      return { cycle, text: unzipText(cn.body) }
+    }
+  })
   return { files, asOf }
 }
 

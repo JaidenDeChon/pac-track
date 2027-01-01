@@ -162,7 +162,7 @@ import { fetchZipEntryAsGzip } from '../lib/remote-zip.ts'
 import { replaceRows } from '../lib/replace.ts'
 import { uploadToStorage } from '../lib/storage.ts'
 import { SlugAllocator } from '../lib/slug.ts'
-import { cycles } from './fec-committees.ts'
+import { readCycles } from '../lib/fec-cycles.ts'
 
 export const order = 40
 
@@ -943,24 +943,26 @@ export interface Prepared {
 }
 
 /** Downloads, converts and uploads every cycle's files, with no transaction open (see PhasedJob in lib/db.ts). */
-export async function prepare(): Promise<Prepared[]> {
+export function prepare(db: Db): Promise<Prepared[]> {
   const tempDir = join(cacheDir(), 'duckdb-tmp')
-  const prepared: Prepared[] = []
-  for (const cycle of cycles()) {
-    const { duck, close } = await openDuckDb(tempDir)
-    try {
-      await limitDuckDbTemp(duck, tempDir)
-      prepared.push({
-        cycle,
-        indiv: await prepareSource(duck, cycle, 'indiv'),
-        pas2: await prepareSource(duck, cycle, 'pas2'),
-        oth: await prepareSource(duck, cycle, 'oth')
-      })
-    } finally {
-      close()
+  return readCycles(db, {
+    source: 'fec-contributions',
+    stored: `select from public.contributions where cycle = $1 and source_txn_id like 'fec-%'`,
+    read: async (cycle) => {
+      const { duck, close } = await openDuckDb(tempDir)
+      try {
+        await limitDuckDbTemp(duck, tempDir)
+        return {
+          cycle,
+          indiv: await prepareSource(duck, cycle, 'indiv'),
+          pas2: await prepareSource(duck, cycle, 'pas2'),
+          oth: await prepareSource(duck, cycle, 'oth')
+        }
+      } finally {
+        close()
+      }
     }
-  }
-  return prepared
+  })
 }
 
 export async function load(db: Db, prepared: Prepared[]): Promise<JobResult> {

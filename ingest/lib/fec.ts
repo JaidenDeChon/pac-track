@@ -3,10 +3,12 @@ import { unzipSync } from 'fflate'
 // FEC bulk downloads. www.fec.gov/files/bulk-downloads redirects here.
 export const FEC_BULK = 'https://cg-519a459a-0ea3-42c2-b7bc-fa1143481f74.s3-us-gov-west-1.amazonaws.com/bulk-downloads'
 
+/** An FEC cycle is two years long and named by its second, even year. */
+export const CYCLE_YEARS = 2
+
 /** The two-year cycle a date falls in, named by its even year. */
 export function cycleOf(date = new Date()): number {
-  const year = date.getUTCFullYear()
-  return year % 2 === 0 ? year : year + 1
+  return Math.ceil(date.getUTCFullYear() / CYCLE_YEARS) * CYCLE_YEARS
 }
 
 /** e.g. bulkUrl(2026, 'cm') -> .../2026/cm26.zip */

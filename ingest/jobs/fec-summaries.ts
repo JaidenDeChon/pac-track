@@ -37,7 +37,7 @@
 import { json, type Db, type JobResult } from '../lib/db.ts'
 import { download } from '../lib/fetch.ts'
 import { bulkUrl, parsePipe, unzipText } from '../lib/fec.ts'
-import { cycles } from './fec-committees.ts'
+import { readCycles } from '../lib/fec-cycles.ts'
 
 /** Run order: see ingest/run.ts. Needs people (fec-candidates). */
 export const order = 35
@@ -182,16 +182,16 @@ async function summaryFile<R>(cycle: number, name: string, parse: (text: string,
 }
 
 /** Downloads and parses every cycle's files, with no transaction open (see PhasedJob in lib/db.ts). */
-export async function prepare(): Promise<Prepared[]> {
-  const prepared: Prepared[] = []
-  for (const cycle of cycles()) {
-    prepared.push({
+export function prepare(db: Db): Promise<Prepared[]> {
+  return readCycles(db, {
+    source: 'fec-summaries',
+    stored: 'select from public.fec_candidate_summaries where cycle = $1',
+    read: async cycle => ({
       cycle,
       candidates: await summaryFile(cycle, 'weball', toSummaries),
       committees: await summaryFile(cycle, 'webk', toCommitteeSummaries)
     })
-  }
-  return prepared
+  })
 }
 
 export async function load(db: Db, prepared: Prepared[]): Promise<JobResult> {
