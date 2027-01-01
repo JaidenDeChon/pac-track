@@ -12,6 +12,8 @@ export type CompareSideState
 
 const NOT_FOUND = 404
 
+const isNotFound = (error: unknown) => error instanceof Error && 'statusCode' in error && error.statusCode === NOT_FOUND
+
 const isRedirect = (found: object): found is { redirect: string } => 'redirect' in found
 
 /** Follows an outside ID (FEC or Bioguide) to the slug it belongs to. */
@@ -45,7 +47,7 @@ async function loadSide(type: CompareType, slug: string | null, cycle: number | 
       }
     }
   } catch (error) {
-    return { state: (error as { statusCode?: number }).statusCode === NOT_FOUND ? 'missing' : 'failed' }
+    return { state: isNotFound(error) ? 'missing' : 'failed' }
   }
 }
 

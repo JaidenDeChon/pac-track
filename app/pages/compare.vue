@@ -17,10 +17,7 @@ const router = useRouter()
 const { settings } = useSettings()
 
 const query = computed(() => parseCompareQuery(route.query))
-const cycle = computed<number | null>(() => {
-  if (route.query.cycle !== undefined) return parseCycle(route.query.cycle)
-  return settings.value.period === 'career' ? null : CURRENT_CYCLE
-})
+const cycle = computed(() => parseCycle(route.query.cycle ?? settings.value.period))
 const { a, b, pending, refresh } = await useCompareSides(query, cycle)
 
 function show(next: Partial<CompareQuery>, nextCycle = cycle.value) {
