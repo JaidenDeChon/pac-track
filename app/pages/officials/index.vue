@@ -146,7 +146,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
     </PageHeader>
 
     <div
-      class="filters flex items-center gap-2 rounded-md border border-default bg-default px-3 py-2.5"
+      class="filters flex flex-wrap items-center gap-2 rounded-md border border-default bg-default px-3 py-2.5"
       role="group"
       aria-label="Filters"
     >
@@ -283,81 +283,89 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
             scope="col"
             :aria-sort="ariaSort('pacs')"
           >
-            <button
-              type="button"
-              class="sort-btn"
-              @click="setSort('pacs')"
-            >
-              From PACs<UIcon
-                name="i-lucide-chevron-down"
-                class="sort-icon"
+            <div class="flex items-center justify-end">
+              <button
+                type="button"
+                class="sort-btn"
+                @click="setSort('pacs')"
+              >
+                From PACs<UIcon
+                  name="i-lucide-chevron-down"
+                  class="sort-icon"
+                />
+              </button>
+              <DirectoryInfoButton
+                :title="`From PACs, ${periodLabel}`"
+                text="Direct contributions from PACs and party committees to the campaign."
+                source="FEC Schedule A"
               />
-            </button>
-            <DirectoryInfoButton
-              :title="`From PACs, ${periodLabel}`"
-              text="Direct contributions from PACs and party committees to the campaign."
-              source="FEC Schedule A"
-            />
+            </div>
           </th>
           <th
             scope="col"
             :aria-sort="ariaSort('individuals')"
           >
-            <button
-              type="button"
-              class="sort-btn"
-              @click="setSort('individuals')"
-            >
-              From individuals<UIcon
-                name="i-lucide-chevron-down"
-                class="sort-icon"
+            <div class="flex items-center justify-end">
+              <button
+                type="button"
+                class="sort-btn"
+                @click="setSort('individuals')"
+              >
+                From individuals<UIcon
+                  name="i-lucide-chevron-down"
+                  class="sort-icon"
+                />
+              </button>
+              <DirectoryInfoButton
+                :title="`From individuals, ${periodLabel}`"
+                text="Itemized contributions from individuals, not counting those routed through conduits."
+                source="FEC Schedule A"
               />
-            </button>
-            <DirectoryInfoButton
-              :title="`From individuals, ${periodLabel}`"
-              text="Itemized contributions from individuals, not counting those routed through conduits."
-              source="FEC Schedule A"
-            />
+            </div>
           </th>
           <th
             scope="col"
             :aria-sort="ariaSort('outside')"
           >
-            <button
-              type="button"
-              class="sort-btn"
-              @click="setSort(q.sort === 'outside-for' ? 'outside-against' : 'outside-for')"
-            >
-              Outside spending<UIcon
-                name="i-lucide-chevron-down"
-                class="sort-icon"
+            <div class="flex items-center justify-end">
+              <button
+                type="button"
+                class="sort-btn"
+                @click="setSort(q.sort === 'outside-for' ? 'outside-against' : 'outside-for')"
+              >
+                Outside spending<UIcon
+                  name="i-lucide-chevron-down"
+                  class="sort-icon"
+                />
+              </button>
+              <DirectoryInfoButton
+                :title="`Outside spending, ${periodLabel}`"
+                text="Independent expenditures supporting (✓) or opposing (✕) each person. Shown as two amounts."
+                source="FEC Schedule E"
               />
-            </button>
-            <DirectoryInfoButton
-              :title="`Outside spending, ${periodLabel}`"
-              text="Independent expenditures supporting (✓) or opposing (✕) each person. Shown as two amounts."
-              source="FEC Schedule E"
-            />
+            </div>
           </th>
           <th
             scope="col"
             :aria-sort="ariaSort('votes')"
           >
-            <button
-              type="button"
-              class="sort-btn"
-              @click="setSort('votes-with-party')"
-            >
-              Votes with party<UIcon
-                name="i-lucide-chevron-down"
-                class="sort-icon"
+            <div class="flex items-center justify-end">
+              <button
+                type="button"
+                class="sort-btn"
+                @click="setSort('votes-with-party')"
+              >
+                Votes with party<UIcon
+                  name="i-lucide-chevron-down"
+                  class="sort-icon"
+                />
+              </button>
+              <DirectoryInfoButton
+                title="Votes with party"
+                text="Share of yea and nay roll-call votes cast with a majority of the person's party. An independent is compared with the party they caucus with (*)."
+                source="House and Senate roll calls"
               />
-            </button>
-            <DirectoryInfoButton
-              title="Votes with party"
-              text="Share of yea and nay roll-call votes cast with a majority of the person's party. An independent is compared with the party they caucus with (*)."
-              source="House and Senate roll calls"
-            />
+            </div>
           </th>
         </tr>
       </thead>
@@ -571,7 +579,9 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
 .party-toggle[aria-pressed="true"] b { background: var(--party); color: var(--pt-surface); }
 
 .dir { border-collapse: separate; border-spacing: 0; }
-.dir th { padding: 10px 16px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pt-ink-3); border-bottom: 1px solid var(--pt-rule); white-space: nowrap; }
+/* Headings wrap onto a second line only when the figures leave too little room, so the table
+   fits the page without dropping a column. */
+.dir th { padding: 10px 16px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pt-ink-3); border-bottom: 1px solid var(--pt-rule); text-wrap: balance; }
 .dir td { padding: 10px 16px; text-align: right; vertical-align: middle; border-top: 1px solid var(--pt-rule); }
 .dir tbody tr:first-child td { border-top: 0; }
 .dir th:first-child, .dir td.c-name { text-align: left; }
@@ -579,7 +589,7 @@ const isGroupStart = (i: number) => grouped.value && (i === 0 || rows.value[i - 
 .dir tr.grp th span { margin-left: 6px; color: var(--pt-ink-3); font-weight: 600; }
 .dir tr.grp + tr td { border-top: 0; }
 
-.sort-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+.sort-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
 .sort-icon { width: 12px; height: 12px; opacity: 0; }
 th[aria-sort] .sort-btn { color: var(--pt-ink); }
 th[aria-sort] .sort-icon { opacity: 1; }
