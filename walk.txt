@@ -1,0 +1,5 @@
+ok desktop: sidebar to Compare
+ok phone: menu to Compare, menu closes
+ok phone: bills list to the bill
+ok bills list says when it could not load
+NO PROBLEMS
