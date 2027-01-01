@@ -23,7 +23,7 @@ jobs:
           cache: pnpm
       - name: Build with and without the follow-ups
         run: |
-          cp .github/shots/* /tmp/
+          cp -r .github/shots/* /tmp/
           git worktree add /tmp/main faff6ef680f767837058811c3a73f69c2350ec36
           (pnpm install --frozen-lockfile && pnpm run build) > /tmp/build-after.log 2>&1 &
           a=$!
