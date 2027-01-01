@@ -25,20 +25,7 @@ const tabs = computed(() => [
   { key: 'pac-money', label: 'PAC money', to: { path: `/officials/${props.record.person.slug}/pac-money`, query: route.query } }
 ])
 
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: props.record.person.full_name, url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
+const { copied, share } = useShareLink(computed(() => props.record.person.full_name))
 </script>
 
 <template>

@@ -28,20 +28,7 @@ const facts = computed(() => [
 const note = computed(() => facts.value.map(f => `${f.label}: ${f.value}.`).join(' '))
 const pills = computed(() => [registeredIn(c.value.state), orgTypeLabel(c.value.org_type)].filter(Boolean) as string[])
 
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: name.value, url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 2000)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
+const { copied, share } = useShareLink(name)
 </script>
 
 <!-- Classes from this file's scoped <style>, which the Tailwind class check cannot see. -->
