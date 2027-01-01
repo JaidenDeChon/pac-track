@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* One count in the coverage grid. A count of a known whole also gets a bar; an empty whole gets a dash. */
 import type { CoverageCount } from '~/utils/coverageStates'
+import { formatCount } from '~/utils/format'
 
 const props = defineProps<{ count: CoverageCount }>()
 
@@ -17,10 +18,10 @@ const width = computed(() => props.count.of ? `${props.count.n / props.count.of 
     v-else
     class="block"
   >
-    {{ count.n.toLocaleString('en-US') }}<span
+    {{ formatCount(count.n) }}<span
       v-if="count.of !== undefined"
       class="text-muted"
-    > of {{ count.of.toLocaleString('en-US') }}</span>
+    > of {{ formatCount(count.of) }}</span>
     <span
       v-if="count.of !== undefined"
       class="mt-1.5 block h-1 overflow-hidden rounded-full bg-(--pt-seq-0)"

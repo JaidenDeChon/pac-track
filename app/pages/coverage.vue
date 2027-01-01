@@ -60,7 +60,7 @@ const gaps = computed(() => [...(data.value ? measuredGaps(data.value) : []), ..
       >
         <h2
           id="h-now"
-          class="text-base font-semibold"
+          class="card-title mb-0"
         >
           {{ onSchedule }} of {{ checked.length }} sources are on schedule
         </h2>

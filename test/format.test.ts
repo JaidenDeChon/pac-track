@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatStamp, formatUsd } from '../app/utils/format'
+import { formatCount, formatDate, formatStamp, formatUsd } from '../app/utils/format'
 
 describe('formatUsd', () => {
   it('formats whole dollars', () => {
@@ -17,5 +17,11 @@ describe('formatStamp', () => {
   })
   it('rejects bad dates', () => {
     expect(() => formatDate('not-a-date')).toThrow()
+  })
+})
+
+describe('formatCount', () => {
+  it('groups thousands', () => {
+    expect(formatCount(20817)).toBe('20,817')
   })
 })

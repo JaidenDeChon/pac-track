@@ -4,7 +4,7 @@
 // step with the ingest jobs.
 import type { BillCoverage, CoverageResult, SourceRun, StateCoverage } from '#shared/types/coverage'
 import { CURRENT_CYCLE } from '#shared/utils/period'
-import { formatDate } from './format'
+import { formatCount, formatDate } from './format'
 
 /** A campaign that raises or spends more than this must file reports with the FEC. */
 export const REPORT_THRESHOLD = '$5,000'
@@ -248,14 +248,13 @@ export const KNOWN_GAPS: Gap[] = [
   }
 ]
 
-const count = (n: number) => n.toLocaleString('en-US')
 const total = (states: StateCoverage[], key: Exclude<keyof StateCoverage, 'state'>) => states.reduce((n, s) => n + s[key], 0)
 
 function billGap({ total, detailed }: BillCoverage): Gap | null {
   if (detailed >= total) return null
   return {
     title: 'Bill details',
-    detail: `${count(detailed)} of ${count(total)} bills have their sponsor and text loaded. Every bill has its title and latest action. The other details arrive with each nightly load, most recently changed bills first.`
+    detail: `${formatCount(detailed)} of ${formatCount(total)} bills have their sponsor and text loaded. Every bill has its title and latest action. The other details arrive with each nightly load, most recently changed bills first.`
   }
 }
 
@@ -264,7 +263,7 @@ function reportGap(states: StateCoverage[]): Gap | null {
   if (filed >= candidates) return null
   return {
     title: 'Candidates without a campaign report',
-    detail: `${count(filed)} of ${count(candidates)} candidates registered for ${CURRENT_CYCLE} have a campaign report on file. The FEC requires reports once a campaign raises or spends more than ${REPORT_THRESHOLD}.`
+    detail: `${formatCount(filed)} of ${formatCount(candidates)} candidates registered for ${CURRENT_CYCLE} have a campaign report on file. The FEC requires reports once a campaign raises or spends more than ${REPORT_THRESHOLD}.`
   }
 }
 
@@ -273,7 +272,7 @@ function resultGap(states: StateCoverage[]): Gap | null {
   if (confirmed >= races) return null
   return {
     title: 'Race results',
-    detail: `${count(confirmed)} of ${count(races)} races show Won or Lost. For the rest, no winner call matches a results file from the state so far.`
+    detail: `${formatCount(confirmed)} of ${formatCount(races)} races show Won or Lost. For the rest, no winner call matches a results file from the state so far.`
   }
 }
 
