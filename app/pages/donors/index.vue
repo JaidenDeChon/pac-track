@@ -451,7 +451,10 @@ const subline = (r: DonorDirectoryRow) => [
 .dir th { padding: 10px 16px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pt-ink-3); border-bottom: 1px solid var(--pt-rule); white-space: nowrap; }
 .dir td { padding: 10px 16px; text-align: right; vertical-align: middle; border-top: 1px solid var(--pt-rule); }
 .dir tbody tr:first-child td { border-top: 0; }
-.dir td.c-name { text-align: left; max-width: 26rem; }
+/* The name column takes the room the figures leave and its subline truncates, so the table
+   never runs past the page. A cell ignores max-width unless it is set this way. */
+.dir th:first-child, .dir td.c-name { text-align: left; }
+.dir td.c-name { width: 100%; max-width: 0; }
 
 .sort-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .sort-icon { width: 12px; height: 12px; opacity: 0; }
@@ -474,6 +477,7 @@ th[aria-sort="ascending"] .sort-icon { transform: rotate(180deg); }
   .dir tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--pt-rule); }
   .dir tbody tr:first-child { border-top: 0; }
   .dir td { padding: 0; border: 0; }
+  .dir td.c-name { width: auto; max-width: none; }
   .dir td.fig { display: none; }
   .dir td.fig.fig-shown { display: block; }
   .dir td.fig.fig-shown::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 11px; font-weight: 500; color: var(--pt-ink-3); }
