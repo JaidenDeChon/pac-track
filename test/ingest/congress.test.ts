@@ -31,6 +31,12 @@ describe('Congress numbering', () => {
     expect(congressNumbers('118, 119,x,12', now)).toEqual([118, 119])
   })
 
+  it('keeps the Congress before the current one, but none from before the site\'s first', () => {
+    expect(congressNumbers(undefined, new Date('2027-01-02T07:17:00Z'))).toEqual([119])
+    expect(congressNumbers(undefined, new Date('2027-01-03T07:17:00Z'))).toEqual([119, 120])
+    expect(congressNumbers(undefined, new Date('2029-01-03T07:17:00Z'))).toEqual([120, 121])
+  })
+
   it('lists sessions that have started', () => {
     expect(sessionsOf(119, new Date('2025-06-01T00:00:00Z'))).toEqual([1])
     expect(sessionsOf(119, new Date('2026-06-01T00:00:00Z'))).toEqual([1, 2])

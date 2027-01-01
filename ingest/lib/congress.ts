@@ -161,10 +161,19 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 /** Year the Congress's first session starts. */
 export const congressStartYear = (congress: number) => 1789 + 2 * (congress - 1)
 
-/** The current Congress plus any in CONGRESS_NUMBERS (comma-separated), oldest first. */
+/** The first Congress the site carries. Earlier ones load only when CONGRESS_NUMBERS names them. */
+const FIRST_CONGRESS = 119
+
+/**
+ * The current Congress, the one before it, and any in CONGRESS_NUMBERS
+ * (comma-separated), oldest first. The one before stays because its work goes on
+ * after it ends: bills still become law and get summaries, and the details of
+ * bills listed near its end take weeks of nightly request budgets to read.
+ */
 export function congressNumbers(env = process.env.CONGRESS_NUMBERS, date = new Date()): number[] {
+  const current = congressOn(date)
   const extra = (env ?? '').split(',').map(s => Number(s.trim())).filter(n => Number.isInteger(n) && n >= 93)
-  return [...new Set([congressOn(date), ...extra])].sort((a, b) => a - b)
+  return [...new Set([Math.max(current - 1, FIRST_CONGRESS), current, ...extra])].sort((a, b) => a - b)
 }
 
 /** Sessions of a Congress that have started by `date` (1, then 2 in its second year). */
