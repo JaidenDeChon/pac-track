@@ -10,6 +10,8 @@ import {
   DEFAULT_LOBBY_QUERY, LOBBY_SORTS, defaultLobbyDesc, defaultLobbySort, hasLobbyFilters, lobbyQueryToRoute, parseLobbyQuery,
   type LobbyQuery, type LobbySort, type LobbyView
 } from '#shared/utils/lobbying'
+import { exportPage } from '~/utils/exports/common'
+import { lobbyingDirectoryFiles } from '~/utils/exports/directories'
 import { formatUsd, formatStamp } from '~/utils/format'
 import { amountStampText, filerName, issueAreaLabel, lobbyAmountText, lobbySource, NO_AMOUNT_NOTE, quarterName } from '~/utils/lobbying'
 import { initialsOf } from '~/utils/record'
@@ -40,6 +42,11 @@ watch(search, (v) => {
 
 const apiQuery = computed(() => ({ ...lobbyQueryToRoute(q.value), ...quarter.value }))
 const { data, status, error, refresh } = await useFetch<LobbyDirectoryResult>('/api/lobbying', { query: apiQuery })
+
+const siteUrl = useSiteUrl()
+const files = computed(() => data.value
+  ? lobbyingDirectoryFiles(exportPage(siteUrl, '/lobbying', { ...lobbyQueryToRoute(q.value), quarter: data.value.period.key }, 'lobbying'), data.value)
+  : [])
 
 const firms = computed(() => q.value.view === 'firms')
 const total = computed(() => data.value?.total ?? 0)
@@ -179,6 +186,9 @@ const linkQuery = computed(() => (route.query.quarter === undefined ? undefined 
         size="sm"
         @click="update({ issue: null, q: '' })"
       />
+      <div class="ml-auto">
+        <DownloadMenu :files="files" />
+      </div>
     </div>
 
     <div

@@ -6,9 +6,12 @@
  */
 import type { CommitteeDonor } from '#shared/types/official'
 import type { Column } from '~/components/record/DataTable.vue'
+import { periodName } from '#shared/utils/period'
+import { pacContributorsFile } from '~/utils/exports/official'
 import { formatDate } from '~/utils/format'
 import { committeeTypeLabel, compactUsd, directPacs, pacSizeGroups, signedUsd, SOLO_MIN, sumUsd, totalsBy } from '~/utils/money'
-import { filingSource, titleCaseName } from '~/utils/record'
+import { filingSource, isoToday, titleCaseName } from '~/utils/record'
+import { officialCard } from '~/utils/shareCards'
 import { stateName } from '~/utils/states'
 
 const { record, cycle, setCycle } = await useOfficialRecord()
@@ -56,6 +59,17 @@ const columns: Column<CommitteeDonor>[] = [
   { key: 'filing_id', label: 'Filing', wide: true, text: r => r.filing_id }
 ]
 
+const outputs = usePageOutputs(() => record.value && {
+  path: `/officials/${record.value.person.slug}`,
+  query: { cycle: periodName(cycle.value) },
+  name: record.value.person.slug,
+  card: officialCard(record.value, isoToday()),
+  files: (page) => {
+    const file = money.value && pacContributorsFile(page, money.value)
+    return file ? [file] : []
+  }
+})
+
 useSeoMeta({
   title: () => (record.value ? `PAC money: ${record.value.person.full_name}` : 'PAC money'),
   description: () => (record.value ? `PAC contributions to ${record.value.person.full_name}, by committee type, state and size, with FEC filing IDs.` : undefined)
@@ -63,11 +77,12 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="record">
+  <div v-if="record && outputs">
     <RecordHeader
       :record="record"
       :cycle="cycle"
       tab="pac-money"
+      :outputs="outputs"
       @cycle="setCycle"
     />
 

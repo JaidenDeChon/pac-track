@@ -103,7 +103,7 @@ Used on race pages, side by side. Order from top to bottom:
 
 Mockup: [`mockups/official-record.html`](mockups/official-record.html). Layout locked by the maintainer on Dec 18, 2026 from the officeholder prototype. Route `/officials/[slug]`; an FEC candidate ID or Bioguide ID in place of the slug redirects to it. Opened from "Full record" on a race card. Top to bottom:
 
-1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills (Incumbent, Challenger or Former; "Since" year; "On 2026 ballot"). Below: a **2026 / Career** switch that applies to the whole page and is written to the URL (`cycle`), and a Share button. Compare, Download CSV and RSS buttons join it when those features exist. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
+1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills (Incumbent, Challenger or Former; "Since" year; "On 2026 ballot"). Below: a **2026 / Career** switch that applies to the whole page and is written to the URL (`cycle`), and Download and Share buttons (Downloads and sharing, below). Compare and RSS buttons join them when those features exist. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
    **Records in doubt**: when one of the person's linked records has a doubt (`public.link_doubts`), a warning-tint box sits under the header (`LinkDoubts`). Each doubt is one line: its note, a "View filing" link to the record, and its data date. A "Report a problem" link goes to the error report form with the page filled in.
 2. **Overview cards**: Quick facts (office, in office since, term end, races running in, campaign committees), Top PAC contributors (top five, with "See all" opening the PAC table), and Resources (official site, FEC pages, and reference sites from the person's IDs).
 3. **Figures strip**, five separate amounts, never added together: From PACs, From individuals, Via conduits, Outside spending for, Outside spending against. Each has an ⓘ popover with its definition and data stamp. Other figures that are not zero (from party committees, the candidate's own money and loans, joint fundraising transfers, coordinated party spending) follow in a smaller row, each with its own ⓘ. When a person has both federal and state filings, a switch picks whose filings the page shows; they are never combined.
@@ -127,6 +127,17 @@ Mockup: [`mockups/donor.html`](mockups/donor.html). Opened from a PAC avatar, a 
 4. **Giving over time**: bars of direct contributions to candidates, monthly for 2026 and quarterly for Career. No action lane.
 5. **Top recipients**: Candidates (party chip and office under the name) or Outside spending (with a Supporting or Opposing tag).
 6. **Funded by**: a strip of five separate amounts (From individuals, Via conduits, From organizations, From committees, Transfers in), each with its ⓘ, then the total receipts the committee reported as its own line. Two dropdowns at the top right of the content choose who gave (Individuals, Employers, Organizations, Committees) and the kind of money; it opens on the largest list. Ten bars, and up to 50 rows in **View as table**. Committees link to their own page. Individuals are named at $1,000 or more to the committee in the cycle, with name, occupation, employer, amount, dates and filing only. A House or Senate campaign committee shows a link to the candidate's record instead. A list with nothing to show says why.
+
+## Downloads and sharing
+
+Two icon buttons at the right end of every record, donor, race, bill and lobbying header (`PageActions`); list pages have Download at the right end of the row that counts the results, so it is in view on phones.
+
+- **Download** opens a menu of the page's CSV files, one line each: what the file holds and how many rows. Under them, a line says what every row carries and, where the page names individual donors, that they are on the page only. A page with nothing to download has no button.
+- **Share** opens a dialog with the page's share card, then Copy link, Save image and, where the device has a share sheet, More ways to share. The copied link spells out the period or quarter shown.
+
+### Share cards
+
+1200 × 630, always in the light theme. Paper background under a double rule (thick brass over thin ink). From the top: the page header's tile (initials with the party line for a person, ink for everything else), eyebrow, name in the display face and pills; then a heading and up to five figures in one white box, each with its label, its amount and its stamp in mono; a one-line note; and the star, wordmark and site address. A figure with nothing on file reads "Unavailable" or "None on file" in tertiary ink, never $0. Pages with no card of their own use the site card.
 
 ## Officials directory
 
