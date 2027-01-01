@@ -4,6 +4,7 @@
  * together. The last cell shows recipients by party, as shares of direct gifts only.
  */
 import type { DonorProfile } from '#shared/types/donor'
+import { donorFigures } from '~/utils/figures'
 import { formatUsd } from '~/utils/format'
 import { byParty, PARTY_GROUP_LABELS, type PartyGroup } from '~/utils/donor'
 import { compactUsd, formatShare } from '~/utils/money'
@@ -16,23 +17,7 @@ const props = defineProps<{
 const t = computed(() => props.profile.totals)
 const j = computed(() => props.profile.committee.jurisdiction)
 
-const main = computed(() => [
-  {
-    key: 'to', label: 'To candidates', amount: t.value.direct, count: t.value.direct_count, people: t.value.direct_recipients,
-    asOf: t.value.direct_as_of, filing: t.value.direct_filing_id,
-    note: 'Direct contributions to candidates\' committees, net of refunds. Gifts through joint fundraising committees and transfers to the committee\'s own candidate are not included.'
-  },
-  {
-    key: 'sup', label: 'Spent supporting', amount: t.value.supports, count: t.value.supports_count, people: t.value.supports_recipients,
-    asOf: t.value.outside_as_of, filing: t.value.outside_filing_id,
-    note: 'Independent expenditures supporting candidates, from 24- and 48-hour reports. Spent by this committee, not given to the campaigns.'
-  },
-  {
-    key: 'opp', label: 'Spent opposing', amount: t.value.opposes, count: t.value.opposes_count, people: t.value.opposes_recipients,
-    asOf: t.value.outside_as_of, filing: t.value.outside_filing_id,
-    note: 'Independent expenditures opposing candidates, from 24- and 48-hour reports.'
-  }
-])
+const main = computed(() => donorFigures(t.value))
 
 const parties = computed(() => byParty(props.profile.recipients, r => r.direct))
 const partyTotal = computed(() => Object.values(parties.value).reduce((s, p) => s + p.amount, 0))

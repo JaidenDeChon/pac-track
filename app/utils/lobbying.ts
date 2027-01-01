@@ -1,6 +1,5 @@
 import type { LobbyAmount, LobbyPeriod, LobbyQuarter } from '#shared/types/lobbying'
-import type { Stamp } from '~/components/StampInfo.vue'
-import { formatStamp, formatUsd } from './format'
+import { formatStamp, formatUsd, type Stamp } from './format'
 import { titleCaseName } from './record'
 
 /*

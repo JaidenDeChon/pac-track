@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Figures strip for a lobbying page: each figure on its own, never added together, with its stamp. */
-import type { Stamp } from '../StampInfo.vue'
+import type { Stamp } from '~/utils/format'
 
 export interface LobbyFigure {
   key: string

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /*
  * Header of a lobbying page: ink tile with initials (as on donor pages), what the filer is, its name
- * in the display face, pills, the quarter the page shows, and Share.
+ * in the display face, pills, the quarter the page shows, Download and Share.
  */
 import type { LobbyPeriod, LobbySample } from '#shared/types/lobbying'
+import type { PageOutputs } from '~/composables/usePageOutputs'
 import { quarterMonths, quarterName } from '~/utils/lobbying'
 import { initialsOf } from '~/utils/record'
 
@@ -17,26 +18,11 @@ const props = defineProps<{
   period: LobbyPeriod
   periods: LobbyPeriod[]
   sample: LobbySample | null
+  outputs: PageOutputs
 }>()
 const emit = defineEmits<{ quarter: [string] }>()
 
 const items = computed(() => props.periods.toReversed().map(p => ({ label: quarterName(p), value: p.key })))
-
-const COPIED_MS = 2000
-const copied = ref(false)
-async function share() {
-  const url = window.location.href
-  try {
-    if (navigator.share) await navigator.share({ title: props.name, url })
-    else {
-      await navigator.clipboard.writeText(url)
-      copied.value = true
-      setTimeout(() => (copied.value = false), COPIED_MS)
-    }
-  } catch {
-    // Dismissed share sheet or blocked clipboard: nothing to do.
-  }
-}
 </script>
 
 <!-- Classes from this file's scoped <style>, which the Tailwind class check cannot see. -->
@@ -100,14 +86,9 @@ async function share() {
             :note="sample.note"
           />
         </div>
-        <UButton
-          :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-          color="neutral"
-          variant="ghost"
-          square
-          :aria-label="copied ? 'Link copied' : 'Share'"
-          :title="copied ? 'Link copied' : 'Share'"
-          @click="share"
+        <PageActions
+          :title="name"
+          :outputs="outputs"
         />
       </div>
     </div>

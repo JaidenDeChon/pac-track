@@ -11,3 +11,6 @@ export function parseCycle(value: unknown): number | null {
   const n = Number(v)
   return Number.isInteger(n) && n % 2 === 0 && n >= 1976 && n <= 2100 ? n : CURRENT_CYCLE
 }
+
+/** A period as the URL and file names write it: a cycle year, or "career". */
+export const periodName = (cycle: number | null): string => (cycle === null ? 'career' : String(cycle))
