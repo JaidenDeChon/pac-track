@@ -2,6 +2,7 @@ import type pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadZctaDistricts } from '../../ingest/jobs/census-zcta-districts.ts'
 import { withRun } from '../../ingest/lib/db.ts'
+import { statesWithoutDistrict } from '../../server/utils/place'
 import { createTestDb } from './harness'
 
 // Made-up people, committees, donors and bills in Arizona and Texas.
@@ -180,6 +181,16 @@ describe('lookup_zip', () => {
   it('returns no districts for a ZIP code that is not on file', async () => {
     const r = await zip('00000')
     expect(r).toMatchObject({ districts: [], officials: [], races: [], zcta_districts: [], as_of: null })
+  })
+
+  it('knows no House district in a redrawn state once the new Congress is in session, until its new map is loaded', async () => {
+    const r = await zip('77002', '2027-01-03')
+    expect(r).toMatchObject({ congress: 120, districts: [], unmapped_states: [] })
+    // The route compares these with `districts`: Texas is missing there, so the page says why.
+    expect(r.zcta_districts).toEqual([{ congress: 119, state: 'tx', district: '09', land_share: 1 }])
+    expect(statesWithoutDistrict(r.zcta_districts as { state: string }[], r.districts as [])).toEqual(['tx'])
+    const kept = await zip('85003', '2027-01-03')
+    expect(statesWithoutDistrict(kept.zcta_districts as { state: string }[], kept.districts as [])).toEqual([])
   })
 
   it('uses the next Congress\'s officials once it is in session', async () => {
