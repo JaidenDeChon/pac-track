@@ -12,7 +12,8 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Issues', to: '/issues', icon: 'i-lucide-tag' },
   { label: 'Bills & Votes', to: '/bills', icon: 'i-lucide-file-text' },
   { label: 'Lobbying', to: '/lobbying', icon: 'i-lucide-landmark' },
-  { label: 'Disclosures & Trades', to: '/disclosures', icon: 'i-lucide-chart-line' }
+  { label: 'Disclosures & Trades', to: '/disclosures', icon: 'i-lucide-chart-line' },
+  { label: 'Compare', to: '/compare', icon: 'i-lucide-columns-2' }
 ]
 
 export const FOOTER_LINKS = [

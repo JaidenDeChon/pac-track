@@ -13,6 +13,6 @@ export default defineEventHandler((event): BillPage => {
   if (path !== `${billFixture.congress}/${billFixture.slug}`) {
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
+  setResponseHeader(event, 'Cache-Control', NIGHTLY_CACHE_CONTROL)
   return billFixture
 })
