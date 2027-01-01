@@ -71,6 +71,8 @@ beforeAll(async () => {
       (2026, '00000000-0000-0000-0000-0000000000c1', '${P1}', 'supports', 7000, '2026-10-02', '1300', 'ie-1', '2026-12-19'),
       (2026, '00000000-0000-0000-0000-0000000000c1', '${P2}', 'opposes', 3000, '2026-10-05', '1301', 'ie-2', '2026-12-19');
   `)
+  // The directory reads rows the ingest rebuilds after a load (ingest/lib/derived.ts).
+  await db.query('select public.refresh_donor_directory()')
 })
 
 afterAll(async () => {
@@ -144,5 +146,34 @@ describe('donor_directory', () => {
     const d = await directory({ p_cycle: 2026, p_limit: 1, p_offset: 1 })
     expect(d.total).toBe(3)
     expect(slugs(d.rows)).toEqual(['state-party'])
+  })
+
+  it('adds career across cycles, one kind at a time', async () => {
+    const widget = (await directory({ p_cycle: null })).rows.find((r: { slug: string }) => r.slug === 'widget-pac')
+    expect(widget).toMatchObject({ direct: 17500, recipients: 2, supports: 7000, opposes: 3000, direct_filing_id: '1200' })
+  })
+
+  it('shows new totals once the ingest rebuilds the rows, not before', async () => {
+    await db.query('begin')
+    try {
+      await db.query(`insert into public.recipient_donor_totals (person_id, donor_id, cycle, jurisdiction, direct, direct_count, as_of, source_filing_id)
+        values ('${P2}', '00000000-0000-0000-0000-0000000000d3', 2024, 'us', 4000, 1, '2024-12-31', '901')`)
+      const before = async () => (await db.query(`select public.donor_directory(p_cycle => 2024::smallint) as r`)).rows[0].r
+      expect((await before()).total).toBe(1)
+      await db.query('select public.refresh_donor_directory()')
+      expect(slugs((await before()).rows)).toEqual(['widget-pac', 'state-party'])
+    } finally {
+      await db.query('rollback')
+    }
+  })
+
+  it('lets only the ingest rebuild the rows', async () => {
+    await db.query('begin')
+    try {
+      await db.query('set local role anon')
+      await expect(db.query('select public.refresh_donor_directory()')).rejects.toThrow(/permission denied/)
+    } finally {
+      await db.query('rollback')
+    }
   })
 })
