@@ -1,0 +1,142 @@
+[
+  {
+    "side": "before",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1280",
+    "theme": "light",
+    "pageOverflow": 20,
+    "tableOverflow": 59,
+    "firstHeadingAlign": "right"
+  },
+  {
+    "side": "before",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1280",
+    "theme": "dark",
+    "pageOverflow": 20,
+    "tableOverflow": 59,
+    "firstHeadingAlign": "right"
+  },
+  {
+    "side": "before",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1024",
+    "theme": "light",
+    "pageOverflow": 269,
+    "tableOverflow": 299,
+    "firstHeadingAlign": "right"
+  },
+  {
+    "side": "before",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1440",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "right"
+  },
+  {
+    "side": "before",
+    "page": "donors",
+    "route": "/donors",
+    "size": "phone",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "right"
+  },
+  {
+    "side": "before",
+    "page": "officials",
+    "route": "/officials",
+    "size": "desktop-1280",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "before",
+    "page": "officials",
+    "route": "/officials",
+    "size": "desktop-1024",
+    "theme": "light",
+    "pageOverflow": 179,
+    "tableOverflow": 82,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1280",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1280",
+    "theme": "dark",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1024",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "donors",
+    "route": "/donors",
+    "size": "desktop-1440",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "donors",
+    "route": "/donors",
+    "size": "phone",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "officials",
+    "route": "/officials",
+    "size": "desktop-1280",
+    "theme": "light",
+    "pageOverflow": 0,
+    "tableOverflow": 0,
+    "firstHeadingAlign": "left"
+  },
+  {
+    "side": "after",
+    "page": "officials",
+    "route": "/officials",
+    "size": "desktop-1024",
+    "theme": "light",
+    "pageOverflow": 179,
+    "tableOverflow": 82,
+    "firstHeadingAlign": "left"
+  }
+]
