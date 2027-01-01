@@ -13,14 +13,16 @@ import { billCard, donorCard, lobbyFirmCard, lobbyOrganizationCard, officialCard
  */
 
 const slug = '[a-z0-9]+(?:-[a-z0-9]+)*'
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- each builder takes the type its own API route returns */
-const CARDS: { path: RegExp, card: (data: any) => ShareCard }[] = [
-  { path: new RegExp(`^officials/${slug}$`, 'i'), card: (data: OfficialRecord) => officialCard(data, isoToday()) },
-  { path: new RegExp(`^donors/${slug}$`, 'i'), card: (data: DonorProfile) => donorCard(data) },
-  { path: new RegExp(`^races/[a-z]{2}/${slug}/\\d{4}$`), card: (data: RaceRecord) => raceCard(data) },
-  { path: new RegExp(`^bills/${slug}(?:/${slug}){1,2}$`), card: (data: BillPage) => billCard(data) },
-  { path: new RegExp(`^lobbying/firms/${slug}$`), card: (data: LobbyFirmProfile) => lobbyFirmCard(data) },
-  { path: new RegExp(`^lobbying/${slug}$`), card: (data: LobbyOrgProfile) => lobbyOrganizationCard(data) }
+/** A page with a card: its path, and how the data its own API route returns becomes the card. */
+const page = <Data>(path: RegExp, card: (data: Data) => ShareCard) => ({ path, card: (data: unknown) => card(data as Data) })
+
+const PAGES = [
+  page<OfficialRecord>(new RegExp(`^officials/${slug}$`, 'i'), data => officialCard(data, isoToday())),
+  page<DonorProfile>(new RegExp(`^donors/${slug}$`, 'i'), donorCard),
+  page<RaceRecord>(new RegExp(`^races/[a-z]{2}/${slug}/\\d{4}$`), raceCard),
+  page<BillPage>(new RegExp(`^bills/${slug}(?:/${slug}){1,2}$`), billCard),
+  page<LobbyFirmProfile>(new RegExp(`^lobbying/firms/${slug}$`), lobbyFirmCard),
+  page<LobbyOrgProfile>(new RegExp(`^lobbying/${slug}$`), lobbyOrganizationCard)
 ]
 
 /**
@@ -28,7 +30,7 @@ const CARDS: { path: RegExp, card: (data: any) => ShareCard }[] = [
  * page itself does. Fails with the page data's own status, 404 for a page that has no card.
  */
 export async function readPageCard(event: H3Event, path: string, query: Record<string, string>): Promise<{ card: ShareCard } | { redirect: string }> {
-  const kind = CARDS.find(c => c.path.test(path))
+  const kind = PAGES.find(p => p.path.test(path))
   if (!kind) throw createError({ statusCode: 404, statusMessage: 'Not found' })
 
   const data = await event.$fetch<Record<string, unknown>>(`/api/${path}`, { query }).catch(rethrow)

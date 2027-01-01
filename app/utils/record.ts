@@ -107,18 +107,23 @@ export interface OfficialProfile {
   onBallot: boolean
 }
 
+/** The office held now, else the one the person runs for, else the last one held. */
+function eyebrowOf(term: OfficialTerm | null, race: OfficialCandidacy | undefined, last: OfficialTerm | null): string {
+  if (term) return officeLabel(term)
+  if (race) return `Candidate, ${raceLabel(race)}`
+  if (last) return `Former ${officeLabel(last)}`
+  return 'Candidate'
+}
+
 export function officialProfile(record: Pick<OfficialRecord, 'terms' | 'candidacies'>, today: string): OfficialProfile {
   const { terms, candidacies } = record
   const term = currentTerm(terms, today)
   const last = latestTerm(terms)
   const running = activeCandidacies(candidacies, today)
   const race = running[0] ?? (last ? undefined : candidacies[0])
-  const eyebrow = term
-    ? officeLabel(term)
-    : race ? `Candidate, ${raceLabel(race)}` : last ? `Former ${officeLabel(last)}` : 'Candidate'
   return {
     party: term?.party ?? running[0]?.party ?? last?.party ?? candidacies[0]?.party ?? null,
-    eyebrow,
+    eyebrow: eyebrowOf(term, race, last),
     status: officialStatus(terms, candidacies, today),
     since: term ? inOfficeSince(terms, term).slice(0, YEAR_LENGTH) : null,
     onBallot: running.some(c => c.year === CURRENT_CYCLE && c.on_ballot)
