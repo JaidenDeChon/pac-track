@@ -66,12 +66,14 @@ async function asAnon<T>(sql: string, params: unknown[]): Promise<T> {
     await db.query('rollback')
   }
 }
-const search = (q: string, extra: { billType?: string, billNumber?: number, id?: string, limit?: number } = {}) =>
+const search = (q: string, extra: { billType?: string, billNumber?: number, id?: string, limit?: number, on?: string, cycle?: number } = {}) =>
   asAnon<Record<string, Record<string, unknown>[]>>(
-    'select public.search_all($1, $2, $3, $4, $5, $6) as r',
-    [q, extra.billType ?? null, extra.billNumber ?? null, extra.id ?? null, extra.limit ?? 5, ON])
-const zip = (z: string, on = ON) => asAnon<Record<string, unknown>>('select public.lookup_zip($1, $2) as r', [z, on])
-const seats = (s: unknown, on = ON) => asAnon<Record<string, unknown>>('select public.lookup_seats($1, $2) as r', [JSON.stringify(s), on])
+    'select public.search_all($1, $2, $3, $4, $5, $6, $7::smallint) as r',
+    [q, extra.billType ?? null, extra.billNumber ?? null, extra.id ?? null, extra.limit ?? 5, extra.on ?? ON, extra.cycle ?? null])
+const zip = (z: string, on = ON, cycle: number | null = null) =>
+  asAnon<Record<string, unknown>>('select public.lookup_zip($1, $2, $3::smallint) as r', [z, on, cycle])
+const seats = (s: unknown, on = ON, cycle: number | null = null) =>
+  asAnon<Record<string, unknown>>('select public.lookup_seats($1, $2, $3::smallint) as r', [JSON.stringify(s), on, cycle])
 const slugs = (rows: unknown) => (rows as { slug: string }[]).map(r => r.slug)
 
 beforeAll(async () => {
@@ -233,5 +235,30 @@ describe('zcta_districts', () => {
       await db.query('rollback')
     }
     expect(await asAnon<number>('select count(*)::int as r from public.zcta_districts', [])).toBe(3)
+  })
+})
+
+describe('after the year turns, before the next cycle has races', () => {
+  const JANUARY = '2027-01-01'
+  const SHOWN = 2026
+  const races = (r: Record<string, unknown>) => (r.races as { office_slug: string, year: number }[]).map(x => `${x.office_slug} ${x.year}`)
+
+  it('lists the races of the cycle the caller names', async () => {
+    const before = await zip('85003')
+    const after = await zip('85003', JANUARY, SHOWN)
+    expect(races(after)).toEqual(races(before))
+    expect(races(after)).toContain('house-03 2026')
+    expect(after).toMatchObject({ cycle: SHOWN, race_congress: 120 })
+    const placed = await seats({ seats: [{ congress: 119, state: 'az', district: '03' }, { congress: 120, state: 'az', district: '03' }] }, JANUARY, SHOWN)
+    expect(races(placed)).toContain('house-03 2026')
+  })
+
+  it('keeps a candidate of that cycle a candidate, with party and seat', async () => {
+    const r = await search('jo fieldman', { on: JANUARY, cycle: SHOWN })
+    expect(r.people![0]).toMatchObject({ slug: 'jo-fieldman', status: 'candidate', party: 'LIB', state: 'az', district: '04', race_year: SHOWN })
+  })
+
+  it('follows the date when the caller names none, as the app did before', async () => {
+    expect(await zip('85003', JANUARY)).toMatchObject({ cycle: 2028, races: [] })
   })
 })

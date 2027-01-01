@@ -5,6 +5,7 @@ import type {
 import type { MappedSeat, PlaceOfficial, SeatLookup } from '#shared/types/search'
 import { isoToday } from '#shared/utils/day'
 import { LATEST_ROWS } from '#shared/utils/latest'
+import { CURRENT_CYCLE } from '#shared/utils/period'
 import type { TableFilter, TableRead } from './tables'
 
 /** Ingest jobs behind each list (public.ingest_freshness), for the data date of a list with no rows. */
@@ -122,7 +123,7 @@ async function listOf<T>(source: string, rows: Promise<T[]>, asOf: string | null
 
 /** The officials for a set of House districts, with each one's newest votes, contributions and outside spending. */
 export async function latestForSeats(event: H3Event, seats: MappedSeat[]): Promise<LatestResult> {
-  const place = await rpc<SeatLookup>(event, 'lookup_seats', { p_seats: { seats } })
+  const place = await rpc<SeatLookup>(event, 'lookup_seats', { p_seats: { seats }, p_cycle: CURRENT_CYCLE })
   const [people, sources] = await Promise.all([
     readTable<{ id: string, slug: string }>(event, {
       table: 'people',
