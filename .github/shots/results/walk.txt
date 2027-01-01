@@ -1,0 +1,102 @@
+    after: Blocked script execution in 'http://localhost:3300/embed/officials/ruben-gallego' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+    after: Blocked script execution in 'http://localhost:3300/embed/officials/ruben-gallego' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+    after: Blocked script execution in 'http://localhost:3300/embed/officials/ruben-gallego' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+    after: threw Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.
+    before: Hydration completed but contains mismatches.
+    before: Hydration completed but contains mismatches.
+    before: Hydration completed but contains mismatches.
+    before: threw Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.
+WALK FAILED donor header buttons: locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('link', { name: 'Compare', exact: true }).filter({ hasNot: locator('span') }).last()
+
+WALK FAILED record header buttons: locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('link', { name: 'Compare', exact: true }).filter({ hasNot: locator('span') }).last()
+
+WALK collapse: main starts at 240, then 64, after reload 64, cls on reload 0.0000242919921875; {"pt-theme":"system","pt-nav":"1"}; notes []
+WALK sidebar links: / /officials /races /donors /issues /bills /lobbying /disclosures /compare /settings /methodology /coverage /corrections /terms /privacy /report?page=/; broken none; notes []
+new desktop bill: cls 0.0004 to 0.0004; sideways 0; text same 7460
+new desktop bills: cls 0.002 to 0.002; sideways 0; text same 341
+new desktop compare: cls 0.0017 to 0.0023; sideways 0; text same 453
+new desktop compared: cls 0.0007 to 0.0007; sideways 0; text same 3181
+new desktop comparedonors: cls 0.0018 to 0.0018; sideways 0; text same 4676
+new desktop corrections: cls 0.0002 to 0.0002; sideways 0; text same 1531
+new desktop coverage: cls 0.0015 to 0.0015; sideways 0; text same 7062
+new desktop disclosures: cls 0.002 to 0.002; sideways 0; text same 301
+new desktop donor: cls 0.0004 to 0.0004; sideways 0; text same 5073
+new desktop donors: cls 0.0075 to 0.0075; sideways 20; text same 1294
+new desktop embed: cls 0 to 0; sideways 0; text same 454
+new desktop firm: cls 0.0006 to 0.0006; sideways 0; text same 3232
+new desktop home: cls 0.002 to 0.002; sideways 0; text same 534
+new desktop housing: cls 0.0022 to 0.0022; sideways 0; text same 605
+new desktop issue: cls 0.0018 to 0.0018; sideways 0; text same 8306
+new desktop issues: cls 0.0002 to 0.0002; sideways 0; text same 1711
+new desktop lobbying: cls 0.0027 to 0.0027; sideways 0; text same 1343
+new desktop methodology: cls 0.0001 to 0.0001; sideways 0; text same 9179
+new desktop officials: cls 0.0038 to 0.0038; sideways 0; text same 1740
+new desktop org: cls 0.0004 to 0.0004; sideways 0; text same 5205
+new desktop pac: cls 0.0004 to 0.0004; sideways 0; text same 2408
+new desktop privacy: cls 0.0001 to 0.0001; sideways 0; text same 2432
+new desktop race: cls 0.0004 to 0.0004; sideways 0; text same 6978
+new desktop races: cls 0.0024 to 0.0024; sideways 0; text same 626
+new desktop record: cls 0.0003 to 0.0003; sideways 0; text same 4223
+new desktop report: cls 0.0004 to 0.0004; sideways 0; text same 669
+new desktop settings: cls 0.0004 to 0.0004; sideways 0; text same 716
+new desktop terms: cls 0.0006 to 0.0006; sideways 0; text same 2420
+new phone bill: cls 0 to 0; sideways 0; text same 7372
+new phone bills: cls 0.0005 to 0.0005; sideways 0; text same 341
+new phone compare: cls 0.0008 to 0.0008; sideways 0; text same 453
+new phone compared: cls 0.0008 to 0.0008; sideways 0; text same 3181
+new phone comparedonors: cls 0.0012 to 0.0012; sideways 0; text same 4676
+new phone corrections: cls 0.0001 to 0.0001; sideways 0; text same 1531
+new phone coverage: cls 0.0103 to 0.0103; sideways 0; text same 6684
+new phone disclosures: cls 0.0005 to 0.0005; sideways 0; text same 301
+new phone donor: cls 0.0002 to 0.0002; sideways 0; text same 5073
+new phone donors: cls 0.0016 to 0.0016; sideways 0; text same 987
+new phone embed: cls 0 to 0; sideways 0; text same 454
+new phone firm: cls 0.0005 to 0.0005; sideways 0; text same 3232
+new phone home: cls 0.0005 to 0.0005; sideways 0; text same 534
+new phone housing: cls 0.0006 to 0.0006; sideways 0; text same 605
+new phone issue: cls 0.0035 to 0.0035; sideways 0; text same 8255
+new phone issues: cls 0.0001 to 0.0001; sideways 0; text same 1711
+new phone lobbying: cls 0.0155 to 0.0155; sideways 0; text same 825
+new phone methodology: cls 0.0181 to 0.0181; sideways 0; text same 9179
+new phone officials: cls 0.0012 to 0.0012; sideways 0; text same 1217
+new phone org: cls 0.0002 to 0.0002; sideways 0; text same 5205
+new phone pac: cls 0.0003 to 0.0003; sideways 0; text same 1898
+new phone privacy: cls 0 to 0; sideways 0; text same 2432
+new phone race: cls 0 to 0; sideways 0; text same 6978
+new phone races: cls 0.001 to 0.001; sideways 0; text same 626
+new phone record: cls 0.0003 to 0.0003; sideways 0; text same 4223
+new phone report: cls 0.0001 to 0.0001; sideways 0; text same 669
+new phone settings: cls 0.0005 to 0.0005; sideways 0; text same 716
+new phone terms: cls 0 to 0; sideways 0; text same 2420
+returning desktop bill: cls 0.0005 to 0.0005; sideways 0; text same 7460
+returning desktop bills: cls 0.0007 to 0.0007; sideways 0; text same 341
+returning desktop compare: cls 0.0008 to 0.0008; sideways 0; text same 453
+returning desktop compared: cls 0.0006 to 0.0006; sideways 0; text same 3183
+returning desktop comparedonors: cls 0.0005 to 0.0005; sideways 0; text same 4678
+returning desktop corrections: cls 0.0001 to 0.0001; sideways 0; text same 1531
+returning desktop coverage: cls 0.0008 to 0.0033; sideways 0; text same 7062
+returning desktop disclosures: cls 0.0007 to 0.0007; sideways 0; text same 301
+returning desktop donor: cls 0.0486 to 0.0003; sideways 0; text same 5035
+returning desktop donors: cls 0.0026 to 0.0026; sideways 0; text same 1294
+returning desktop embed: cls 0 to 0; sideways 0; text same 454
+returning desktop firm: cls 0.0006 to 0.0006; sideways 0; text same 3232
+returning desktop home: cls 0.0007 to 0.0004; sideways 0; text same 534
+returning desktop housing: cls 0.1074 to 0.1074; sideways 0; text same 573; own names shown true
+returning desktop issue: cls 0.0733 to 0.0731; sideways 0; text same 5975; own names shown true
+returning desktop issues: cls 0.0279 to 0.0279; sideways 0; text same 1846; own names shown true
+returning desktop lobbying: cls 0.0065 to 0.0065; sideways 0; text same 1343
+returning desktop methodology: cls 0.0001 to 0.0001; sideways 0; text same 9179
+returning desktop officials: cls 0.0059 to 0.0002; sideways 0; text same 1740
+returning desktop org: cls 0.0004 to 0.0002; sideways 0; text same 5205
+returning desktop pac: cls 0.0003 to 0.0003; sideways 0; text same 2408
+returning desktop privacy: cls 0.0001 to 0.0001; sideways 0; text same 2432
+returning desktop race: cls 0.0004 to 0.0002; sideways 0; text same 6918
+returning desktop races: cls 0.0008 to 0.0008; sideways 0; text same 626
+returning desktop record: cls 0.0003 to 0.0003; sideways 0; text same 4225
+returning desktop report: cls 0.0003 to 0.0003; sideways 0; text same 669
+returning desktop settings: cls 0.0003 to 0.0003; sideways 0; text same 716
+returning desktop terms: cls 0.0006 to 0.0006; sideways 0; text same 2420
