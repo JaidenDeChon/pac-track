@@ -77,7 +77,7 @@ const inert = computed(() => isDrawer.value && !open.value)
     id="side-nav"
     ref="nav"
     class="side-nav"
-    :class="{ open, collapsed }"
+    :class="{ open }"
     aria-label="Main"
     :inert="inert || undefined"
     :aria-hidden="inert || undefined"
@@ -151,8 +151,7 @@ const inert = computed(() => isDrawer.value && !open.value)
       </NuxtLink>
       <button
         type="button"
-        class="foot-link collapse"
-        :aria-pressed="collapsed"
+        class="foot-link collapse-btn"
         :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
         @click="collapsed = !collapsed"
       >
@@ -185,22 +184,13 @@ const inert = computed(() => isDrawer.value && !open.value)
 .seg button[aria-pressed="true"] { background: var(--pt-ink); color: var(--pt-paper); }
 .drawer-head { display: none; }
 
-.collapsed { padding-inline: 10px; }
-.collapsed .lbl { display: none; }
-.collapsed .links a, .collapsed .foot-link { justify-content: center; padding: 9px; }
-.collapsed .seg { flex-direction: column; }
-.collapsed .seg button { padding: 8px 0; }
-
 .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(13, 16, 21, 0.45); opacity: 0; visibility: hidden; will-change: opacity; }
 .scrim.open { opacity: 1; visibility: visible; }
 
 @media (max-width: 959px) {
-  .side-nav, .side-nav.collapsed { position: fixed; z-index: 50; top: 0; left: 0; bottom: 0; height: auto; width: min(300px, 86vw); padding: env(safe-area-inset-top) 12px 20px max(12px, env(safe-area-inset-left)); background: var(--pt-surface); box-shadow: var(--pt-shadow); transform: translateX(calc(-100% - 40px)); will-change: transform; }
+  .side-nav { position: fixed; z-index: 50; top: 0; left: 0; bottom: 0; height: auto; width: min(300px, 86vw); padding: env(safe-area-inset-top) 12px 20px max(12px, env(safe-area-inset-left)); background: var(--pt-surface); box-shadow: var(--pt-shadow); transform: translateX(calc(-100% - 40px)); will-change: transform; }
   .side-nav.open { transform: none; }
-  .collapsed .lbl { display: inline; }
-  .collapsed .links a, .collapsed .foot-link { justify-content: flex-start; padding: 8px 10px; }
-  .collapsed .seg { flex-direction: row; }
-  .collapse { display: none; }
+  .collapse-btn { display: none; }
   .drawer-head { display: flex; align-items: center; gap: 12px; min-height: calc(var(--head-h, 57px) - 1px); margin: 0 -12px 0 calc(-1 * max(12px, env(safe-area-inset-left))); padding-left: max(16px, env(safe-area-inset-left)); border-bottom: 1px solid var(--pt-rule); }
 }
 @media (max-width: 959px) and (prefers-reduced-motion: no-preference) {
@@ -210,5 +200,11 @@ const inert = computed(() => isDrawer.value && !open.value)
 }
 @media (min-width: 960px) {
   .scrim { display: none; }
+  /* Set before the first paint by layouts/default.vue. */
+  html[data-nav="collapsed"] .side-nav { padding-inline: 10px; }
+  html[data-nav="collapsed"] .lbl { display: none; }
+  html[data-nav="collapsed"] .links a, html[data-nav="collapsed"] .foot-link { justify-content: center; padding: 9px; }
+  html[data-nav="collapsed"] .seg { flex-direction: column; }
+  html[data-nav="collapsed"] .seg button { padding: 8px 0; }
 }
 </style>

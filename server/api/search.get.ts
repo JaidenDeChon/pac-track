@@ -4,7 +4,8 @@ import { parseQuery } from '#shared/utils/search'
 const EMPTY: SearchGroups = { people: [], donors: [], committees: [], bills: [] }
 
 /**
- * Grouped search: people, donors, committees and bills (public.search_all).
+ * Grouped search: people, donors and committees (public.search_all), and the bills that have a page
+ * (searchBillPages; public.search_all also finds bills without one, which are left out).
  * Query: q (the text typed), limit (results per group, 1-25; default 5).
  * A ZIP code returns no groups; /api/place answers those.
  */
@@ -21,5 +22,5 @@ export default defineEventHandler(async (event) => {
 
   // Data changes once a night, after the ingest.
   setResponseHeader(event, 'Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400')
-  return groups ?? EMPTY
+  return { ...(groups ?? EMPTY), bills: parsed.kind === 'text' ? searchBillPages(parsed, limit) : [] }
 })
