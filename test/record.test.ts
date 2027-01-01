@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { OfficialCandidacy, OfficialTerm } from '../shared/types/official'
 import {
-  currentTerm, districtLabel, inOfficeSince, initialsOf, officeLabel, officialStatus, partyInfo,
+  currentTerm, districtLabel, homeStateOf, inOfficeSince, initialsOf, officeLabel, officialProfile, officialStatus, partyInfo,
   raceLabel, resourceLinks, titleCaseName
 } from '../app/utils/record'
-import { CURRENT_CYCLE, parseCycle } from '../shared/utils/period'
+import { CURRENT_CYCLE, cycleParam, parseCycle } from '../shared/utils/period'
 
 const term = (over: Partial<OfficialTerm>): OfficialTerm => ({
   jurisdiction: 'us', chamber: 'lower', state: 'az', district: '07', party: 'DEM', caucus: null,
@@ -33,6 +33,35 @@ describe('officialStatus', () => {
     expect(officialStatus([], [race({ withdrew_on: '2026-03-01' })], '2026-06-01')).toBe('former')
     expect(officialStatus([], [race({ result: 'lost' })], '2026-06-01')).toBe('former')
     expect(officialStatus([], [race({ year: 2024 })], '2026-06-01')).toBe('former')
+  })
+})
+
+describe('officialProfile', () => {
+  const today = '2026-06-01'
+  const sitting = term({ start: '2025-01-03', end: '2027-01-03' })
+  it('describes a sitting official', () => {
+    const terms = [sitting, term({ start: '2023-01-03', end: '2025-01-03' })]
+    expect(officialProfile({ terms, candidacies: [race({ party: 'IND' })] }, today)).toEqual({
+      party: 'DEM', eyebrow: 'U.S. Representative, Arizona\'s 7th district', status: 'incumbent', since: '2023', onBallot: true
+    })
+  })
+  it('describes a challenger by the race, even after an earlier term', () => {
+    expect(officialProfile({ terms: [], candidacies: [race({ on_ballot: false })] }, today))
+      .toEqual({ party: 'DEM', eyebrow: 'Candidate, U.S. House, AZ-07, 2026', status: 'challenger', since: null, onBallot: false })
+    expect(officialProfile({ terms: [term({})], candidacies: [race({ party: 'REP' })] }, today)).toMatchObject({ party: 'REP', status: 'challenger' })
+  })
+  it('describes a former official, and a person with only a past race', () => {
+    expect(officialProfile({ terms: [term({})], candidacies: [race({ result: 'lost' })] }, today))
+      .toMatchObject({ party: 'DEM', eyebrow: 'Former U.S. Representative, Arizona\'s 7th district', status: 'former' })
+    expect(officialProfile({ terms: [], candidacies: [race({ year: 2024 })] }, today)).toMatchObject({ eyebrow: 'Candidate, U.S. House, AZ-07, 2024', status: 'former' })
+    expect(officialProfile({ terms: [], candidacies: [] }, today)).toMatchObject({ party: null, eyebrow: 'Candidate' })
+  })
+  it('finds the home state from the current term, then the latest, then a race', () => {
+    const past = term({ state: 'nv' })
+    expect(homeStateOf({ terms: [past, sitting], candidacies: [] }, today)).toBe('az')
+    expect(homeStateOf({ terms: [past], candidacies: [race({})] }, today)).toBe('nv')
+    expect(homeStateOf({ terms: [], candidacies: [race({ state: 'tx' })] }, today)).toBe('tx')
+    expect(homeStateOf({ terms: [], candidacies: [] }, today)).toBeNull()
   })
 })
 
@@ -133,5 +162,11 @@ describe('apostrophes in names', () => {
   it('capitalizes O\'Donnell but not Women\'s', () => {
     expect(titleCaseName('O\'DONNELL ASSOCIATES')).toBe('O\'Donnell Associates')
     expect(titleCaseName('YOUNG WOMEN\'S RESOURCE CENTER')).toBe('Young Women\'s Resource Center')
+  })
+})
+
+describe('cycleParam', () => {
+  it('writes the period parseCycle reads', () => {
+    expect([2026, 2018, null].map(c => parseCycle(cycleParam(c)))).toEqual([2026, 2018, null])
   })
 })

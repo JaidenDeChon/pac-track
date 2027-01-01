@@ -83,11 +83,18 @@ const tabs = computed(() => [
               @click="emit('cycle', null)"
             />
           </UFieldGroup>
-          <PageActions
-            :title="record.person.full_name"
-            :outputs="outputs"
-            :download-note="NAMED_DONORS_NOTE"
-          />
+          <div class="flex items-center gap-1">
+            <CompareLink
+              type="officials"
+              :slug="record.person.slug"
+              :cycle="cycle"
+            />
+            <PageActions
+              :title="record.person.full_name"
+              :outputs="outputs"
+              :download-note="NAMED_DONORS_NOTE"
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -8,7 +8,7 @@ import { CURRENT_CYCLE, periodName } from '#shared/utils/period'
 import { officialFiles } from '~/utils/exports/official'
 import { officialFeed } from '~/utils/feeds'
 import { officialCard } from '~/utils/shareCards'
-import { currentTerm, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
+import { currentTerm, homeStateOf, isoToday, jurisdictionLabel, latestTerm, officeLabel } from '~/utils/record'
 
 const { record, cycle, setCycle } = await useOfficialRecord()
 
@@ -20,11 +20,7 @@ const money = computed(() => {
 watch(() => record.value?.person.slug, () => (jurisdiction.value = null))
 
 const today = isoToday()
-const homeState = computed(() => {
-  const r = record.value
-  if (!r) return null
-  return (currentTerm(r.terms, today) ?? latestTerm(r.terms))?.state ?? r.candidacies[0]?.state ?? null
-})
+const homeState = computed(() => (record.value ? homeStateOf(record.value, today) : null))
 
 const pacs = useTemplateRef<{ showBand: (key: string) => void }>('pacs')
 const periodLabel = computed(() => periodName(cycle.value))

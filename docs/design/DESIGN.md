@@ -103,7 +103,7 @@ Used on race pages, side by side. Order from top to bottom:
 
 Mockup: [`mockups/official-record.html`](mockups/official-record.html). Layout locked by the maintainer on Dec 18, 2026 from the officeholder prototype. Route `/officials/[slug]`; an FEC candidate ID or Bioguide ID in place of the slug redirects to it. Opened from "Full record" on a race card. Top to bottom:
 
-1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills (Incumbent, Challenger or Former; "Since" year; "On 2026 ballot"). Below: a **2026 / Career** switch that applies to the whole page and is written to the URL (`cycle`), and Download, Follow and Share buttons (Downloads and sharing, below). A Compare button joins them when that feature exists. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
+1. **Profile header**: square portrait (initials if none) with the party line, office as an eyebrow, name in the display face, party chip and status pills (Incumbent, Challenger or Former; "Since" year; "On 2026 ballot"). Below: a **2026 / Career** switch that applies to the whole page and is written to the URL (`cycle`), and Compare, Download, Follow and Share buttons (Downloads and sharing, below). Compare opens the compare page with the person as the first side. Under the header, **Record** and **PAC money** tabs link the two pages for the person.
    **Records in doubt**: when one of the person's linked records has a doubt (`public.link_doubts`), a warning-tint box sits under the header (`LinkDoubts`). Each doubt is one line: its note, a "View filing" link to the record, and its data date. A "Report a problem" link goes to the error report form with the page filled in.
 2. **Overview cards**: Quick facts (office, in office since, term end, races running in, campaign committees), Top PAC contributors (top five, with "See all" opening the PAC table), and Resources (official site, FEC pages, and reference sites from the person's IDs).
 3. **Figures strip**, five separate amounts, never added together: From PACs, From individuals, Via conduits, Outside spending for, Outside spending against. Each has an ⓘ popover with its definition and data stamp. Other figures that are not zero (from party committees, the candidate's own money and loans, joint fundraising transfers, coordinated party spending) follow in a smaller row, each with its own ⓘ. When a person has both federal and state filings, a switch picks whose filings the page shows; they are never combined.
@@ -147,6 +147,18 @@ The share card as a small web page for a frame on another site: `/embed` plus th
 ### RSS feeds
 
 One entry per roll-call vote and one per filing, so an entry is never counted twice when a filing is read again. A filing with one payment says it in the title ("Abundance PAC contributed $5,000 to …"); a longer one lists its 20 largest payments, one line each, with no total. Every entry has its data date and its filing or roll call.
+
+## Compare page
+
+Route `/compare`. Two officials or two donors (PACs and other committees), never one of each. Opened from the Compare button in a record or donor header, or from a link. Top to bottom:
+
+1. **Title and controls**, top right: Officials / Donors, 2026 / Career (one period for both sides), whose filings when either person has more than one agency's, and Share. Every choice is in the URL (`type`, `a`, `b`, `cycle`, `filings`, `kind`, `sort`).
+2. **The two sides**, next to each other at every width once both are chosen: initials tile, office or committee type, name linking to the full page, party and status or FEC ID, and Change, which opens a search field. A side with no one chosen shows the search field. Swap sits between them. The first side's bars are `--pt-chart-1` and the second's `--pt-chart-3`, with a swatch beside each name; party color stays on the party chip and line.
+3. **Different periods**: when the two sides cover different dates (campaign reports that end on different days, different years on file for Career, different data dates, or nothing on file for one side), a box says so with each side's dates.
+4. **Money**, one line per kind: the label in the middle, the first side's amount and bar to its left, the second's to its right. Each line has its own scale. Kinds are grouped (campaign reports, itemized contributions, outside spending, other money) and never added together. A kind with nothing on file reads "Unavailable" for an official and "None on file" for a donor, never $0.
+5. **Officials**: each campaign's reported receipts by report line as shares of its own total, the share of itemized individual money from the home state, and PACs that gave to both. **Donors**: the split of direct contributions by party, and candidates in common for one kind of money at a time (To candidates, Spent supporting, Spent opposing). The lists in common share one scale and have a sort dropdown.
+
+Every part has **View as table** with each side's data date and filing. Under 576px of card width, each label sits above its two bars. Named individual donors are not compared.
 
 ## Officials directory
 

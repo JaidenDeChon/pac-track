@@ -91,11 +91,18 @@ const pills = computed(() => [registeredIn(c.value.state), orgTypeLabel(c.value.
             @click="emit('cycle', null)"
           />
         </UFieldGroup>
-        <PageActions
-          :title="name"
-          :outputs="outputs"
-          :download-note="downloadNote"
-        />
+        <div class="flex items-center gap-1">
+          <CompareLink
+            type="donors"
+            :slug="c.slug"
+            :cycle="cycle"
+          />
+          <PageActions
+            :title="name"
+            :outputs="outputs"
+            :download-note="downloadNote"
+          />
+        </div>
       </div>
     </div>
   </div>
