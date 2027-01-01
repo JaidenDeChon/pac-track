@@ -105,6 +105,8 @@ const row = async (slug: string, args: Record<string, unknown> = {}) =>
 beforeAll(async () => {
   ;({ db, drop } = await createTestDb())
   await db.query(DIRECTORY_FIXTURES)
+  // The directory reads rows the ingest rebuilds after a load (ingest/lib/derived.ts).
+  await db.query(`select public.refresh_officials_directory(2026::smallint, '2026-06-01')`)
 })
 
 afterAll(async () => {
@@ -200,6 +202,35 @@ describe('officials directory', () => {
     const page = await directory({ p_limit: 2, p_offset: 2 })
     expect(page.total).toBe(6)
     expect(page.rows.map(r => r.slug)).toEqual(['ben-birch', 'cal-cedar'])
+  })
+
+  it('lists everyone with no money for a cycle with none on file', async () => {
+    const { total, rows } = await directory({ p_cycle: 2010 })
+    expect(total).toBe(6)
+    expect(rows.every(r => r.from_pacs === null && r.outside_support === null)).toBe(true)
+    expect(rows.find(r => r.slug === 'ann-alder')!.votes_cast).toBe(1000)
+  })
+
+  it('shows new totals and terms once the ingest rebuilds the rows, not before', async () => {
+    await db.query('begin')
+    try {
+      await db.query(`update public.recipient_cycle_totals set direct_pac = 1 where direct_filing_id = '1849571'`)
+      expect((await row('ben-birch')).from_pacs).toBe(20000)
+      await db.query(`select public.refresh_officials_directory(2026::smallint, '2027-01-04')`)
+      expect(await row('ben-birch')).toMatchObject({ from_pacs: 1, status: 'challenger' })
+    } finally {
+      await db.query('rollback')
+    }
+  })
+
+  it('lets only the ingest rebuild the rows', async () => {
+    await db.query('begin')
+    try {
+      await db.query('set local role anon')
+      await expect(db.query('select public.refresh_officials_directory(2026::smallint)')).rejects.toThrow(/permission denied/)
+    } finally {
+      await db.query('rollback')
+    }
   })
 
   it('is readable by anyone', async () => {

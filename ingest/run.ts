@@ -14,7 +14,8 @@
 //                              transaction open; then the load in one
 //                              transaction (PhasedJob in lib/db.ts).
 //
-// After the jobs it checks every source's freshness (public.ingest_freshness)
+// After the jobs it rebuilds the tables built from what they loaded (lib/derived.ts),
+// reporting a failed rebuild like a failed job. Then it checks every source's freshness (public.ingest_freshness)
 // and reports failed jobs, stale sources and warnings to GitHub Actions
 // (lib/report.ts) and, when INGEST_ALERT_WEBHOOK_URL is set, to a chat webhook
 // (lib/alert.ts). Exit code 1 when a job failed, when a load was skipped (a
@@ -24,6 +25,7 @@ import { readdirSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { closeAbandonedRuns, connect, jobWork, withRun, type Db, type JobFn, type JobModule, type PhasedJob } from './lib/db.ts'
 import { sendAlert } from './lib/alert.ts'
+import { refreshDerived } from './lib/derived.ts'
 import { isPart, jobsInPart, PARTS } from './lib/parts.ts'
 import { buildReport, exitCode, publishReport, readFreshness, recordedSkips, recordedWarnings, recordSkip, warn, type Freshness, type JobOutcome } from './lib/report.ts'
 
@@ -91,6 +93,7 @@ try {
         console.error(`${job.name}: failed`, error)
       }
     }
+    outcomes.push(...await refreshDerived(db, outcomes.filter(o => o.status === 'succeeded').map(o => o.name)))
   }
   try {
     freshness = await readFreshness(db)
