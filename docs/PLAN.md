@@ -52,6 +52,7 @@ Domain: pac-track.com · Planning whiteboard: https://claude.ai/artifact/EbvKiJ8
 - Tags re-verified continuously: event-triggered (source page change, new filing, new scorecard) plus a rolling sweep so no tag goes more than 30 days without a re-check.
 - Monthly AI spend cap: $50, with an alert at 80%. At the cap, new AI jobs wait until the next month or until the cap is raised.
 - Bill summaries on record pages: the Congressional Research Service summary, shown as published, with the CBO cost estimate linked. pac-track writes no summary of its own.
+- Search lists only bills that have a page (`server/utils/billPages.ts`), so no result leads to a page that does not exist. A bill joins search when its page does.
 - State bills with no published summary: the slide shows the record tag and a note in place of the summary, linking to the bill text.
 - State bill summaries: the summary published by the legislature's nonpartisan staff office, shown as published, plus its fiscal note. Sponsor memos, statements of intent, caucus analyses and committee-chair summaries are never a source; bills with only those get the note above. Coverage by state: [research/state-bill-summaries.md](research/state-bill-summaries.md).
 - Officials' own reasons for a vote are not quoted: picking and checking quotes would take a person.
