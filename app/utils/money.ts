@@ -141,7 +141,7 @@ const sharesFigure = (a: CampaignSummary, b: CampaignSummary) =>
  * the link of an ID the person no longer runs under and still lists the report there, so when either ID has no
  * committee the reports' amounts decide.
  */
-function isSameCampaign(a: LinkedCampaignSummary, b: LinkedCampaignSummary): boolean {
+export function isSameCampaign(a: LinkedCampaignSummary, b: LinkedCampaignSummary): boolean {
   if (a.cycle !== b.cycle) return false
   const committees = a.committee_ids
   const others = b.committee_ids

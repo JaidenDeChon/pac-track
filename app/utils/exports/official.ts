@@ -2,10 +2,10 @@
  * CSV files for the record and PAC money pages. Named individual donors are left out: a file of names,
  * jobs and employers is easier to misuse than the page. Employer totals, which name no donor, are in.
  */
-import type { CampaignSummary, CommitteeDonor, EmployerTotal, JurisdictionMoney, OfficialRecord, OutsideSpender, StateTotal } from '#shared/types/official'
+import type { CampaignSummary, CommitteeDonor, EmployerTotal, JurisdictionMoney, LinkedCampaignSummary, OfficialRecord, OutsideSpender, StateTotal } from '#shared/types/official'
 import { stampColumns, type CsvColumn, type CsvFile } from '../csv'
 import { mainFigures, otherFigures } from '../figures'
-import { committeeTypeLabel, directPacs, employerLabel } from '../money'
+import { committeeTypeLabel, directPacs, employerLabel, isSameCampaign } from '../money'
 import { filingSource, titleCaseName } from '../record'
 import { stateName } from '../states'
 import { countOf } from '../format'
@@ -100,17 +100,11 @@ export interface ListedCampaign extends CampaignSummary {
   candidateIds: string[]
 }
 
-/** Figures that two separate campaigns would not both report, to the cent, in one cycle. */
-const CAMPAIGN_FIGURES = ['receipts', 'individual_contributions', 'committee_contributions', 'cash_start', 'cash_end'] as const
-
-const isSameCampaign = (a: CampaignSummary, b: CampaignSummary) =>
-  a.cycle === b.cycle && CAMPAIGN_FIGURES.some(k => Number(a[k]) !== 0 && Number(a[k]) === Number(b[k]))
-
 /**
  * Each campaign once. The FEC file has one row per candidate ID, so one committee behind a person's House and
  * Senate IDs is in it twice. The row with the most receipts is kept, with both IDs.
  */
-export function campaignsOnce(summaries: CampaignSummary[]): ListedCampaign[] {
+export function campaignsOnce(summaries: LinkedCampaignSummary[]): ListedCampaign[] {
   const kept: ListedCampaign[] = []
   for (const s of [...summaries].sort((a, b) => b.cycle - a.cycle || Number(b.receipts) - Number(a.receipts))) {
     const same = kept.find(k => isSameCampaign(k, s))
@@ -134,7 +128,7 @@ const REPORT_LINES: { key: keyof CampaignSummary, header: string }[] = [
   { key: 'debts', header: 'Debts' }
 ]
 
-function reportsFile(page: ExportPage, summaries: CampaignSummary[]): CsvFile | null {
+function reportsFile(page: ExportPage, summaries: LinkedCampaignSummary[]): CsvFile | null {
   const rows = campaignsOnce(summaries)
   return csvFile<ListedCampaign>(page, {
     key: 'campaign-reports',

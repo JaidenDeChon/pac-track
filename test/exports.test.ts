@@ -102,6 +102,13 @@ describe('official files', () => {
     expect(report).toMatchObject({ 'Total receipts (USD)': '4841014.45', 'FEC candidate IDs': 'H4AZ07043 and S4AZ00139' })
     expect(campaignsOnce([...listedTwice, summary({ cycle: 2024 })])).toHaveLength(2)
   })
+  it('goes by the committees behind each candidate ID, as the page does', () => {
+    const principal = summary({ fec_candidate_id: 'H6VA11249', receipts: 40558, committee_ids: ['principal', 'shared'] })
+    const shared = summary({ fec_candidate_id: 'H6VA11264', receipts: 5142, individual_contributions: 5142, committee_contributions: 0, cash_start: 0, cash_end: 0, committee_ids: ['shared'] })
+    expect(campaignsOnce([principal, shared])).toMatchObject([{ receipts: 40558, candidateIds: ['H6VA11249', 'H6VA11264'] }])
+    const senate = { ...shared, committee_ids: ['senate'] }
+    expect(campaignsOnce([principal, senate])).toHaveLength(2)
+  })
   it('has no files when no money is on file', () => {
     expect(officialFiles(page, record, null)).toEqual([])
   })
